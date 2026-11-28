@@ -115,12 +115,12 @@ def telemetry_counts(rec):
     model_calls = tel.get('model_calls')
     return {'model_calls': _count(model_calls) if _num(model_calls) is not None else len(calls),
             'http_requests': _count(tel.get('http_requests')), 'requests_used': _count(rec.get('requests_used')),
-            'length_cut_calls': cut, 'retries_429': r429, 'usd_known': usd, 'usd_unknown_calls': unknown_usd_calls}
+            'length_cut_calls': cut, 'truncated_stop': 1 if tel.get('stop_reason') == 'truncated' else 0, 'retries_429': r429, 'usd_known': usd, 'usd_unknown_calls': unknown_usd_calls}
 
 
 def _new_row():
     row = {'records': 0, 'scored': 0, 'feasible_and_scored': 0, 'replay_reproduced_and_scored': 0, 'observation_leaks': 0,
-           'model_calls': 0, 'http_requests': 0, 'requests_used': 0, 'length_cut_calls': 0, 'retries_429': 0,
+           'model_calls': 0, 'http_requests': 0, 'requests_used': 0, 'length_cut_calls': 0, 'truncated_stops': 0, 'retries_429': 0,
            'usd': 0, 'usd_unknown_calls': 0, 'inr': 0, 'inr_unknown_episodes': 0, 'episodes': []}
     for c in STATUS_CLASSES:
         row[c] = 0
@@ -139,6 +139,7 @@ def _add(row, rec, source):
     t = telemetry_counts(rec)
     for k in ('model_calls', 'http_requests', 'requests_used', 'length_cut_calls', 'retries_429'):
         row[k] += t[k]
+    row['truncated_stops'] += t['truncated_stop']
     row['observation_leaks'] += 1 if grade.get('observation_leaks') else 0
     provider = rec.get('provider')
     if provider == 'sarvam':
@@ -228,9 +229,9 @@ def format_table(summary):
                      'not_run %d | unreadable %d | feasible_and_scored %d' % (
                          name, r['records'], r['scored'], r['completed'], r['agent_stopped'], r['agent_error'],
                          r['other_incomplete'], r['not_run'], r['unreadable'], r['feasible_and_scored']))
-        lines.append('  model_calls %d | length_cut_calls %d | retries_429 %d | http_requests %d | requests_used %d | '
+        lines.append('  model_calls %d | length_cut_calls %d | truncated_stops %d | retries_429 %d | http_requests %d | requests_used %d | '
                      'USD %s (unknown calls %d) | INR %s (unknown episodes %d)' % (
-                         r['model_calls'], r['length_cut_calls'], r['retries_429'], r['http_requests'], r['requests_used'],
+                         r['model_calls'], r['length_cut_calls'], r['truncated_stops'], r['retries_429'], r['http_requests'], r['requests_used'],
                          r['usd'], r['usd_unknown_calls'], r['inr'], r['inr_unknown_episodes']))
         for e in r['episodes']:
             lines.append('  r%s %s: net_cost %s | otif %s | penalties %s | cancelled_value %s | unit_days_late %s' % (

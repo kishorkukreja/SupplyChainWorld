@@ -120,6 +120,14 @@ class PropertySummary(unittest.TestCase):
         self.assertEqual((row['length_cut_calls'], row['retries_429'], row['model_calls']), (2, 2, 3))
 
 
+class TruncatedStops(unittest.TestCase):
+    def test_a_truncated_stop_from_the_length_aware_adapter_is_counted_apart_from_no_tool_call(self):
+        a, b = record(status='agent_stopped', valid=1, metrics=False), record(status='agent_stopped', valid=1, metrics=False)
+        a['telemetry']['stop_reason'], b['telemetry']['stop_reason'] = 'truncated', 'no_tool_call'
+        row = summarize_records([a, b])['models']['m/a:free']
+        self.assertEqual((row['agent_stopped'], row['truncated_stops'], row['scored']), (2, 1, 0))
+
+
 class FuzzSummary(unittest.TestCase):
     JSONISH = st.recursive(st.none() | st.booleans() | st.integers() | st.floats(allow_nan=True, allow_infinity=True) | st.text(max_size=20),
                            lambda c: st.lists(c, max_size=3) | st.dictionaries(st.text(max_size=8), c, max_size=5), max_leaves=15)
