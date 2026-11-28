@@ -32,3 +32,4 @@ Rules that follow:
 - Keep sealed or private evaluation data, answer keys and hidden scenario parameters out of anything an agent or model can see, and keep a no-leak test for each new view.
 - Run the suite with `PYTHONPATH=src python -m unittest discover -s tests` (Python 3.12 in CI). Browser tests and Hypothesis tests are part of the default suite once the dev dependencies are installed.
 - Each issue gets its own branch and PR to `main`; merge only with green CI and a review of the diff, secrets and blast radius.
+- Every PR description carries a merge risk rating (low, medium, high) with the five categories, per `docs/merge-risk.md`. High means do not merge: Kish decides. Medium means tell Kish in the thread before merge. A PR that touches a sensitive area listed there goes to Kish whatever its score.
