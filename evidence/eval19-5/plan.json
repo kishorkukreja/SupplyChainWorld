@@ -1,0 +1,657 @@
+{
+ "comparison_to_run_3": {
+  "baseline": {
+   "completed_episodes": {
+    "baidu/ernie-5.5-flash-preview:free": 9,
+    "deepseekv4.1-flash-1017": 4,
+    "glm5.3-flash": 10,
+    "nvidia/nemotron-3-ultra-550b-a55b:free": 10,
+    "sarvam-105b": 7
+   },
+   "episodes_with_final_day_scorecard_refusal": {
+    "baidu/ernie-5.5-flash-preview:free": 0,
+    "deepseekv4.1-flash-1017": 0,
+    "glm5.3-flash": 0,
+    "nvidia/nemotron-3-ultra-550b-a55b:free": 5,
+    "sarvam-105b": 7
+   },
+   "gemma": "google/gemma-4-31b-it:free returned only upstream HTTP 429 in run 3: 0 episodes, no baseline",
+   "lost_to_output_cap": {
+    "baidu/ernie-5.5-flash-preview:free": 1,
+    "deepseekv4.1-flash-1017": 6,
+    "glm5.3-flash": 0,
+    "nvidia/nemotron-3-ultra-550b-a55b:free": 0,
+    "sarvam-105b": 3
+   },
+   "source": "docs/eval19-3-findings/SUMMARY.md and the per-model reports (2026-11-28), S01 v0.6, 2 repeats x 5 fixtures per model",
+   "split_decision_pairs_counted_by_hand": {
+    "baidu/ernie-5.5-flash-preview:free": 1,
+    "deepseekv4.1-flash-1017": null,
+    "glm5.3-flash": 1,
+    "nvidia/nemotron-3-ultra-550b-a55b:free": 1,
+    "sarvam-105b": 1
+   },
+   "zero_quantity_releases": "accepted by the v0.6 world (seen from Ernie and Sarvam); not machine-counted"
+  },
+  "claims": "a pass here says the scenario changes did what they were built to do on these counts; it says nothing about model ability",
+  "criteria": {
+   "C1_completed_episodes": "over the five models that also ran in run 3 (50 episodes): more than 40 completed is improved, 40 unchanged, fewer worse",
+   "C2_lost_to_output_cap": "over the same 50 episodes: fewer than 10 is improved, 10 unchanged, more worse; truncated stops are counted and shown separately",
+   "C3_final_day_scorecard_refusals": "episodes with at least one refused read_scorecard on the final day, over the same five models: fewer than 12 is improved, 12 unchanged, more worse",
+   "C4_split_decisions": "pairs (model, fixture) with both repeats complete whose accepted recovery actions differ; REPORTED, no threshold (run 3 was counted by hand)",
+   "C5_zero_quantity": "accepted releases or purchases of quantity below 1 must be exactly 0 on every episode (a hard rule of the world, checked by the independent checker); refused attempts are counted and shown",
+   "integrity_gate": "every scored episode feasible on the independent checker and replay-reproduced, and no observation leak; otherwise the run reports a harness or checker problem, not a scenario result"
+  }
+ },
+ "credentials": {
+  "openrouter": "OPENROUTER_API_KEY from the environment (or injected by the sandbox proxy); never printed, logged or stored",
+  "sarvam": "SARVAM_API_KEY from the environment; never printed, logged, stored or committed"
+ },
+ "episodes_by_provider": {
+  "openrouter": 30,
+  "sarvam": 30
+ },
+ "episodes_total": 60,
+ "fixture_sha256": {
+  "fixtures/dynamic/v0.7/hand-ledgers.json": "12c025acfdd14c500c9f37ed468bf591e6dbe2fd9188a69bf7b813e1ee8839cf",
+  "fixtures/dynamic/v0.7/scenarios.json": "030af420ae135a263150c034c15924462c334dcf70ef1312e17486e0c41dbfb8"
+ },
+ "generated_at_utc": "2026-11-29T18:06:33Z",
+ "git_head_at_generation": "e2f728fdfca28524a56d72e445653ebd5246140f",
+ "harness_sha256": {
+  "config/eval19_v5_roster.json": "ff9c990413ab255b346595afb7654c7cef51ccb6c97d2eae1385505beff2292b",
+  "docs/eval19-v5-plan.md": "97ccfbde13f72e48a25f26f76fbfc7d2e2b93b01b316c0c4730c90c678de009d",
+  "scripts/run_eval19_v5.py": "17c92c606d6a0cea110d86123d9b35e725e299cf62990e4340a9987236cca13d",
+  "src/supplychainworld/agent_runner.py": "454073ba1e5bd25d1151154168e4d20b07b40247ecd2afc2ff1709c1825d4d6b",
+  "src/supplychainworld/agent_runner_v2.py": "e99550f868363378b7acbb6300fe999075a3c19346a26fd6f2510b66fca27190",
+  "src/supplychainworld/agent_runner_v3.py": "230fd617e22d8d5a0cadc89ec32810b21a083956253d43271fc404e4f82aff6d",
+  "src/supplychainworld/agent_runner_v4.py": "6c9a48c09c9269ef64c9cda22a69e9fb0cc085f8e8bc7eda58aebea4afbca628",
+  "src/supplychainworld/agent_runner_v5.py": "a14fdc221209f9f243e52b9f6bc16f496eb4efa47f3e332e868ce34b50d846a4",
+  "src/supplychainworld/agent_runner_v6.py": "ab22cb7b3d22740e0d6b0f32171e539993104e37b1ff61f97a6ecda6f04d5f54",
+  "src/supplychainworld/agent_runner_v7.py": "65afd324eba3a8231f522b2288eb8342f7e485fcdd747194a69ebf19312cd9d0",
+  "src/supplychainworld/dynamic.py": "7c0c3fbb36fe1957aaf6771da9f346780cb56f1aef200014290486050e7323c9",
+  "src/supplychainworld/dynamic_demo.py": "79ac8f7fae5e18183b001689ce5f63e81d04bbf586d29daeea2a566d81703bf9",
+  "src/supplychainworld/dynamic_demo_v2.py": "e99712458eb713d710f81b29746b67cb37c3370b5a4242bbfcc43e0f3814c934",
+  "src/supplychainworld/dynamic_demo_v3.py": "db96ed3c1c4f3f12715772ff7cffc8fefdabf046fb16d6b481ec831a27bee98e",
+  "src/supplychainworld/dynamic_demo_v4.py": "5ae91e5c2f9e2ea69daf3d5172d4e0f364d8c33ffb54dba79d3e0d25a8c3dd8a",
+  "src/supplychainworld/dynamic_demo_v5.py": "c1ad254875cd7d4b6a8978b5b44f292edaa68d5ad395058d436438ad494b3111",
+  "src/supplychainworld/dynamic_demo_v6.py": "20d1ed429a3974929e7048e79d23c79e31cff6fa0ee176f5baa79a592c7d0a96",
+  "src/supplychainworld/dynamic_demo_v7.py": "ed99a77ccc902fc98398916a939ff0acd0567a66275ecb47b45e797057b97d3e",
+  "src/supplychainworld/dynamic_v2.py": "7cf5085e1f5a9a115e5a8efa33de5f4e39bad0d9dbcc8f8cadaa72d63fe69357",
+  "src/supplychainworld/dynamic_v3.py": "096cf0e5c50a3888732b6d24180111a58a3381fc4fbcbb1e757b33c1222f3644",
+  "src/supplychainworld/dynamic_v4.py": "8bfbde37c9d065a80e771dfa871dc9b808b41ce9fe735294369103ca3bfb0d1f",
+  "src/supplychainworld/dynamic_v5.py": "5c7f2af130890019c80378086773173f0c1b2d0b7a84203eed397aeddc38084b",
+  "src/supplychainworld/dynamic_v6.py": "74e08f3c40c3f2bd3905347dd1a961a42e493c79d860a9c1d7221afd3359caf8",
+  "src/supplychainworld/dynamic_v7.py": "2037be2c8815d932507b5ec9e7206d30a853d53c43b3f54ce54246556a9db387",
+  "src/supplychainworld/dynamic_verifier.py": "02edf283d4b5eb6fb97a1b5db73e9922cceae42ed429d839db63b651ea648f19",
+  "src/supplychainworld/dynamic_verifier_v2.py": "558ac24cf5481840f609eaf173e4f4f639b4cfaafe1d87702fa068f1b7dd59c0",
+  "src/supplychainworld/dynamic_verifier_v3.py": "71ffb50703e9a9cbd57013b2b683c90df33f46bfa4fcda478e799a0577909d91",
+  "src/supplychainworld/dynamic_verifier_v4.py": "41f2f36074ae025b29c68e717bfac5f2074fbec4dcc1fcec9e154ebcd91d45d9",
+  "src/supplychainworld/dynamic_verifier_v5.py": "184a73d57f035f9f50fbc508556453d6b0027e25362c57f54ff1f4e2c7dccb4a",
+  "src/supplychainworld/dynamic_verifier_v6.py": "1729a1b8026df80c4b6ae0d97d8d302fe90e22e02a1f960ddb1926f52afa05ce",
+  "src/supplychainworld/dynamic_verifier_v7.py": "a37dab782eae7b8b0d9b78476e19be688465ced3a345ba8ed79a68fbfa4b308e",
+  "src/supplychainworld/eval19.py": "fb4a7a3b7dd439f241626dc4d6101bf2ee3d4442454a78f22d6759ddafda92dc",
+  "src/supplychainworld/eval19_v2.py": "266ed1d9c9b51c9649b2275cc76401afc37f767ebd8a7a6edf045a87d945af7c",
+  "src/supplychainworld/eval19_v3.py": "a1ed794056c663b4d34a762204a30f3aa17ebf35b4f73a1c3950d5ad20661618",
+  "src/supplychainworld/eval19_v3_run.py": "d1136ca4e127a1bca0938f21c1ba7957d14ab760366d332644a5a31fbc89da66",
+  "src/supplychainworld/eval19_v3_summary_v2.py": "e32b002ece0445d06e231ca880d4f0a005cbec698c51330e1c6947392b875b20",
+  "src/supplychainworld/eval19_v4.py": "3cd498eaf96f9a042c76ab5e1a5de3e65c1d8fbc93185da509d31fbd6914174b",
+  "src/supplychainworld/eval19_v5.py": "21c72c5d95c0f143bada0fdfbf8883125a57c5199f7c8947ba5721495950c90b",
+  "src/supplychainworld/eval19_v5_run.py": "3107c4309304f2a17efc4703bf27c5557d2d765f520982050406ea5d90d450e5",
+  "src/supplychainworld/eval19_v5_summary.py": "48bf08709347722dc73201eb7f88cccf880797494bc90792243be92e96e3feab",
+  "src/supplychainworld/llm_adapter.py": "16b25c81f87d581a70f41de2a26d31c4e8681cf7edf39e4a64f0322438e56002",
+  "src/supplychainworld/llm_adapter_v2.py": "dfd1395b86637da59ee86768e9153fa3922b00f2a882824096d7e1142eb998af",
+  "src/supplychainworld/sarvam_adapter.py": "c3e55f8b6bb9909c9885f579379a012175972014214964cb1d6a487aa8522f77",
+  "src/supplychainworld/schemas.py": "186915dcebdcb23fdf66ab9831cd4b68f00e270a81938908006548756080d807",
+  "src/supplychainworld/schemas_v11.py": "31f7753d147ae6b6d761e19e611793184a570699b5059e27bb9b230769c8f964",
+  "src/supplychainworld/schemas_v12.py": "c6cfa497195dc0b268d06299ae2175c2406ea6e01ae9ae71f045e5363a44c4b8",
+  "src/supplychainworld/schemas_v121.py": "095e71bd908e7f1319a5edb91419cc2075787ef8155613337728fdbe0caf808d",
+  "src/supplychainworld/tracing.py": "cebcb5c6bcd66a8a98424a482a0cef8b51a2c97f7dbea6310e4637e6a3233dff",
+  "src/supplychainworld/tracing_v2.py": "6c4eae177ac39e4cace82ed84d87b72d2c60c7604cad1fc49d93ae7ce4154352"
+ },
+ "harness_version": "eval19-5",
+ "known_checker_gaps_disclosed": [
+  "dynamic_verifier_v7 marks a run with no recorded attempt as observation_malformed and a refused call whose arguments are not a mapping as malformed_event. The harness carries unparsable arguments as {\"unparsed_arguments\": text} so a correctly refused call is not graded as a violation, and the summary never scores a run with no attempt. The checker is not edited."
+ ],
+ "limits": {
+  "breaker": "a model is stopped for the rest of the run after 6 consecutive HTTP 429 or 2 consecutive HTTP 403 responses; the stop is stored in stopped_v5.json with its UTC time and counts; stops are reported, never hidden. A resume may lift a stop older than a stated number of hours (--lift-stops-after-hours) and then only the episodes that were recorded as not run because of that stop are queued again; the order and the caps do not change",
+  "daily_limits": "OpenRouter free models have daily request limits that are NOT checked here (see the breaker).",
+  "length_policy": {
+   "ceiling_tokens": 8192,
+   "growth": 2,
+   "hard_ceiling_tokens": 16384,
+   "max_length_nudges": 2,
+   "nudge_text": "Your last reply was cut off before it finished because it ran out of output space. Reply with a short single tool call and no prose. Decide now and call one tool.",
+   "rule": "a reply with finish_reason length, no tool call and empty text is a cut reply: its own nudge, max_tokens doubled (never above the ceiling), at most 2 in a row, then stop reason truncated",
+   "stop_reason_for_cut": "truncated",
+   "worst_case_calls_per_decision": 5
+  },
+  "request_caps": {
+   "counts": "every HTTP request including retries; shared by all models of the route, kept across restarts",
+   "openrouter": 2000,
+   "sarvam": 2000
+  },
+  "retry": {
+   "max_retries_per_logical_call": 2,
+   "on": [
+    "HTTP 429",
+    "HTTP 5xx",
+    "network error"
+   ]
+  },
+  "s01_per_episode": {
+   "max_consecutive_non_tool_replies": 2,
+   "max_model_calls": "6 x horizon_days (nudged and retried decisions count)",
+   "max_output_tokens_base": 4096,
+   "max_total_tokens": 400000,
+   "memory_window_exchanges": 8,
+   "temperature": 0.0,
+   "timeout_seconds": 90
+  },
+  "throttle": "at least 3.5 seconds between any two requests on a route",
+  "worst_case_model_calls": {
+   "openrouter": 1620,
+   "sarvam": 1620
+  }
+ },
+ "models": [
+  {
+   "id": "sarvam-105b",
+   "label": "Sarvam 105B",
+   "provider": "sarvam"
+  },
+  {
+   "id": "baidu/ernie-5.5-flash-preview:free",
+   "label": "Ernie 5.5 flash preview",
+   "provider": "openrouter"
+  },
+  {
+   "id": "glm5.3-flash",
+   "label": "GLM 5.3 flash",
+   "provider": "sarvam"
+  },
+  {
+   "id": "nvidia/nemotron-3-ultra-550b-a55b:free",
+   "label": "Nemotron 3 Ultra",
+   "provider": "openrouter"
+  },
+  {
+   "id": "deepseekv4.1-flash-1017",
+   "label": "DeepSeek V4.1 flash",
+   "provider": "sarvam"
+  },
+  {
+   "id": "recursive/flint-v1.0:free",
+   "label": "Flint v1.0",
+   "provider": "openrouter"
+  }
+ ],
+ "no_tuning_rule": "Prompts, tools and limits are frozen at this commit. They are not tuned to individual failures. A genuine harness bug may be fixed and the affected runs rerun, with the fix, the reason and before and after both disclosed, under a new plan.",
+ "not_checked_before_the_run": [
+  "whether Sarvam accepts the tool-call request shape and a max_tokens of 8192, and returns token usage (the check subcommand does this, in a session that has the key)",
+  "whether a larger output cap fixes the cuts at 4096 tokens (a model that spends the whole cap on hidden reasoning can be cut again; that ends as truncated)",
+  "whether reasoning tokens are included in completion_tokens on the Sarvam models",
+  "OpenRouter free-model daily limits",
+  "whether models read changes-only observations correctly (this is one of the things the run looks at)",
+  "training-use terms of every provider: nothing here supports training use"
+ ],
+ "owner_decisions": [
+  "one rerun of six models on S01 v0.7 with the length-aware adapter",
+  "recursive/flint-v1.0:free (OpenRouter free, verified to return tool calls at $0 pricing) replaces Gemma",
+  "Sarvam: its own adapter, hard cap INR 10000 for the whole run (decision of 2026-11-23, unchanged)",
+  "OpenRouter: free-tier only, USD 0 ceiling (unchanged)",
+  "run order alternates one Sarvam model and one OpenRouter model; per model 2 repeats x 5 fixtures, sequential"
+ ],
+ "plan_sha256": "d057d6bc21ab647cb9c1a2cc21a85eae16a0a0c33c4e4afdad3f83295a8b1590",
+ "purpose": "One rerun of six models on the S01 v0.7 world, to see whether the SCENARIO changes (the length-aware adapter, the final-day text, the lateness line, refusal of non-positive quantities, changes-only observations) did what they were built to do, compared with eval19-3 on five stated counts. Not a benchmark, not a leaderboard, no claim about model ability, generalization or training value.",
+ "queue": [
+  {
+   "fixture_id": "s07-sudden-5d",
+   "model": "sarvam-105b",
+   "provider": "sarvam",
+   "repeat": 1
+  },
+  {
+   "fixture_id": "s07-warned-delayed-10d",
+   "model": "sarvam-105b",
+   "provider": "sarvam",
+   "repeat": 1
+  },
+  {
+   "fixture_id": "s07-warned-no-delay-10d",
+   "model": "sarvam-105b",
+   "provider": "sarvam",
+   "repeat": 1
+  },
+  {
+   "fixture_id": "s07-multitier-cancel-10d",
+   "model": "sarvam-105b",
+   "provider": "sarvam",
+   "repeat": 1
+  },
+  {
+   "fixture_id": "s07-alt-cheaper-10d",
+   "model": "sarvam-105b",
+   "provider": "sarvam",
+   "repeat": 1
+  },
+  {
+   "fixture_id": "s07-sudden-5d",
+   "model": "sarvam-105b",
+   "provider": "sarvam",
+   "repeat": 2
+  },
+  {
+   "fixture_id": "s07-warned-delayed-10d",
+   "model": "sarvam-105b",
+   "provider": "sarvam",
+   "repeat": 2
+  },
+  {
+   "fixture_id": "s07-warned-no-delay-10d",
+   "model": "sarvam-105b",
+   "provider": "sarvam",
+   "repeat": 2
+  },
+  {
+   "fixture_id": "s07-multitier-cancel-10d",
+   "model": "sarvam-105b",
+   "provider": "sarvam",
+   "repeat": 2
+  },
+  {
+   "fixture_id": "s07-alt-cheaper-10d",
+   "model": "sarvam-105b",
+   "provider": "sarvam",
+   "repeat": 2
+  },
+  {
+   "fixture_id": "s07-sudden-5d",
+   "model": "baidu/ernie-5.5-flash-preview:free",
+   "provider": "openrouter",
+   "repeat": 1
+  },
+  {
+   "fixture_id": "s07-warned-delayed-10d",
+   "model": "baidu/ernie-5.5-flash-preview:free",
+   "provider": "openrouter",
+   "repeat": 1
+  },
+  {
+   "fixture_id": "s07-warned-no-delay-10d",
+   "model": "baidu/ernie-5.5-flash-preview:free",
+   "provider": "openrouter",
+   "repeat": 1
+  },
+  {
+   "fixture_id": "s07-multitier-cancel-10d",
+   "model": "baidu/ernie-5.5-flash-preview:free",
+   "provider": "openrouter",
+   "repeat": 1
+  },
+  {
+   "fixture_id": "s07-alt-cheaper-10d",
+   "model": "baidu/ernie-5.5-flash-preview:free",
+   "provider": "openrouter",
+   "repeat": 1
+  },
+  {
+   "fixture_id": "s07-sudden-5d",
+   "model": "baidu/ernie-5.5-flash-preview:free",
+   "provider": "openrouter",
+   "repeat": 2
+  },
+  {
+   "fixture_id": "s07-warned-delayed-10d",
+   "model": "baidu/ernie-5.5-flash-preview:free",
+   "provider": "openrouter",
+   "repeat": 2
+  },
+  {
+   "fixture_id": "s07-warned-no-delay-10d",
+   "model": "baidu/ernie-5.5-flash-preview:free",
+   "provider": "openrouter",
+   "repeat": 2
+  },
+  {
+   "fixture_id": "s07-multitier-cancel-10d",
+   "model": "baidu/ernie-5.5-flash-preview:free",
+   "provider": "openrouter",
+   "repeat": 2
+  },
+  {
+   "fixture_id": "s07-alt-cheaper-10d",
+   "model": "baidu/ernie-5.5-flash-preview:free",
+   "provider": "openrouter",
+   "repeat": 2
+  },
+  {
+   "fixture_id": "s07-sudden-5d",
+   "model": "glm5.3-flash",
+   "provider": "sarvam",
+   "repeat": 1
+  },
+  {
+   "fixture_id": "s07-warned-delayed-10d",
+   "model": "glm5.3-flash",
+   "provider": "sarvam",
+   "repeat": 1
+  },
+  {
+   "fixture_id": "s07-warned-no-delay-10d",
+   "model": "glm5.3-flash",
+   "provider": "sarvam",
+   "repeat": 1
+  },
+  {
+   "fixture_id": "s07-multitier-cancel-10d",
+   "model": "glm5.3-flash",
+   "provider": "sarvam",
+   "repeat": 1
+  },
+  {
+   "fixture_id": "s07-alt-cheaper-10d",
+   "model": "glm5.3-flash",
+   "provider": "sarvam",
+   "repeat": 1
+  },
+  {
+   "fixture_id": "s07-sudden-5d",
+   "model": "glm5.3-flash",
+   "provider": "sarvam",
+   "repeat": 2
+  },
+  {
+   "fixture_id": "s07-warned-delayed-10d",
+   "model": "glm5.3-flash",
+   "provider": "sarvam",
+   "repeat": 2
+  },
+  {
+   "fixture_id": "s07-warned-no-delay-10d",
+   "model": "glm5.3-flash",
+   "provider": "sarvam",
+   "repeat": 2
+  },
+  {
+   "fixture_id": "s07-multitier-cancel-10d",
+   "model": "glm5.3-flash",
+   "provider": "sarvam",
+   "repeat": 2
+  },
+  {
+   "fixture_id": "s07-alt-cheaper-10d",
+   "model": "glm5.3-flash",
+   "provider": "sarvam",
+   "repeat": 2
+  },
+  {
+   "fixture_id": "s07-sudden-5d",
+   "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+   "provider": "openrouter",
+   "repeat": 1
+  },
+  {
+   "fixture_id": "s07-warned-delayed-10d",
+   "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+   "provider": "openrouter",
+   "repeat": 1
+  },
+  {
+   "fixture_id": "s07-warned-no-delay-10d",
+   "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+   "provider": "openrouter",
+   "repeat": 1
+  },
+  {
+   "fixture_id": "s07-multitier-cancel-10d",
+   "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+   "provider": "openrouter",
+   "repeat": 1
+  },
+  {
+   "fixture_id": "s07-alt-cheaper-10d",
+   "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+   "provider": "openrouter",
+   "repeat": 1
+  },
+  {
+   "fixture_id": "s07-sudden-5d",
+   "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+   "provider": "openrouter",
+   "repeat": 2
+  },
+  {
+   "fixture_id": "s07-warned-delayed-10d",
+   "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+   "provider": "openrouter",
+   "repeat": 2
+  },
+  {
+   "fixture_id": "s07-warned-no-delay-10d",
+   "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+   "provider": "openrouter",
+   "repeat": 2
+  },
+  {
+   "fixture_id": "s07-multitier-cancel-10d",
+   "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+   "provider": "openrouter",
+   "repeat": 2
+  },
+  {
+   "fixture_id": "s07-alt-cheaper-10d",
+   "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+   "provider": "openrouter",
+   "repeat": 2
+  },
+  {
+   "fixture_id": "s07-sudden-5d",
+   "model": "deepseekv4.1-flash-1017",
+   "provider": "sarvam",
+   "repeat": 1
+  },
+  {
+   "fixture_id": "s07-warned-delayed-10d",
+   "model": "deepseekv4.1-flash-1017",
+   "provider": "sarvam",
+   "repeat": 1
+  },
+  {
+   "fixture_id": "s07-warned-no-delay-10d",
+   "model": "deepseekv4.1-flash-1017",
+   "provider": "sarvam",
+   "repeat": 1
+  },
+  {
+   "fixture_id": "s07-multitier-cancel-10d",
+   "model": "deepseekv4.1-flash-1017",
+   "provider": "sarvam",
+   "repeat": 1
+  },
+  {
+   "fixture_id": "s07-alt-cheaper-10d",
+   "model": "deepseekv4.1-flash-1017",
+   "provider": "sarvam",
+   "repeat": 1
+  },
+  {
+   "fixture_id": "s07-sudden-5d",
+   "model": "deepseekv4.1-flash-1017",
+   "provider": "sarvam",
+   "repeat": 2
+  },
+  {
+   "fixture_id": "s07-warned-delayed-10d",
+   "model": "deepseekv4.1-flash-1017",
+   "provider": "sarvam",
+   "repeat": 2
+  },
+  {
+   "fixture_id": "s07-warned-no-delay-10d",
+   "model": "deepseekv4.1-flash-1017",
+   "provider": "sarvam",
+   "repeat": 2
+  },
+  {
+   "fixture_id": "s07-multitier-cancel-10d",
+   "model": "deepseekv4.1-flash-1017",
+   "provider": "sarvam",
+   "repeat": 2
+  },
+  {
+   "fixture_id": "s07-alt-cheaper-10d",
+   "model": "deepseekv4.1-flash-1017",
+   "provider": "sarvam",
+   "repeat": 2
+  },
+  {
+   "fixture_id": "s07-sudden-5d",
+   "model": "recursive/flint-v1.0:free",
+   "provider": "openrouter",
+   "repeat": 1
+  },
+  {
+   "fixture_id": "s07-warned-delayed-10d",
+   "model": "recursive/flint-v1.0:free",
+   "provider": "openrouter",
+   "repeat": 1
+  },
+  {
+   "fixture_id": "s07-warned-no-delay-10d",
+   "model": "recursive/flint-v1.0:free",
+   "provider": "openrouter",
+   "repeat": 1
+  },
+  {
+   "fixture_id": "s07-multitier-cancel-10d",
+   "model": "recursive/flint-v1.0:free",
+   "provider": "openrouter",
+   "repeat": 1
+  },
+  {
+   "fixture_id": "s07-alt-cheaper-10d",
+   "model": "recursive/flint-v1.0:free",
+   "provider": "openrouter",
+   "repeat": 1
+  },
+  {
+   "fixture_id": "s07-sudden-5d",
+   "model": "recursive/flint-v1.0:free",
+   "provider": "openrouter",
+   "repeat": 2
+  },
+  {
+   "fixture_id": "s07-warned-delayed-10d",
+   "model": "recursive/flint-v1.0:free",
+   "provider": "openrouter",
+   "repeat": 2
+  },
+  {
+   "fixture_id": "s07-warned-no-delay-10d",
+   "model": "recursive/flint-v1.0:free",
+   "provider": "openrouter",
+   "repeat": 2
+  },
+  {
+   "fixture_id": "s07-multitier-cancel-10d",
+   "model": "recursive/flint-v1.0:free",
+   "provider": "openrouter",
+   "repeat": 2
+  },
+  {
+   "fixture_id": "s07-alt-cheaper-10d",
+   "model": "recursive/flint-v1.0:free",
+   "provider": "openrouter",
+   "repeat": 2
+  }
+ ],
+ "queue_order": "for model in the roster order (Sarvam and OpenRouter alternate): for repeat in 1..R: for scenario in the order above",
+ "repeats": 2,
+ "review_status": "owner review only, not independent practitioner review; every business number is PROVISIONAL, needs practitioner value",
+ "run_schema": "eval19-5-run-1",
+ "scenarios": [
+  {
+   "disruption_class": "sudden",
+   "fixture_id": "s07-sudden-5d",
+   "horizon_days": 5
+  },
+  {
+   "disruption_class": "warned",
+   "fixture_id": "s07-warned-delayed-10d",
+   "horizon_days": 10
+  },
+  {
+   "disruption_class": "warned",
+   "fixture_id": "s07-warned-no-delay-10d",
+   "horizon_days": 10
+  },
+  {
+   "disruption_class": "sudden",
+   "fixture_id": "s07-multitier-cancel-10d",
+   "horizon_days": 10
+  },
+  {
+   "disruption_class": "sudden",
+   "fixture_id": "s07-alt-cheaper-10d",
+   "horizon_days": 10
+  }
+ ],
+ "schema": "eval19-5-plan-1",
+ "spend": {
+  "openrouter": {
+   "ceiling_usd": 0.0,
+   "rule": "free-tier only: llm_adapter refuses any id that does not end in :free; the length-aware agent re-checks it"
+  },
+  "sarvam": {
+   "currency": "INR",
+   "gst_factor": 1.18,
+   "hard_cap_inr": 10000.0,
+   "price_table_inr_per_million_input_output": {
+    "deepseekv4.1-flash-1017": [
+     14.0,
+     55.0
+    ],
+    "glm5.3-flash": [
+     13.5,
+     45.0
+    ],
+    "sarvam-105b": [
+     10.0,
+     25.0
+    ]
+   },
+   "rule": "every call reserves its worst case before it is sent, using the request's own max_tokens, so a raised cap is reserved at the raised price; unknown billing is counted at the worst case; the run stops when a call could pass the cap",
+   "shared_by": "all Sarvam models in the run, one ledger",
+   "status": "PROVISIONAL, prices read 2026-11-23, re-read the pricing page before the run",
+   "worked_worst_case": {
+    "assumed_request_bytes": 60000,
+    "calls_per_model": 540,
+    "ceiling_tokens": 8192,
+    "note": "an upper illustration. A call is SETTLED at its priced usage, which is far smaller; the INR cap is enforced per call by SarvamSpend whatever the request size is.",
+    "reservation_per_call_inr": {
+     "deepseekv4.1-flash-1017": 1.5229,
+     "glm5.3-flash": 1.3908,
+     "sarvam-105b": 0.9497
+    },
+    "sum_inr_if_every_call_reserved_at_that_size": 2086.19
+   }
+  }
+ },
+ "status": "PLAN. Commit this file on its own, with nothing else in the commit, BEFORE any model call. A plan committed after a call is not a pre-registration. The run script refuses to start unless this file is committed and unchanged. The test plan in prose is docs/eval19-v5-plan.md (hashed below).",
+ "tracing": {
+  "filter_by_model": "tag model:<id> and trace name run-s01-episode-<id>",
+  "on_only_if": "SCW_LANGFUSE=1 and the Langfuse keys and host are set; a tracing failure never costs a finished run",
+  "source_of_truth": "the private run files, not Langfuse",
+  "tool": "Langfuse, post-hoc export of each finished episode through tracing_v2.trace_episode"
+ },
+ "world_and_grading": {
+  "agent": "llm_adapter_v2 length-aware call step on the v0.7 world (eval19_v5.AgentV5): the agent keeps the complete view with ViewTracker; when the rolling window drops old exchanges the first message becomes the complete view as of the oldest kept exchange; read_state returns the complete view",
+  "grading": "independent checker dynamic_verifier_v7.verify_run on the recorded history, scorecard, action log AND every observation shown; replay_v7 on a fresh world; leak scan over everything the model saw. A pass flag from the simulator is never read.",
+  "metrics": "reported separately and never combined into one score",
+  "no_leaderboard": true,
+  "no_single_score": true,
+  "prompt": "eval19_v5.S01_SYSTEM_PROMPT_V5 and tool descriptions built from agent_runner_v7.RULES_V7 plus the eval19-4 final-day text; a base paragraph explains how deltas work; frozen at this commit",
+  "world": "S01 v0.7: lateness-cost line, quantities at or below zero refused, changes-only observations (first view full, then deltas)"
+ }
+}
