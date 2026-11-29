@@ -1,0 +1,34 @@
+{
+  "schema": "eval19-5-roster-1",
+  "note": "Roster for the eval19-5 S01 v0.7 rerun. A new file beside config/eval19_v3_roster.json and config/llm_roster.json, which are untouched. The order of this list is the run order: one Sarvam model, then one OpenRouter model, alternating. Flint replaces Gemma 4 31B, which returned only upstream 429 in eval19-3. All six models are actors. The OpenRouter $0 rule and the Sarvam INR 10000 cap are unchanged.",
+  "decided_by": "repository owner",
+  "providers": {
+    "openrouter": {
+      "adapter": "llm_adapter (length-aware agent from llm_adapter_v2)",
+      "endpoint": "https://openrouter.ai/api/v1/chat/completions",
+      "credential_env_var": "OPENROUTER_API_KEY",
+      "spend_rule": "free-tier only, USD 0 ceiling; ids must end in ':free'"
+    },
+    "sarvam": {
+      "adapter": "sarvam_adapter (length-aware agent from llm_adapter_v2)",
+      "endpoint": "https://api.sarvam.ai/v2/chat/completions",
+      "credential_env_var": "SARVAM_API_KEY",
+      "spend_rule": "paid, one hard cap of INR 10000 for the whole run, prices from the pinned table in sarvam_adapter (PROVISIONAL)"
+    }
+  },
+  "models": [
+    {"id": "sarvam-105b", "provider": "sarvam", "label": "Sarvam 105B", "role": "actor"},
+    {"id": "baidu/ernie-5.5-flash-preview:free", "provider": "openrouter", "label": "Ernie 5.5 flash preview", "role": "actor"},
+    {"id": "glm5.3-flash", "provider": "sarvam", "label": "GLM 5.3 flash", "role": "actor",
+     "note": "the cheaper GLM; the full glm5.3 is not used unless the owner asks"},
+    {"id": "nvidia/nemotron-3-ultra-550b-a55b:free", "provider": "openrouter", "label": "Nemotron 3 Ultra", "role": "actor"},
+    {"id": "deepseekv4.1-flash-1017", "provider": "sarvam", "label": "DeepSeek V4.1 flash", "role": "actor"},
+    {"id": "recursive/flint-v1.0:free", "provider": "openrouter", "label": "Flint v1.0", "role": "actor",
+     "note": "replaces google/gemma-4-31b-it:free; verified by the owner to return tool calls at $0 pricing"}
+  ],
+  "availability_checked": {
+    "by": "repository owner, before this task",
+    "result": "Flint (recursive/flint-v1.0:free) verified to return tool calls at $0 pricing",
+    "not_checked": "daily request limits of OpenRouter free models; Sarvam live acceptance of the tool-call request shape and of the raised max_tokens (the check subcommand does this in a session that has the key)"
+  }
+}
