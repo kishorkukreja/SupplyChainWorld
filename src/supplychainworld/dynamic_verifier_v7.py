@@ -513,6 +513,9 @@ def _verify_observations(cfg, scenario, transcript, horizon_days, violations):
         v4._add(violations, 'malformed_event', None, 'transcript attempts must be a list')
         return
     attempts = transcript['attempts']
+    if not attempts:
+        v4._add(violations, 'observation_malformed', None, 'a run records at least one observation, none were recorded')
+        return
     views, problems = reconstruct_observations(transcript)
     violations += problems
     led = _LedgerV7(cfg, horizon_days)

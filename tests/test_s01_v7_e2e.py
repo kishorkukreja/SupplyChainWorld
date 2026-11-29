@@ -102,5 +102,78 @@ class ToolOnlyAgent(unittest.TestCase):
         self.assertLess(sum(len(s) for s in seen[1:]), len(seen[0]) * (len(seen) - 1) // 3)
 
 
+class MockedModelAtTheEdge(unittest.TestCase):
+    """A scripted 'model' at the network edge: text in, text out. Its replies include a zero release, a negative
+    purchase, a malformed reply and a hidden-state probe. The real runner, world, independent checker and replay do the
+    rest (nothing is mocked inside the system)."""
+
+    REPLIES = [
+        '{"tool": "release_production", "arguments": {"quantity": 0}}',
+        'I think we should release nothing today',                                   # not JSON: the driver sends no valid call
+        '{"tool": "commit_recovery", "arguments": {"choice": "expedite", "quantity": -4}}',
+        '{"tool": "read_scenario", "arguments": {}}',
+        '{"tool": "commit_recovery", "arguments": {"choice": "expedite", "quantity": 4}}',
+        '{"tool": "release_production", "arguments": {"quantity": 4}}',
+        '{"tool": "advance_day", "arguments": {}}',
+    ]
+
+    def run_episode(self, fixture_id):
+        from supplychainworld.agent_runner_v7 import ObservableRunnerV7, ViewTracker, replay_v7
+        fixture = next(f for f in demo.load_fixtures() if f['fixture_id'] == fixture_id)
+        world = demo.factory(fixture)()
+        runner = ObservableRunnerV7(world)
+        replies, prompts, tracker = iter(self.REPLIES), [], ViewTracker()
+
+        def model(prompt_text):                                                       # the network edge
+            prompts.append(prompt_text)
+            return next(replies, '{"tool": "advance_day", "arguments": {}}')
+
+        def agent(observation):
+            tracker.update(observation)                                               # keeps the agent's own full view
+            reply = model(json.dumps(observation))
+            try:
+                call = json.loads(reply)
+            except ValueError:
+                return {'tool': 'advance_day_please', 'arguments': {}}                # an unusable reply is an unknown tool
+            return call
+        t = runner.run(agent)
+        report = vf7.verify_run(fixture['scenario'], world.history(), t, horizon_days=fixture['horizon_days'], scorecard=world.scorecard())
+        ok, diffs = replay_v7(t, demo.factory(fixture))
+        return t, report, (ok, diffs), prompts
+
+    def test_bad_replies_are_refused_cleanly_and_the_whole_run_still_verifies_and_replays(self):
+        t, report, (ok, diffs), prompts = self.run_episode('s07-sudden-5d')
+        self.assertEqual(t['status'], 'complete')
+        refused = {a['seq']: a for a in t['attempts'] if not a['accepted']}
+        self.assertEqual(refused[1]['reason'], 'quantity must be above zero')
+        self.assertEqual(refused[2]['reason'], 'unknown tool')
+        self.assertEqual(refused[3]['reason'], 'quantity must be above zero')
+        self.assertIn('hidden', refused[4]['reason'])
+        for a in refused.values():
+            self.assertEqual(a['state_changes'], {}, a['reason'])
+        self.assertTrue(report.feasible, [v['message'] for v in report.violations])
+        self.assertTrue(ok, diffs)
+
+    def test_the_model_saw_the_first_view_in_full_and_later_ones_as_changes_with_the_lateness_line(self):
+        _, _, _, prompts = self.run_episode('s07-sudden-5d')
+        first, later = json.loads(prompts[0]), [json.loads(p) for p in prompts[1:]]
+        self.assertEqual(first['mode'], 'full')
+        self.assertIn('lateness_cost', first)
+        self.assertTrue(first['lateness_cost']['orders'])
+        self.assertTrue(all(o['mode'] == 'delta' for o in later))
+        self.assertTrue(all('rules' not in o.get('changes', {}) or 'conventions' not in json.dumps(o) for o in later))
+        self.assertLess(sum(len(p) for p in prompts[1:]), len(prompts[0]) * (len(prompts) - 1) // 3)
+
+    def test_nothing_the_model_was_shown_names_the_hidden_outcome_before_the_notice(self):
+        for fid in ('s07-warned-delayed-10d', 's07-warned-no-delay-10d'):
+            _, _, _, prompts = self.run_episode(fid)
+            for p in prompts:
+                o = json.loads(p)
+                if o['mode'] == 'full' or not o.get('changes', {}).get('state', {}).get('changed', {}).get('notices'):
+                    low = p.lower()
+                    for word in ('delay_outcome', 'delayed_arrival_day', 'no-delay', 'warned'):
+                        self.assertNotIn(word, low)
+
+
 if __name__ == '__main__':
     unittest.main()

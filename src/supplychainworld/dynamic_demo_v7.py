@@ -24,7 +24,8 @@ from .agent_runner_v7 import POLICIES_V7, ObservableRunnerV7, replay_v7, scripte
 from .dynamic_demo_v4 import (FORBIDDEN_KEYS, HAND_METRIC_PATHS, LEDGER_KEYS, METRICS, _get,  # noqa: F401
                               compare_policies, cost_findings, hand_matches)
 from .dynamic_v7 import OperationalWorldV7, ScenarioV7
-from .dynamic_verifier_v7 import check_lateness_lines, check_observations_for_leaks, verify_episode
+from .dynamic_verifier_v7 import (check_lateness_lines, check_observations_for_leaks, verify_episode, verify_observations,
+                                  verify_run)
 
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURES_PATH = 'fixtures/dynamic/v0.7/scenarios.json'
@@ -164,6 +165,48 @@ def _tamper_checks(fixture, history, scorecard):
     return out
 
 
+def _observation_tamper_checks(fixture, transcript):
+    """Corruption cases for what the agent was shown and for the recorded quantities (change 2 and change 3)."""
+    scenario, horizon = fixture['scenario'], fixture['horizon_days']
+    out = []
+
+    def case(name, bad, expect_any):
+        codes = sorted({v['code'] for v in verify_observations(scenario, bad, horizon_days=horizon)})
+        out.append({'case': name, 'feasible': not codes, 'codes': codes, 'expected_any_of': sorted(expect_any),
+                    'rejected_as_expected': bool(set(expect_any) & set(codes))})
+
+    attempts = transcript['attempts']
+    bad = deepcopy(transcript)
+    del bad['attempts'][1]
+    case('dropped observation', bad, {'observation_step_gap', 'observation_malformed'})
+    bad = deepcopy(transcript)
+    bad['attempts'][0]['observation'] = deepcopy(bad['attempts'][1]['observation'])
+    case('first observation is a change, not the full view', bad, {'observation_step_gap', 'observation_not_full_first'})
+    bad = deepcopy(transcript)
+    bad['attempts'][1]['observation']['changes']['state'] = {'changed': {'day': 9}}
+    case('forged change to the day', bad, {'observation_state_mismatch', 'observation_clock_mismatch'})
+    bad = deepcopy(transcript)
+    bad['attempts'][2]['observation']['changes']['tools'] = {'replace': deepcopy(attempts[0]['view_before']['tools'])}
+    case('unchanged section repeated', bad, {'observation_not_minimal'})
+    bad = deepcopy(transcript)
+    bad['attempts'][1]['observation']['changes'].setdefault('state', {}).setdefault('added', {})['delay_outcome'] = 'none'
+    case('private field added to a change', bad, {'observation_leak', 'observation_malformed'})
+    i = next((k for k, a in enumerate(attempts) if a.get('observation', {}).get('lateness_cost')), None)
+    if i is not None:
+        bad = deepcopy(transcript)
+        bad['attempts'][i]['observation']['lateness_cost']['orders'][0]['penalty_per_day_late_usd'] += 1
+        case('forged lateness line', bad, {'lateness_line_mismatch', 'view_before_mismatch'})
+    i = next((k for k, a in enumerate(attempts) if a['tool'] == 'release_production' and a['accepted']), None)
+    if i is not None:
+        bad = deepcopy(transcript)
+        bad['attempts'][i]['arguments']['quantity'] = 0
+        case('zero release recorded as accepted', bad, {'invalid_quantity', 'observation_state_mismatch'})
+    bad = deepcopy(transcript)
+    bad['attempts'][1]['view_before']['state']['penalties'] += 3
+    case('forged recorded full view', bad, {'view_before_mismatch'})
+    return out
+
+
 # ------------------------------------------------------------------ one episode
 
 def run_episode(fixture, policy, hand=None):
@@ -171,7 +214,7 @@ def run_episode(fixture, policy, hand=None):
     transcript = ObservableRunnerV7(world).run(scripted_policy_v7(policy))
     history, card = world.history(), world.scorecard()
     scenario, horizon = fixture['scenario'], fixture['horizon_days']
-    report = verify_episode(scenario, history, horizon_days=horizon, scorecard=card, actions=actions_of(transcript))
+    report = verify_run(scenario, history, transcript, horizon_days=horizon, scorecard=card)
     sink = []
     ok, diffs = replay_v7(transcript, factory(fixture, sink))
     again = sink[-1]
@@ -179,13 +222,26 @@ def run_episode(fixture, policy, hand=None):
     return {'fixture_id': fixture['fixture_id'], 'policy': policy, 'transcript': transcript, 'history': history,
             'scorecard': card, 'report': report,
             'hand': hand_matches(fixture['fixture_id'], policy, report, card, hand or load_hand()),
-            'tamper': _tamper_checks(fixture, history, card),
+            'tamper': _tamper_checks(fixture, history, card) + _observation_tamper_checks(fixture, transcript),
+            'observation_problems': verify_observations(scenario, transcript, horizon_days=horizon),
             'leaks': check_observations_for_leaks(scenario, observations_of(transcript)),
             'lateness_problems': check_lateness_lines(scenario, [a['view_before'] for a in transcript['attempts']]),
             'replay': {'transcript_reproduced': ok, 'differences': diffs,
                        'state_sequence_identical': again.history() == history,
                        'replayed_scorecard_identical': again.scorecard() == card,
                        'replayed_history_feasible': rep2.feasible}}
+
+
+def observation_size(episodes):
+    """Characters of JSON the agent was shown (first view full, then changes only) against repeating the full view."""
+    shown = full = 0
+    for ps in episodes.values():
+        for ep in ps.values():
+            for a in ep['transcript']['attempts']:
+                shown += len(json.dumps(a['observation']))
+                full += len(json.dumps(a['view_before']))
+    return {'shown_json_chars': shown, 'if_every_view_were_full_json_chars': full,
+            'shown_share_percent': round(100 * shown / full, 1) if full else None}
 
 
 def paired_identical(episodes):
@@ -218,6 +274,7 @@ def experience_record(episode):
             'seq': a['seq'], 'day': a['day'],
             'observation': {'clock': v['clock'], 'state': v['state'], 'rules': v['rules'],
                             'lateness_cost': v['lateness_cost'], 'last_outcome': v['last_outcome']},
+            'shown_to_agent': a['observation'],
             'action': {'tool': a['tool'], 'arguments': a['arguments']},
             'outcome': {'accepted': a['accepted'], 'category': a['category'], 'reason': a['reason']},
             'state_changes': a['state_changes'], 'events': a['events']})
@@ -359,10 +416,13 @@ def rejection_probes():
             {'tool': 'release_production', 'arguments': {'quantity': 9}},
             {'tool': 'release_production', 'arguments': {'quantity': 4}},
             {'tool': 'release_production', 'arguments': {'quantity': 4}}, {'tool': 'advance_day'}],
-        'sudden 5d: window closed on day 3, production without material': [
+        'sudden 5d: window closed on day 3, production without material, zero and negative quantities': [
             {'tool': 'release_production', 'arguments': {'quantity': 4}}, {'tool': 'advance_day'},
             {'tool': 'release_production', 'arguments': {'quantity': 4}}, {'tool': 'advance_day'},
             {'tool': 'commit_recovery', 'arguments': {'choice': 'alternate', 'quantity': 2}},
+            {'tool': 'release_production', 'arguments': {'quantity': 0}},
+            {'tool': 'commit_recovery', 'arguments': {'choice': 'alternate', 'quantity': 0}},
+            {'tool': 'commit_recovery', 'arguments': {'choice': 'expedite', 'quantity': -2}},
             {'tool': 'release_production', 'arguments': {'quantity': 4}}, {'tool': 'advance_day'}],
     }
     out = []
@@ -397,7 +457,8 @@ def build_packet():
               'readability_problems': readability_check(record, plain),
               'all_episode_leaks': {f'{fid}/{p}': ep['leaks'] for fid, ps in episodes.items() for p, ep in ps.items() if ep['leaks']},
               'comparison': {fid: compare_policies(eps) for fid, eps in episodes.items()},
-              'paired_signal_identical': paired_identical(episodes), 'cost_findings': cost_findings(episodes)}
+              'paired_signal_identical': paired_identical(episodes), 'cost_findings': cost_findings(episodes),
+              'observation_size': observation_size(episodes)}
     packet['gates'] = evaluate_gates(packet)
     return packet
 
@@ -433,17 +494,17 @@ def evaluate_gates(packet):
                'evidence': 'Per-metric scorecards (cost, service, tier impact, downstream, supply risk) equal the hand-worked per-episode metrics. Same initial world and disruption per scenario across the five declared policies.'}
     tamper_ok = all(t['rejected_as_expected'] for _, _, ep in every for t in ep['tamper'])
     g['G6'] = {'pass': tamper_ok,
-               'evidence': 'dynamic_verifier_v7 re-derives each episode from commands and imports no simulator code (AST test). Corruption cases per episode: forged scorecard, premature receipt, wrong penalty, deleted close, duplicate commitment, repeated id-less purchase, over-budget combination, forged opening state, deleted opening record, forged horizon and version fields, non-mapping details, malformed scenario, malformed action log, leaked signal (warned scenarios), forged pass flags.'}
+               'evidence': 'dynamic_verifier_v7 re-derives each episode from commands and imports no simulator code (AST test). Corruption cases per episode: forged scorecard, premature receipt, wrong penalty, deleted close, duplicate commitment, repeated id-less purchase, over-budget combination, forged opening state, deleted opening record, forged horizon and version fields, non-mapping details, malformed scenario, malformed action log, leaked signal (warned scenarios), forged pass flags; and, new in v0.7, a dropped observation, a first observation that is not the full view, a forged change, an unchanged section repeated, a private field added to a change, a forged lateness line, a zero release recorded as accepted and a forged recorded full view.'}
     probes_ok = all(p['rejected_count'] >= 3 and p['rejections_left_state_unchanged'] and p['rejections_audited']
                     and p['verifier_feasible'] for p in packet['probes'])
     g['G7'] = {'pass': probes_ok, 'partial': True,
-               'evidence': 'Through the tool interface: hidden-state probe, duplicate action id, the same purchase repeated without an id, a reserved id, over-budget combination, overcapacity, duplicate release, closed offer window, production without material. Each rejection leaves state unchanged and stays auditable. Premature receipt, wrong penalty and leaked signals are proven at checker level.'}
+               'evidence': 'Through the tool interface: hidden-state probe, duplicate action id, the same purchase repeated without an id, a reserved id, over-budget combination, overcapacity, duplicate release, closed offer window, production without material, a release or purchase of zero or a negative quantity. Each rejection leaves state unchanged and stays auditable. Premature receipt, wrong penalty and leaked signals are proven at checker level.'}
     replay_ok = all(ep['replay']['transcript_reproduced'] and ep['replay']['state_sequence_identical']
                     and ep['replay']['replayed_scorecard_identical'] and ep['replay']['replayed_history_feasible']
                     for _, _, ep in every)
-    lateness_ok = all(not ep['lateness_problems'] for _, _, ep in every)
+    lateness_ok = all(not ep['lateness_problems'] and not ep['observation_problems'] for _, _, ep in every)
     g['G8'] = {'pass': replay_ok and lateness_ok and not packet['experience_leaks'] and not packet['all_episode_leaks']
                and all(packet['paired_signal_identical'].values()),
-               'evidence': 'Each transcript replays from recorded calls with identical state sequence and scorecard. All observations in all 25 episodes (conventions block and lateness-cost line included) pass the private-answer and outcome-leak scan, and every lateness-cost line equals the penalty rule worked out by the checker on the visible quantities; warned-and-delayed and warned-and-no-delay episodes are observation-identical until the firm notice.'}
+               'evidence': 'Each transcript replays from recorded calls with identical state sequence and scorecard. All observations in all 25 episodes (conventions block and lateness-cost line included) pass the private-answer and outcome-leak scan, and every lateness-cost line equals the penalty rule worked out by the checker on the visible quantities; every changes-only observation chain rebuilds, from the first full view, exactly the full view and state the checker derives itself; warned-and-delayed and warned-and-no-delay episodes are observation-identical until the firm notice.'}
     g['G9'] = {'pass': None, 'evidence': 'Labels and limitations published. No practitioner review has occurred (owner review only, not independent); the gate cannot be called passed.'}
     return g
