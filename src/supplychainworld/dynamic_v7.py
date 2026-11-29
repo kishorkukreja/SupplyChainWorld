@@ -123,6 +123,23 @@ class OperationalWorldV7(OperationalWorldV6):
         obs['lateness_cost'] = lateness_line(obs['rules']['orders'], obs['state']['orders']) if self._alert_visible() else None
         return obs
 
+    def choose_recovery(self, choice, quantity=None, commit_id=None):
+        s = self._s
+        if (s['phase'] == 'action' and self._alert_visible() and choice in ('expedite', 'alternate')
+                and type(quantity) is int and quantity < 1):
+            return self._reject('recovery', {'choice': choice, 'quantity': quantity, 'commit_id': commit_id},
+                                REASON_NOT_POSITIVE)
+        return super().choose_recovery(choice, quantity, commit_id)
+
+    def release_production(self, quantity):
+        s = self._s
+        if s['phase'] == 'action' and s['scheduled_production'] is None:
+            if type(quantity) is not int:
+                return self._reject('release', {'quantity': quantity}, REASON_NOT_WHOLE)
+            if quantity < 1:
+                return self._reject('release', {'quantity': quantity}, REASON_NOT_POSITIVE)
+        return super().release_production(quantity)
+
     def scorecard(self):
         card = super().scorecard()
         card['schema'] = SCORECARD_SCHEMA

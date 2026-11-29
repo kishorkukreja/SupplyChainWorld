@@ -69,7 +69,7 @@ class FixtureTests(unittest.TestCase):
 class CheckerIsIndependent(unittest.TestCase):
     def test_the_v07_checker_imports_only_the_standard_library_and_earlier_checkers(self):
         names = imports_of(ROOT / 'src/supplychainworld/dynamic_verifier_v7.py')
-        self.assertEqual(names, {'hashlib', '.:dynamic_verifier_v4', '.:dynamic_verifier_v5', '.:dynamic_verifier_v6'})
+        self.assertEqual(names, {'copy:deepcopy', '.:dynamic_verifier_v4', '.:dynamic_verifier_v5', '.:dynamic_verifier_v6'})
 
     def test_the_checker_modules_it_builds_on_do_not_import_the_simulator_either(self):
         self.assertEqual(imports_of(ROOT / 'src/supplychainworld/dynamic_verifier_v4.py'), {'dataclasses:dataclass', 'dataclasses:field'})

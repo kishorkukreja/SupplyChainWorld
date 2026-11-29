@@ -20,7 +20,7 @@ v0.7 adds, each with its own implementation of the written rule (nothing is impo
 
 State, schema and scorecard labels are `7.0` and `dyn-scorecard-7`. All numbers PROVISIONAL, needs practitioner value.
 """
-import hashlib  # noqa: F401  (kept for parity with v0.6, which derives the id-less commitment key)
+from copy import deepcopy
 
 from . import dynamic_verifier_v4 as v4
 from . import dynamic_verifier_v5 as v5
@@ -58,10 +58,32 @@ def _config(raw):
     return v6._config({k: v for k, v in raw.items() if k not in ('schema_version', 'runtime_version')})
 
 
+# ------------------------------------------------------------------ quantity rule
+
+def expected_quantity_reason(quantity):
+    """The reason a refused quantity must carry: a whole number at or below zero, or not a whole number at all."""
+    return REASON_NOT_POSITIVE if type(quantity) is int else REASON_NOT_WHOLE
+
+
+def _check_quantity_reason(quantity, reason, day, violations):
+    if reason != expected_quantity_reason(quantity):
+        v4._add(violations, 'refusal_reason_mismatch', day,
+                f'a refused quantity {quantity!r} must carry the reason {expected_quantity_reason(quantity)!r}, not {reason!r}')
+
+
 # ------------------------------------------------------------------ ledger
 
 class _LedgerV7(v6._LedgerV6):
-    """The v0.6 ledger with 7.0 labels (stage 2 adds the quantity rule)."""
+    """The v0.6 ledger with 7.0 labels and the v0.7 quantity rule: a quantity must be a whole number above zero."""
+
+    def check_release(self, qty):
+        if self.phase != 'action':
+            return 'command_after_complete'
+        if self.sched is not None:
+            return 'duplicate_release'
+        if type(qty) is not int or qty < 1:
+            return 'invalid_quantity'
+        return super().check_release(qty)
 
     def state(self):
         s = super().state()
@@ -134,6 +156,8 @@ def _check(cfg, history, horizon_days, scorecard, actions, violations):
                     v4._add(violations, code, day, f'accepted recovery {details!r} violates rule {code}')
                 elif code is None and not claim_ok:
                     v4._add(violations, 'valid_command_rejected', day, 'legal recovery recorded as rejected')
+                if code == 'invalid_quantity' and not claim_ok:
+                    _check_quantity_reason(details.get('quantity'), e.get('reason'), day, violations)
                 led.emit('recovery', {k: details.get(k) for k in ('choice', 'quantity', 'commit_id')}, False)
         elif kind == 'release':
             code = led.check_release(details.get('quantity'))
@@ -145,6 +169,8 @@ def _check(cfg, history, horizon_days, scorecard, actions, violations):
                     v4._add(violations, code, day, f'accepted release of {details.get("quantity")!r} violates rule {code}')
                 elif code is None and not claim_ok:
                     v4._add(violations, 'valid_command_rejected', day, 'legal release recorded as rejected')
+                if code == 'invalid_quantity' and not claim_ok:
+                    _check_quantity_reason(details.get('quantity'), e.get('reason'), day, violations)
                 led.emit('release', {'quantity': details.get('quantity')}, False)
         else:
             if led.phase != 'action':
@@ -285,6 +311,286 @@ def check_lateness_lines(scenario, views):
         except (KeyError, TypeError, AttributeError, ValueError):
             problems.append(f'view {n}: lateness line could not be read')
     return problems
+
+
+# ------------------------------------------------------------------ changes-only observations
+#
+# The format (own implementation, written from the stated rule, nothing imported from the runner): the first observation
+# is {'mode': 'full', 'step': 0, clock, state, rules, lateness_cost, tools, last_outcome}; every later one is
+# {'mode': 'delta', 'step': n, clock, last_outcome, changes: {state?, rules?, tools?}, lateness_cost?}. A change is a bare
+# scalar (the new value), {'replace': value}, {'changed': {key: change}, 'added': {key: value}, 'removed': [key]} for a
+# mapping, or {'items': {'position': change}, 'append': [values]} for a list.
+
+_VIEW_KEYS = ('clock', 'state', 'rules', 'lateness_cost', 'tools', 'last_outcome')
+_SECTIONS = ('state', 'rules', 'tools')
+_NODE_KEYS = {'replace', 'changed', 'added', 'removed', 'items', 'append'}
+_TOOLS = ('read_state', 'read_recovery_offers', 'read_scorecard', 'commit_recovery', 'release_production', 'advance_day')
+_PRIVATE_KEYS = ('delay_outcome', 'delayed_arrival_day', 'signal_day', 'notice_day', 'oracle', 'answer', 'expected',
+                 'hidden', 'private', 'verifier', 'hand_ledger', 'opening_components')
+
+
+class _Bad(Exception):
+    def __init__(self, code, message):
+        super().__init__(message)
+        self.code, self.message = code, message
+
+
+def _apply_node(old, node, noops, path):
+    if not isinstance(node, dict):
+        new = deepcopy(node)
+    else:
+        if not node or set(node) - _NODE_KEYS:
+            raise _Bad('observation_malformed', f'{path}: unknown or empty change')
+        if 'replace' in node:
+            if len(node) != 1:
+                raise _Bad('observation_malformed', f'{path}: replace must stand alone')
+            new = deepcopy(node['replace'])
+        elif isinstance(old, dict) and not ({'items', 'append'} & set(node)):
+            new = deepcopy(old)
+            changed, added, removed = node.get('changed') or {}, node.get('added') or {}, node.get('removed') or []
+            if not isinstance(changed, dict) or not isinstance(added, dict) or not isinstance(removed, list):
+                raise _Bad('observation_malformed', f'{path}: changed and added need mappings, removed a list')
+            for k, sub in changed.items():
+                if k not in new:
+                    raise _Bad('observation_malformed', f'{path}: change to a missing key {k!r}')
+                new[k] = _apply_node(new[k], sub, noops, f'{path}.{k}')
+            for k, v in added.items():
+                if k in new:
+                    raise _Bad('observation_malformed', f'{path}: added key {k!r} already exists')
+                new[k] = deepcopy(v)
+            for k in removed:
+                if k not in new:
+                    raise _Bad('observation_malformed', f'{path}: removed key {k!r} is missing')
+                del new[k]
+        elif isinstance(old, list) and not ({'changed', 'added', 'removed'} & set(node)):
+            new = deepcopy(old)
+            items, extra = node.get('items') or {}, node.get('append') or []
+            if not isinstance(items, dict) or not isinstance(extra, list):
+                raise _Bad('observation_malformed', f'{path}: items needs a mapping and append a list')
+            for pos, sub in items.items():
+                if not (isinstance(pos, str) and pos.isdigit() and int(pos) < len(new)):
+                    raise _Bad('observation_malformed', f'{path}: change to a missing position {pos!r}')
+                new[int(pos)] = _apply_node(new[int(pos)], sub, noops, f'{path}[{pos}]')
+            new = new + deepcopy(extra)
+        else:
+            raise _Bad('observation_malformed', f'{path}: the change does not fit the value')
+    if same(old, new):
+        noops.append(path)
+    return new
+
+
+def _apply_observation(previous, obs, step, noops):
+    if not isinstance(obs, dict):
+        raise _Bad('observation_malformed', 'the observation is not a mapping')
+    mode = obs.get('mode')
+    if obs.get('step') != step or type(obs.get('step')) is not int:
+        raise _Bad('observation_step_gap', f'observation step {obs.get("step")!r}, expected {step}')
+    if step == 0:
+        if mode != 'full':
+            raise _Bad('observation_not_full_first', 'the first observation must be the full view')
+        if set(obs) != {'mode', 'step', *_VIEW_KEYS}:
+            raise _Bad('observation_malformed', 'the full observation carries exactly the view')
+        return {k: deepcopy(obs[k]) for k in _VIEW_KEYS}
+    if mode != 'delta':
+        raise _Bad('observation_full_repeated', 'only the first observation may be full')
+    need = {'mode', 'step', 'clock', 'last_outcome', 'changes'}
+    if not need <= set(obs) or set(obs) - need - {'lateness_cost'} or not isinstance(obs['changes'], dict) \
+            or set(obs['changes']) - set(_SECTIONS):
+        raise _Bad('observation_malformed', 'a delta carries mode, step, clock, last_outcome, changes and maybe lateness_cost')
+    full = deepcopy(previous)
+    full['clock'], full['last_outcome'] = deepcopy(obs['clock']), deepcopy(obs['last_outcome'])
+    for section, node in obs['changes'].items():
+        full[section] = _apply_node(full[section], node, noops, section)
+    if 'lateness_cost' in obs:
+        if same(previous['lateness_cost'], obs['lateness_cost']):
+            noops.append('lateness_cost')
+        full['lateness_cost'] = deepcopy(obs['lateness_cost'])
+    return full
+
+
+def reconstruct_observations(transcript):
+    """(full views, violations): every full view the agent had, rebuilt from the recorded observations alone."""
+    violations, views = [], []
+    attempts = transcript.get('attempts') if isinstance(transcript, dict) else None
+    if not isinstance(attempts, list):
+        v4._add(violations, 'malformed_event', None, 'transcript attempts must be a list')
+        return views, violations
+    previous = None
+    for n, a in enumerate(attempts):
+        day = a.get('day') if isinstance(a, dict) else None
+        noops = []
+        try:
+            previous = _apply_observation(previous, a.get('observation') if isinstance(a, dict) else None, n, noops)
+        except _Bad as exc:
+            v4._add(violations, exc.code, day, f'attempt {n + 1}: {exc.message}')
+            break
+        except (KeyError, TypeError, AttributeError, ValueError, IndexError) as exc:
+            v4._add(violations, 'observation_malformed', day, f'attempt {n + 1}: unreadable observation ({type(exc).__name__})')
+            break
+        if noops:
+            v4._add(violations, 'observation_not_minimal', day,
+                    f'attempt {n + 1}: the observation repeats unchanged content at ' + ', '.join(noops[:3]))
+        views.append(previous)
+    return views, violations
+
+
+def _expected_clock(state):
+    d, h, phase = state['day'], state['horizon_days'], state['phase']
+    return {'current_day': d, 'horizon_days': h, 'days_remaining_after_today': h - d, 'phase': phase,
+            'is_final_day': d == h, 'simulated_time': f'day {d} of {h}, {phase} phase'}
+
+
+def _apply_attempt(led, a, violations):
+    """Move the checker's own ledger forward by one recorded attempt, and flag a claimed acceptance it cannot allow."""
+    tool, claim, day = a.get('tool'), a.get('accepted'), a.get('day')
+    args = a.get('arguments') if isinstance(a.get('arguments'), dict) else {}
+    if type(claim) is not bool:
+        v4._add(violations, 'malformed_event', day, 'attempt lacks a boolean accepted flag')
+        return
+    if tool == 'commit_recovery':
+        d = {'choice': args.get('choice'), 'quantity': args.get('quantity'), 'commit_id': a.get('action_id')}
+        code = led.check_recovery(d)
+        if claim and code is None:
+            led.recover(d)
+        elif claim:
+            v4._add(violations, code, day, f'accepted attempt {a.get("seq")}: recovery violates rule {code}')
+    elif tool == 'release_production':
+        code = led.check_release(args.get('quantity'))
+        if claim and code is None:
+            led.sched = args['quantity']
+        elif claim:
+            v4._add(violations, code, day, f'accepted attempt {a.get("seq")}: release violates rule {code}')
+    elif tool == 'advance_day':
+        if claim and led.phase != 'action':
+            v4._add(violations, 'command_after_complete', day, 'a day was closed after the episode ended')
+        elif claim:
+            led.close()
+    elif claim and tool not in _TOOLS:
+        v4._add(violations, 'unknown_tool_accepted', day, f'attempt {a.get("seq")}: an unknown tool was recorded as accepted')
+
+
+def _static_rules_problems(cfg, rules):
+    problems = []
+    for key, want in (('capacity', cfg['daily_capacity']), ('recovery_budget', cfg['recovery_budget']),
+                      ('base_unit_cost', cfg['base_unit_cost']), ('part_class', cfg['part_class']),
+                      ('salvage_pct_by_class', cfg['salvage_pct_by_class']), ('tiers', cfg['tiers']),
+                      ('orders', cfg['orders'])):
+        if not same(rules.get(key), want):
+            problems.append(key)
+    return problems
+
+
+def _keys(node, found):
+    if isinstance(node, dict):
+        for k, v in node.items():
+            if any(p in str(k).lower() for p in _PRIVATE_KEYS):
+                found.append(str(k))
+            _keys(v, found)
+    elif isinstance(node, list):
+        for v in node:
+            _keys(v, found)
+
+
+def verify_observations(scenario, transcript, *, horizon_days):
+    """Check what the agent was shown against the checker's own ledger. Returns a list of violations (empty: clean).
+
+    Rebuilds every full view from the first full observation and the changes; then, for every step, compares it with the
+    state, clock, rules, lateness line and last outcome the checker derives itself from the recorded commands, and scans
+    both the changes and the rebuilt views for private fields and outcome wording."""
+    cfg = _config(scenario)
+    violations = []
+    try:
+        _verify_observations(cfg, scenario, transcript, horizon_days, violations)
+    except ScenarioError:
+        raise
+    except Exception as exc:  # noqa: BLE001 - anything unreadable is a rejection, never a crash and never clean
+        v4._add(violations, 'malformed_event', None, f'unreadable observation record: {type(exc).__name__}')
+    return violations
+
+
+def _verify_observations(cfg, scenario, transcript, horizon_days, violations):
+    if not isinstance(transcript, dict) or not isinstance(transcript.get('attempts'), list):
+        v4._add(violations, 'malformed_event', None, 'transcript attempts must be a list')
+        return
+    attempts = transcript['attempts']
+    views, problems = reconstruct_observations(transcript)
+    violations += problems
+    led = _LedgerV7(cfg, horizon_days)
+    first_conventions = views[0]['rules'].get('conventions') if views else None
+    first_tools = views[0]['tools'] if views else None
+    for i, a in enumerate(attempts):
+        if not isinstance(a, dict):
+            v4._add(violations, 'malformed_event', None, 'attempts must be mappings')
+            return
+        if i < len(views):
+            view, day = views[i], a.get('day')
+            expected = led.state()
+            state = view['state'] if isinstance(view['state'], dict) else {}
+            for key in v6._STATE_KEYS:
+                if not same(expected[key], state.get(key, '<missing>')):
+                    v4._add(violations, 'observation_state_mismatch', day,
+                            f'attempt {i + 1}: state.{key} rebuilt as {state.get(key, "<missing>")!r}, expected {expected[key]!r}')
+            extra = sorted(str(k) for k in state if k not in v6._STATE_KEYS)
+            if extra:
+                v4._add(violations, 'observation_state_mismatch', day, f'attempt {i + 1}: unknown state keys ' + ', '.join(extra))
+            if not same(view['clock'], _expected_clock(expected)):
+                v4._add(violations, 'observation_clock_mismatch', day, f'attempt {i + 1}: the clock does not match the ledger')
+            prior = attempts[i - 1] if i else None
+            want_outcome = None if prior is None else {k: prior.get(k) for k in ('seq', 'tool', 'accepted', 'category', 'reason')}
+            if not same(view['last_outcome'], want_outcome):
+                v4._add(violations, 'last_outcome_mismatch', day, f'attempt {i + 1}: last_outcome is not the previous attempt')
+            if not isinstance(view['rules'], dict) or _static_rules_problems(cfg, view['rules']) \
+                    or not same(view['rules'].get('conventions'), first_conventions) or not same(view['tools'], first_tools):
+                v4._add(violations, 'observation_rules_mismatch', day, f'attempt {i + 1}: rules or tools differ from the scenario terms')
+            alert = bool(expected['signals'] or expected['notices'])
+            offers = view['rules'].get('recovery_offers') if isinstance(view['rules'], dict) else None
+            if alert != (offers is not None) or (offers is not None and not same(
+                    offers.get('budget_remaining'), cfg['recovery_budget'] - expected['incremental_spend'])):
+                v4._add(violations, 'observation_rules_mismatch', day, f'attempt {i + 1}: recovery offers or budget left are wrong')
+            if not same(a.get('view_before'), view):
+                v4._add(violations, 'view_before_mismatch', day, f'attempt {i + 1}: the recorded full view differs from the rebuilt one')
+        _apply_attempt(led, a, violations)
+    if views and not same((transcript.get('initial') or {}).get('view'), views[0]):
+        v4._add(violations, 'initial_view_mismatch', None, 'the recorded initial view differs from the first observation')
+    if attempts and 'final_state' in transcript and not same(transcript['final_state'], led.state()):
+        v4._add(violations, 'final_state_mismatch', None, 'the recorded final state differs from the ledger after the recorded commands')
+    for message in check_lateness_lines(scenario, views):
+        v4._add(violations, 'lateness_line_mismatch', None, message)
+    for message in check_observations_for_leaks(scenario, [
+            {'state': v['state'], 'rules': v['rules'], 'lateness_cost': v['lateness_cost'], 'last_outcome': v['last_outcome']}
+            for v in views]):
+        v4._add(violations, 'observation_leak', None, message)
+    for i, a in enumerate(attempts[:len(views)]):                     # the raw changes, not only the rebuilt views
+        obs, found = a['observation'], []
+        _keys(obs, found)
+        for k in found:
+            v4._add(violations, 'observation_leak', a.get('day'), f'attempt {i + 1}: private field name {k!r} in an observation')
+        if not views[i]['state'].get('notices'):
+            text = ' '.join(v5._strings(obs)).lower()
+            hit = next((w for w in OUTCOME_WORDS + v4.LEAK_WORDS if w in text), None)
+            if hit:
+                v4._add(violations, 'observation_leak', a.get('day'), f'attempt {i + 1}: outcome wording {hit!r} before the firm notice')
+
+
+def actions_from_transcript(transcript):
+    """The action log (own derivation) a run implies: accepted and refused commands with their arguments and results."""
+    kinds = {'commit_recovery': 'recovery', 'release_production': 'release'}
+    return [{'day': a['day'], 'kind': kinds[a['tool']], 'arguments': a['arguments'], 'result': a['result']}
+            for a in transcript['attempts'] if a.get('tool') in kinds]
+
+
+def verify_run(scenario, history, transcript, *, horizon_days, scorecard=None):
+    """One call that checks a whole recorded run: the world's history and scorecard (v0.6 checks, with the v0.7 quantity
+    rule) AND what the agent was shown (the changes-only observations, the lateness line, the clock, the last outcome).
+    Returns the usual `Report`; `feasible` is false when either part has a violation."""
+    try:
+        actions = actions_from_transcript(transcript)
+    except (KeyError, TypeError, AttributeError):
+        actions = []
+    report = verify_episode(scenario, history, horizon_days=horizon_days, scorecard=scorecard, actions=actions)
+    report.violations = report.violations + verify_observations(scenario, transcript, horizon_days=horizon_days)
+    report.feasible = not report.violations
+    return report
 
 
 def check_observations_for_leaks(scenario, observations):

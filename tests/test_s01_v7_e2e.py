@@ -75,14 +75,16 @@ class ToolOnlyAgent(unittest.TestCase):
     def test_json_in_json_out_episode_completes_verified(self):
         fixture = next(f for f in demo.load_fixtures() if f['fixture_id'] == 's07-warned-delayed-10d')
         world = demo.factory(fixture)()
-        from supplychainworld.agent_runner_v7 import ObservableRunnerV7
+        from supplychainworld.agent_runner_v7 import ObservableRunnerV7, ViewTracker
         runner = ObservableRunnerV7(world)
         seen = []
 
-        def agent(view):
-            text = json.dumps(view)                              # everything the agent sees is text
+        tracker = ViewTracker()
+
+        def agent(observation):
+            text = json.dumps(observation)                       # everything the agent sees is text
             seen.append(text)
-            v = json.loads(text)
+            v = tracker.update(json.loads(text))                 # the first view is full, later ones are changes
             state = v['state']
             if state['day'] == 1 and not state['commitments']:
                 return json.loads(json.dumps({'tool': 'commit_recovery', 'arguments': {'choice': 'expedite', 'quantity': 4}}))
@@ -91,10 +93,13 @@ class ToolOnlyAgent(unittest.TestCase):
             return {'tool': 'advance_day', 'arguments': {}}
         t = runner.run(agent)
         self.assertEqual(t['status'], 'complete')
-        report = vf7.verify_episode(fixture['scenario'], world.history(), horizon_days=fixture['horizon_days'], scorecard=world.scorecard(),
-                                    actions=demo.actions_of(t))
+        report = vf7.verify_run(fixture['scenario'], world.history(), t, horizon_days=fixture['horizon_days'],
+                                scorecard=world.scorecard())
         self.assertTrue(report.feasible, report.codes())
         self.assertTrue(any('lateness_cost' in s and 'penalty_per_day_late_usd' in s for s in seen))
+        self.assertIn('"mode": "full"', seen[0])
+        self.assertTrue(all('"mode": "delta"' in s for s in seen[1:]))
+        self.assertLess(sum(len(s) for s in seen[1:]), len(seen[0]) * (len(seen) - 1) // 3)
 
 
 if __name__ == '__main__':
