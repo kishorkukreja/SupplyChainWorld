@@ -358,6 +358,8 @@ Kish asked for one forecasting tool (he named Timestral, TimeGPT and NeuralForec
 
 **Decision (Kish, 2026-11-30): offer both Chronos-2 and Timestral**, as two interchangeable forecaster back ends behind one tool, chosen by a switch (`forecaster` = none, chronos2, timestral, baselines only). Same inputs, same output shape (median plus quantiles), so they can be compared head to head against each other and against the plain baselines. Reading the Timestral LICENSE stays a precondition before its weights are used.
 
+**Classical forecasters (Kish, 2026-11-30): also offer moving average, STL and ETS** as additional back ends behind the same tool. Moving average is plain arithmetic with no dependency. ETS (exponential smoothing) and STL (trend and seasonal split, then a simple forecast) come from `statsmodels` or Nixtla's `statsforecast`, both open source and CPU only (my understanding, to be checked when the dependency PR is written). They are light, offline and explainable, so they are the honest comparison for the two foundation models and the default when history is short. STL needs enough history to see a season, so on a 5 to 10 day series it will refuse or fall back, and the tool must say so rather than return a number. The switch becomes `forecaster` = none, moving_average, ets, stl, chronos2, timestral, with the same input and output shape (median plus a range) for all.
+
 **Original recommendation (before the decision).**
 
 1. First choice **Chronos-2** (Apache 2.0, runs on CPU, no key, extra inputs supported). Second choice **Timestral** small or medium for comparison, only after its LICENSE is read: the revenue clause reaches fine-tuned derivatives, and nothing I read says whether its outputs may be used in training data for other models.
@@ -397,7 +399,7 @@ Kish asked for one forecasting tool (he named Timestral, TimeGPT and NeuralForec
 | `subagents` | off, on |
 | `workspace` | off, on |
 | `domain_tools` | off, calculators, calculators plus advisors |
-| `forecaster` | none, baselines only, chronos2, timestral |
+| `forecaster` | none, moving_average, ets, stl, chronos2, timestral |
 | `limits` | values fixed in the plan |
 | infrastructure (checkpoint, tracing, permissions, error table) | on or off, and must not change what the model sees (tested) |
 
