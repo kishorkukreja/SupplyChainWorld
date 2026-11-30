@@ -196,9 +196,12 @@ def main():
     rnd.shuffle(covered)
     pick = covered[:a.max]
     if a.only_survivors_of:
+        # Match the exact AST site (line, column, kind) against ALL current sites, not a prefix of a shuffle.
         prev = json.loads(Path(a.only_survivors_of).read_text())
-        keep = {(m['line'], m['kind']) for m in prev['mutants'] if m['status'] == 'survived'}
-        pick = [x for x in covered[:prev['sampled']] if (x[2], x[0]) in keep]
+        if any('col' not in m for m in prev['mutants']):
+            raise SystemExit('that result file has no column offsets; re-run the sample with this version first')
+        keep = {(m['line'], m['col'], m['kind']) for m in prev['mutants'] if m['status'] == 'survived'}
+        pick = [x for x in covered if (x[2], getattr(x[1], 'col_offset', None), x[0]) in keep]
     pick.sort(key=lambda s: s[2])
     result = {'module': a.module, 'sites_total': len(all_sites), 'sites_covered': len(covered),
               'sites_uncovered': len(uncovered), 'sampled': len(pick), 'formatting_sensitive': [], 'mutants': []}
@@ -226,7 +229,7 @@ def main():
                 status, info, secs = run_tests(tests, a.workers, a.timeout, ignore)
             finally:
                 undo()
-            result['mutants'].append({'line': ln, 'kind': kind, 'status': status, 'tests_run': len(tests),
+            result['mutants'].append({'line': ln, 'col': getattr(node, 'col_offset', None), 'kind': kind, 'status': status, 'tests_run': len(tests),
                                       'seconds': round(secs, 1), **info})
             print(i + 1, len(pick), ln, kind, status, len(tests), round(secs, 1), flush=True)
             Path(a.out).write_text(json.dumps(result, indent=1))
