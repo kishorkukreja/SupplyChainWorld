@@ -2,6 +2,8 @@
 
 Status: DESIGN ONLY. No code, no model call, no spending. Written 2026-11-30 for Kish to read and decide. Everything here is a proposal until Kish agrees to a stage. All business numbers are PROVISIONAL, needs practitioner value. Practitioner review so far is owner review, not independent. Nothing here is a claim about model ability, generalization or training value.
 
+Decisions from Kish, 2026-11-30 (thread): the v0.7 loop is the baseline and its checker is the reference (answers open question 1). OR-Tools and HiGHS are wanted as solver tools wherever a task is an optimization (answers questions 2 and 3: advisor arm yes; the solver-alone reference policy stays as in 8.3). A forecasting tool is wanted too; the model research is in 8.8.
+
 Sources: the brainstorm in the project thread, a summary of the paper "Language Model Harnesses can be Compositional Generalizers" (arXiv 2611.28298) that Kish attached, and the repository as of 2026-11-30 (`vision.md`, `CLAUDE.md`, `docs/eval19-v5-plan.md`, `src/supplychainworld/agent_runner_v7.py`, `llm_adapter_v2.py`). I read the paper only through that summary, not the full text. I read the code but did not run it for this document.
 
 ## 1. The short version
@@ -332,11 +334,44 @@ This is a distinct engineering piece. It is also the natural base for surrogate 
 
 ### 8.6 Dependencies and offline use
 
-OR-Tools, HiGHS, PuLP, numpy or a forecasting library are new dependencies. Dependency changes are a sensitive area in `docs/merge-risk.md` and go to Kish. They must work offline (the project is offline by default). A solver that needs a license or a network call is out. Pin versions, and add the solver as an optional extra, as the test and trace extras are today.
+OR-Tools, HiGHS, PuLP, numpy and a forecasting library are new dependencies. Kish has agreed in principle to OR-Tools and HiGHS (2026-11-30), but each dependency PR is still a sensitive area in `docs/merge-risk.md` and goes to Kish. Heavy ones (PyTorch for a forecaster) go in separate optional extras so the default CI install stays light; tests use a stub forecaster. They must work offline (the project is offline by default). A solver that needs a license or a network call is out. Pin versions, and add the solver as an optional extra, as the test and trace extras are today.
 
 ### 8.7 Order of supply chain additions
 
 Cheapest and least distorting first: calendar and lead-time calculator, cost and penalty calculator, inventory policy calculators, constraint checker. Then what-if on visible state. Then a small solver as an advisor, and a solver as a reference policy. Forecasting and supplier risk views come when a scenario has history to learn from (S01 has little). MRP-style netting arrives with S02.
+
+### 8.8 Forecasting tool: which model
+
+Kish asked for one forecasting tool (he named Timestral, TimeGPT and NeuralForecast) and for research on what can be used. Findings below come from web pages read on 2026-11-30. Almost all accuracy numbers are the model makers' own, or taken from public leaderboards (GIFT-Eval, TIME, fev-bench), and the pages disagree in places. Treat the table as a shortlist, not a verdict. The licence text of the chosen model must be read before use.
+
+| Model | Maker | Size | Licence (as reported) | Runs offline on CPU? | Notes |
+|---|---|---|---|---|---|
+| Chronos-2 | Amazon | 120M (28M also) | Apache 2.0 | Yes. No key. Weights downloaded once. | Most used in this set. Handles several series and extra inputs (covariates). Small and fast on CPU. |
+| Timestral | Mistral | 5M, 28M, 123M, 209M | Weights: "Modified MIT" with a revenue clause (no rights above USD 20M consolidated monthly revenue without a Mistral licence; covers fine-tuned derivatives). Code: Apache 2.0. | Yes, CPU. Weights downloaded once, then offline. | Released 2026-10-15. Top of the leaderboards by a very small margin, self-reported. Technical report status unclear. One independent backtest (stock prices) barely beat a naive baseline. |
+| TiRex-2 | NXAI | 82.5M | Apache 2.0 (open release) | Yes | Streaming and fine-tuning are in a paid version. |
+| Toto 2.0 | Datadog | 4M to 2.5B | Apache 2.0 | Small sizes yes | Trained on monitoring and synthetic data, strongest on Datadog's own benchmark. |
+| t0-gamma | The Forecasting Company | about 256M | Apache 2.0 | Yes | New (2026-10-13). |
+| TimesFM 3.0 | Google | about 330M | Weights: non-commercial licence. Code Apache 2.0. | GPU examples; MLX on Apple silicon | Commercial use goes through Google Cloud. Not suitable for a dataset we may later train on or sell. |
+| Moirai 2.0 | Salesforce | 11.4M | CC BY-NC 4.0, research only | Unclear | Not usable for commercial work. |
+| TimeGPT | Nixtla | not public | Hosted service | No. Needs network and an API key. | Paid plans after a trial (the pricing and free-credit pages disagree). No accuracy figures given. Breaks the offline default and the "no other paid model calls" rule in `CLAUDE.md` unless Kish approves. |
+| NeuralForecast | Nixtla | library | Open source (my understanding, not checked in this research) | Yes | Not covered by the pages I read. As I understand it, it trains neural models (N-HiTS, TFT and others) on your own history rather than forecasting zero-shot. S01 has almost no history, so it fits S02 to S04 better. |
+
+**Recommendation.**
+
+1. First choice **Chronos-2** (Apache 2.0, runs on CPU, no key, extra inputs supported). Second choice **Timestral** small or medium for comparison, only after its LICENSE is read: the revenue clause reaches fine-tuned derivatives, and nothing I read says whether its outputs may be used in training data for other models.
+2. Skip TimesFM and Moirai for anything that may become shared or training data (non-commercial weights).
+3. Do not use TimeGPT in the benchmark. It needs the network and a paid key, and the project is offline by default.
+4. NeuralForecast later, when a scenario has real demand history.
+
+**Honest limits of forecasting here.**
+
+- A forecast helps with demand and lead-time estimates from visible history. It cannot predict a supplier delay or a cancellation that the visible data does not show. S01's hard parts are exactly those hidden events, and S01 has only 5 to 10 days of history. Do not expect a forecaster to move S01 scores much. S02 to S04 (demand history, calendars) are where it earns its place.
+- Always compare the foundation model against plain baselines: last value, moving average, seasonal naive, simple exponential smoothing. If the big model does not beat them on our synthetic series, drop it. The baselines also make good level 0 calculators (8.2).
+- Synthetic worlds make this easy to fool: the series we generate may be too regular or too random to say anything about real forecast skill. Label every forecast result PROVISIONAL.
+- Use it as an advisor (level 1), never as an autopilot. The tool returns a median and a range (quantiles), and the model decides.
+- Input rule (same as 8.4): only the visible history goes in. The forecast tool never sees hidden scenario parameters or future events.
+- Practicalities: pin the model version and the weights hash, download once into an offline cache, load with network off in tests, and keep the default CI on a stub forecaster so CI stays light. A PyTorch dependency is a sensitive-area PR and goes to Kish.
+- Newest-model caveat: most of these models are weeks to months old and the benchmark gaps between the top ones are tiny (third decimal). Choice of model matters less than whether forecasting helps at all on our scenarios.
 
 ## 9. How we measure (arms, switches, reporting)
 
@@ -388,9 +423,9 @@ Two repeats per fixture, five fixtures, is 10 episodes per model per arm. That i
 - Which decisions the manager or a solver made, so "model plus harness" is stated, not hidden.
 - Episodes lost to harness failures, counted separately from episodes the model failed.
 
-### 9.5 The checker question
+### 9.5 The checker
 
-The relay for this thread says to hold "the v0.6 checker" fixed. The v0.7 baseline runs on S01 v0.7 and is graded by `dynamic_verifier_v7`. My understanding is v0.7 is v0.6 plus the lateness line, the non-positive quantity refusal and changes-only views. To compare against the v0.7 baseline, the checker must be the one the baseline uses. This needs Kish's confirmation (section 13).
+Settled by Kish on 2026-11-30: the v0.7 loop is the baseline, so the reference world is S01 v0.7 and the reference checker is `dynamic_verifier_v7`, which the baseline run uses.
 
 ## 10. Surrogate practice worlds and training data
 
@@ -468,7 +503,7 @@ Each stage is its own issue and its own PR to `main`, with a merge risk rating p
 | 4 | Manager and decision list. Plan. Skills. First arms to run: baseline, plus state record, plus manager, plus hooks, plus skills, plus calculators. | The paper's core idea, tested against the bare loop. | Mocked end to end per arm; plan file hashed before any call. | Medium to high (model-call adapters and spending are sensitive; a plan with live calls goes to Kish). |
 | 5 | Memory, compaction, reflection switches. Mechanism only. | Needed for long scenarios, little expected effect on S01. | Property tests on summaries; no-leak. | Low to medium. |
 | 6 | Durable day-level checkpoints, per-episode limits, error table. | Runs take hours, so resume matters. | Kill-and-resume property. | Medium (run records and replay are sensitive). |
-| 7 | What-if on a copy of the visible state. Solver as a reference policy, then as an advisor. | Answers the three-way question in 8.3. | Solver input is visible-only; feasibility property. | Medium to high (dependency change goes to Kish). |
+| 7 | What-if on a copy of the visible state. Solver (OR-Tools, HiGHS) as a reference policy, then as an advisor. Forecast advisor (Chronos-2 first) with plain baselines, mostly for S02 to S04. | Answers the three-way question in 8.3. | Solver input is visible-only; feasibility property. | Medium to high (dependency change goes to Kish). |
 | 8 | Code mode and `multi_json`, in a restricted sandbox. | Biggest change in how the model works, biggest new risk. | Escape fuzz; equivalence property; replay. | High until sandbox tests exist (goes to Kish). |
 | 9 | Workspace tools in a Harbor sandbox, sub-agents. | Needs the sandbox from stage 8. | Escape fuzz; no-leak. | High (goes to Kish). |
 | 10 | Surrogate worlds from the decision list, each with its own checker. | Cheap practice and training track. Separate from the benchmark. | Independence of checkers; held-out split. | Medium. |
@@ -480,9 +515,9 @@ A further point on S01 versus longer scenarios. If S01 shows no gain from the ma
 
 ## 13. Open questions for Kish
 
-1. **Which checker is the fixed reference?** My reading is `dynamic_verifier_v7` for S01 v0.7, since the baseline uses it. The relay said "v0.6 checker". Confirm which, and that the v0.7 world is the fixed world.
-2. **Is a solver allowed in a benchmark arm, or only as a reference policy?** My recommendation: reference policy plus an advisor arm, always labelled, never the headline.
-3. **Dependencies.** May OR-Tools or HiGHS be added as an optional extra? It is a sensitive area, so it goes to Kish whatever the rating.
+1. ~~Which checker is the fixed reference?~~ Settled 2026-11-30: v0.7 is the baseline, so the v0.7 world and its checker (`dynamic_verifier_v7`) are the reference.
+2. ~~Is a solver allowed in a benchmark arm?~~ Kish wants OR-Tools and HiGHS as tools where a task is an optimization. Plan: advisor arm plus a reference policy, always labelled, never the headline.
+3. ~~Dependencies.~~ OR-Tools and HiGHS agreed in principle. Each dependency PR still goes to Kish. New question: is Chronos-2 the forecaster to start with (8.8), with Timestral as the comparison?
 4. **Cross-episode memory.** My recommendation is none in any benchmark arm. Confirm.
 5. **Sandbox timing.** Code mode and workspace tools both need the sandbox. Should the Harbor setup (already queued after eval19-3) include this sandbox, or stay separate?
 6. **Scope of the first build.** My recommendation is stages 1 to 3, then a pre-registered stage 4 run. Confirm or change.
