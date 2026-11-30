@@ -11,11 +11,11 @@ Raw output: `summary-output.txt`. Run records: `evidence/eval19-5/results/`.
 | C1 completed episodes | 40 | 49 | improved |
 | C2 lost to the output cap | 10 | 1 (deepseek, `truncated`) | improved |
 | C3 final-day `read_scorecard` refusals | 12 | 0 | improved |
-| C4 split decisions (repeat pairs whose accepted actions differ) | at least 4, by hand | 14 of 29 pairs | reported, no threshold |
+| C4 split decisions (repeat pairs whose accepted actions differ) | at least 4, by hand | 11 of 24 pairs (five shared models) | reported, no threshold |
 | C5 zero or negative quantity accepted | accepted | 0 | pass |
 | Integrity gate (checker, replay, leak scan) | all verified | 0 failures | pass |
 
-C4 is not comparable like for like: run 3 was counted by hand on fewer completed pairs. The lateness line did not remove split decisions.
+C4 is not comparable like for like: run 3 was counted by hand on fewer completed pairs. The lateness line did not remove split decisions. The summary tool's C4 block reports 14 of 29 because it also counts Flint (3 of 5 pairs), which has no run 3 baseline; the five shared models alone are 3/5 + 1/4 + 2/5 + 3/5 + 2/5 = 11 of 24, and the table uses that. The tool's C4 counting population is a harness issue to fix in a new version, not edited here.
 
 ## Per model
 
