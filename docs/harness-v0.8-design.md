@@ -583,6 +583,28 @@ Stages 1 to 3 are the cheapest, give the most reliable base, and carry the least
 
 A further point on S01 versus longer scenarios. If S01 shows no gain from the manager, that does not refute the paper's idea. The paper's reported gains are for long tasks. Design S02 to S04 so they have a longer horizon and repeated decisions, and rerun the same arms there. That is where the compositional claim can really be tested. S02 and S04 still need Kish's input (approval limits, delivery calendars, inspection and rejection, routing depth, yield, setup), as noted in project memory.
 
+### Issue map (set up 2026-11-30)
+
+GitHub epic #70 holds the harness issues. Four epics now sit side by side: S01 hardening #91 (what the world is), Harbor #90 (where runs happen), this harness #70 (how the agent works) and Evaluation #92 (what we learn). The old epic #1 was closed out as "S01 built". After an audit, some stages were split so each issue is one PR.
+
+| Stage | Issues |
+|---|---|
+| 1 | #57 |
+| 2 | #58, #75 (tool set and output shaping) |
+| 3 | #59, #76 (after, day-end and error hooks, permissions, tracing fields) |
+| 4 | #60 |
+| 5 | #61, #71 (advisor mode) |
+| 6 | #62 |
+| 7 | #63 (what-if), #72 (solvers), #73 (forecasting) |
+| 8 | #64 (needs the sandbox #83 in the Harbor epic) |
+| 9 | #65 (workspace tools and sub-agents), #74 (stock Pi arm); both need #83 |
+| 10 | #66 |
+| 11 | #67 (the first arm comparison runs right after stage 4) |
+| checks | #68 |
+| parked | #69 (S02 to S04, until Kish starts the next scenario epic) |
+
+Naming warning: harness version numbers and S01 world version numbers both say "v8". Use `harness_*` style names for harness files so they do not collide with a future S01 world `v8`.
+
 ## 13. Open questions for Kish
 
 1. ~~Which checker is the fixed reference?~~ Settled 2026-11-30: v0.7 is the baseline, so the v0.7 world and its checker (`dynamic_verifier_v7`) are the reference.
