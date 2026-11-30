@@ -134,16 +134,19 @@ def covering_tests(module_path):
 
 def run_group(nodeids, timeout):
     """One test file's covering tests, one process, stop at the first failure."""
-    env = dict(os.environ, PYTHONDONTWRITEBYTECODE='1', PYTHONHASHSEED='0',
+    env = dict(os.environ, PYTHONDONTWRITEBYTECODE='1', PYTHONHASHSEED='0', SCW_HYPOTHESIS_PROFILE='ci-noshrink',
                PYTHONPATH=os.pathsep.join([str(ROOT / 'src'), str(ROOT / 'scripts')]))
-    cmd = [sys.executable, '-m', 'pytest', '-q', '--tb=no', '-rf', '-x', '-p', 'no:cacheprovider',
+    cmd = [sys.executable, '-m', 'pytest', '-q', '--tb=no', '-rfE', '-x', '-p', 'no:cacheprovider',
            '-p', 'mutation_plugin'] + nodeids
     t0 = time.time()
     try:
         p = subprocess.run(cmd, cwd=ROOT, env=env, capture_output=True, text=True, timeout=timeout)
     except subprocess.TimeoutExpired:
         return 'timeout', [], time.time() - t0
-    failed = sorted(set(re.findall(r'^FAILED (\S+?)(?: - .*)?$', p.stdout, flags=re.M)))
+    # FAILED = a test failed; ERROR = a test could not start (collection, setUpClass, fixture). Both count as a kill.
+    failed = sorted(set(re.findall(r'^(?:FAILED|ERROR) (\S+?)(?: - .*)?$', p.stdout, flags=re.M)))
+    if p.returncode not in (0, 5) and not failed:
+        failed = ['UNNAMED_ERROR(exit %d)' % p.returncode]
     status = 'killed' if (p.returncode not in (0, 5) or failed) else 'survived'
     return status, failed, time.time() - t0
 
@@ -179,6 +182,7 @@ def main():
     ap.add_argument('--workers', type=int, default=4)
     ap.add_argument('--timeout', type=int, default=400)
     ap.add_argument('--out', required=True)
+    ap.add_argument('--only-survivors-of', help='earlier result json: re-run just the mutants that survived there')
     a = ap.parse_args()
 
     path = (ROOT / a.module).resolve()
@@ -191,6 +195,10 @@ def main():
     uncovered = [s for s in all_sites if not by_line.get(s[2])]
     rnd.shuffle(covered)
     pick = covered[:a.max]
+    if a.only_survivors_of:
+        prev = json.loads(Path(a.only_survivors_of).read_text())
+        keep = {(m['line'], m['kind']) for m in prev['mutants'] if m['status'] == 'survived'}
+        pick = [x for x in covered[:prev['sampled']] if (x[2], x[0]) in keep]
     pick.sort(key=lambda s: s[2])
     result = {'module': a.module, 'sites_total': len(all_sites), 'sites_covered': len(covered),
               'sites_uncovered': len(uncovered), 'sampled': len(pick), 'formatting_sensitive': [], 'mutants': []}
@@ -203,6 +211,8 @@ def main():
         status, info, secs = run_tests(all_ids, a.workers, a.timeout * 3)
         failed = sorted(info['first_failure_per_file'].values())
         result['formatting_sensitive'] = failed
+        if any(x.startswith('UNNAMED_ERROR') for x in failed):
+            raise SystemExit('baseline run broke before any mutation (collection or setup error): scores would be wrong')
         result['baseline_seconds'] = round(secs, 1)
         print('baseline', status, len(failed), round(secs, 1), flush=True)
         if failed:
