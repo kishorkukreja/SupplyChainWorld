@@ -252,3 +252,246 @@ Kish asked for this explicitly. There are three ways a model can use tools, and 
 Property: any program built from generated tool call sequences produces the same world state as the same calls made one by one in `single_json` mode. Fuzz: programs that try to escape, loop forever, allocate without limit, or call a tool that is not granted must end with a typed error and leave state unchanged. End to end: a whole episode in code mode through the real runner, checker and replay.
 
 Code mode is a medium priority. It is the part most likely to change how the harness feels to a model, and the part with the most new risk, so it goes after the cheaper parts (section 12).
+
+## 7. Workspace tools (bash, read, write, edit, grep)
+
+What: general tools that let the agent keep its own files and run its own maths, for example a Python forecast or a spreadsheet of orders. Real supply chain analysts do this, so it counts as real work.
+
+The catch: a shell can also go looking for the hidden scenario, the fixtures, the checker or a previous run's answers. So workspace tools run only inside a sealed sandbox, with the answers kept outside it. This is where Harbor fits.
+
+Switch: `workspace` = off, on. Two arms matter: "domain tools only" and "domain tools plus workspace". The difference between them is an interesting result in itself.
+
+Rules:
+
+- The sandbox holds only what the agent is allowed to see: its own scratch files and a copy of its visible state. No fixtures, no checker, no other episodes, no run records, no credentials, and no network.
+- Files written in the workspace are part of the record (kept, hashed, and scanned for leaks).
+- A workspace file never feeds the world directly. The only way to act is through a granted tool, so the checker still sees every action.
+- Workspace tools overlap with code mode (a script in the workspace can call things). Treat them as one sandbox design, built once, so there is one set of escape tests.
+- The sandbox is a switch because it changes the question from "can the model act well" to "can the model act well and do its own analysis".
+
+Risk: this is the largest leak surface in the design. It should come after the sandbox work exists and has its own escape tests. Dependencies or container changes are sensitive areas in `docs/merge-risk.md` and go to Kish.
+
+## 8. What a supply-chain-specific harness should add
+
+This section answers Kish's question: what should we consider beyond a general agent harness, for example OR models.
+
+The general parts above work for any agent. Supply chain has well-known tools that a practitioner reaches for. Offering them is realistic, and it also lets us ask a useful question: where does the model add value on top of the tools, and where do the tools do the work?
+
+### 8.1 The menu
+
+| Addition | What it is | S01 example | Level |
+|---|---|---|---|
+| Domain state schema | One agreed shape for items, locations, suppliers, orders, inventory, commitments, calendars and costs, shared by all scenarios. | Today's S01 state, written down as a schema so S02 to S04 reuse it. | Plumbing |
+| Calendar and lead-time handling | Tools that answer "if I order today from this supplier, when does it arrive, given its lead time, cut-off and working days?" | Arrival day for each recovery offer. | Calculator |
+| Inventory policy calculators | Safety stock, reorder point, economic order quantity (EOQ), days of cover, coverage against a demand rate. | "How many units are short by day 7?" | Calculator |
+| Cost and penalty calculators | Arithmetic on visible terms: lateness cost per day, penalty cap, premium cost. v0.7 already shows a lateness line. | Total cost of a late order with the cap applied. | Calculator |
+| Forecasting | Simple, transparent forecasts of demand or lead time from visible history (moving average, exponential smoothing). | Expected delay from visible supplier history. | Advisor |
+| What-if simulation | Run a candidate plan on a copy of the visible state and report the outcome, without touching the real world. | "If I buy 40 units from offer B today, what is my shortage on day 8?" | Advisor |
+| OR models and solvers | A linear or mixed-integer model of the choice (how much to buy from each source, how much to produce each day) solved to optimality, for example with OR-Tools or HiGHS. | Choose lot sizes across offers under a budget and a production limit. | Advisor or autopilot |
+| Constraint checker | A fast feasibility check of a candidate action set against the stated rules. This is the before-action hook (5.7) offered as a tool the model can also call. | "Is this plan feasible?" | Advisor |
+| Supplier risk view | A score or flag from visible reliability history. | "Supplier B was late on 2 of its last 3 orders." | Advisor |
+| Netting and requirement calculation (MRP style) | Gross demand, usable stock, reservations and inbound, giving net requirement and need date. This is S02.1 in the scenario map. | Net requirement for the component. | Calculator, needed for S02 |
+| Exception triage | Rank open exceptions by cost at risk. | Which open order to protect first. | Advisor |
+
+### 8.2 Three levels of help, and why the level matters
+
+How much the tool does decides what the score means.
+
+- **Level 0, calculator.** The tool does arithmetic the model asked for. The model still decides what to compute and what to do with it. Least distortion.
+- **Level 1, advisor.** The tool proposes options (a solver's best plan, a forecast, a what-if outcome). The model reads them, can disagree, and acts. Distortion depends on how often the model just copies the advice.
+- **Level 2, autopilot.** The solver decides and the harness acts. The model adds nothing. This is not an agent result. It is a reference line ("what does optimization alone achieve on this fixture?"), the same role the static `OfflineVisibleAgent` optimizer plays in the repo today.
+
+Switch: `domain_tools` = off, calculators, calculators plus advisors. Autopilot is never an agent arm. It is run as a reference policy and reported as one, with a label that it is not a model.
+
+### 8.3 The three-way comparison that makes this useful
+
+Run each fixture three ways:
+
+1. model alone (the bare loop),
+2. model plus calculators and advisors,
+3. the solver alone as a reference policy.
+
+Then the questions are answerable. If the solver alone beats the model plus advisors, the fixture is solved by optimization and says little about the model. If the model plus advisor beats the solver alone, the model is adding something (handling ambiguity, a surprise alert, a rule the solver model did not capture). If the model alone is close to the solver, the tools are not needed for that fixture. This also helps the benchmark direction in `vision.md`: "distinguish model capability from the capabilities supplied by a solver or harness."
+
+### 8.4 Where a solver helps and where it does not
+
+A solver is strong when the data is known and the rules are crisp. S01 has hidden future events and partial visibility: a supplier can slip, an alert can arrive, a cancellation can come. The solver can only optimize over what is visible, with assumptions about what is not. So:
+
+- The solver's inputs are exactly the agent-visible inputs, built by the same view code that builds the model's prompt. A test fails if the solver input contains any field not in the visible view.
+- The solver must not use the hidden scenario parameters to "know" a delay is coming. If an advisor solver is given an assumed delay, the assumption is stated and comes from visible data (an alert, a history), not from the fixture.
+- The interesting model work in S01 is the part the solver cannot do alone: deciding whether to trust a warning, whether to pay a premium early, how to act when the visible information is incomplete. That is where the model should be measured.
+
+### 8.5 What-if simulation on a copy of the state
+
+The world has a `snapshot`. A what-if tool needs a copy of the visible state that the harness can step forward without affecting the real episode and without revealing the future. Two rules:
+
+- The copy is built from the visible view, not from the world object. If it were a deep copy of the real world, stepping it forward would reveal the real future events.
+- Forward steps inside a what-if use stated assumptions (no new events unless the visible alert says so). The tool returns the assumptions with the answer.
+
+This is a distinct engineering piece. It is also the natural base for surrogate worlds (section 10).
+
+### 8.6 Dependencies and offline use
+
+OR-Tools, HiGHS, PuLP, numpy or a forecasting library are new dependencies. Dependency changes are a sensitive area in `docs/merge-risk.md` and go to Kish. They must work offline (the project is offline by default). A solver that needs a license or a network call is out. Pin versions, and add the solver as an optional extra, as the test and trace extras are today.
+
+### 8.7 Order of supply chain additions
+
+Cheapest and least distorting first: calendar and lead-time calculator, cost and penalty calculator, inventory policy calculators, constraint checker. Then what-if on visible state. Then a small solver as an advisor, and a solver as a reference policy. Forecasting and supplier risk views come when a scenario has history to learn from (S01 has little). MRP-style netting arrives with S02.
+
+## 9. How we measure (arms, switches, reporting)
+
+### 9.1 The switch list
+
+| Switch | Settings |
+|---|---|
+| `loop_mode` | single_json (v0.7), multi_json, code |
+| `tool_set` | v0.7, v0.8 |
+| `output_shaping` | v0.7, trimmed |
+| `context_package` | v0.7 prompt, v0.8 package |
+| `state_record` | off, on |
+| `manager` | off, on |
+| `plan` | off, start only, start plus weekly |
+| `skills` | off, on |
+| `hooks_before` and `repair_retries` | off; on with 0, 1 or 2 retries |
+| `hooks_after`, `hooks_day_end`, `hooks_error` | off, on each |
+| `history` | full, last N, summary |
+| `notes` | off, on (this episode only) |
+| `reflection` | off, on |
+| `subagents` | off, on |
+| `workspace` | off, on |
+| `domain_tools` | off, calculators, calculators plus advisors |
+| `limits` | values fixed in the plan |
+| infrastructure (checkpoint, tracing, permissions, error table) | on or off, and must not change what the model sees (tested) |
+
+All names are working labels.
+
+### 9.2 Arms
+
+An arm is one setting of the switches, run on the same fixtures with the same models. The method:
+
+1. **Baseline arm:** all switches off. Must equal v0.7 (rule 2 in section 4).
+2. **One-at-a-time arms:** baseline plus one switch on. This is how we see what each part does alone.
+3. **Pair arms:** only for combinations that make sense together (state record plus manager; hooks plus repair; calculators plus code mode).
+4. **Full arm:** everything on that is meant to ship together. Reported last, and always next to the baseline.
+
+The number of arms multiplies the cost. Each arm of the eval19-5 shape is 60 episodes (6 models by 5 fixtures by 2 repeats) and the Sarvam share of that is a small amount of INR on actual usage (eval19-3 spent about INR 86; the v0.7 rerun is estimated at about INR 100, both PROVISIONAL). Manager, sub-agent, reflection and code mode change the number of calls per episode, so estimate each arm from a mocked dry run before pricing it, and put the worst-case in the plan before any call.
+
+### 9.3 Statistical honesty
+
+Two repeats per fixture, five fixtures, is 10 episodes per model per arm. That is enough to catch a large effect or a breakage. It is not enough to claim a small improvement, because models are not deterministic and the fixtures are few. Report counts with the raw episodes, call a result "unchanged" when it is within noise, and do not rank arms on small differences. If an arm change looks important, add repeats on that arm only, and say so in the plan.
+
+### 9.4 What gets reported for every arm
+
+- The switch settings and a hash of the harness configuration.
+- The checker's results: on-time orders, penalties, cancelled value, unit days late, net cost, feasibility, replay reproduced, leak-free. Separately.
+- Harness numbers: model calls per episode, tokens, blocked attempts, retries, repairs, hook decisions, sub-agent calls, solver calls, time, cost in USD and in INR.
+- Which decisions the manager or a solver made, so "model plus harness" is stated, not hidden.
+- Episodes lost to harness failures, counted separately from episodes the model failed.
+
+### 9.5 The checker question
+
+The relay for this thread says to hold "the v0.6 checker" fixed. The v0.7 baseline runs on S01 v0.7 and is graded by `dynamic_verifier_v7`. My understanding is v0.7 is v0.6 plus the lateness line, the non-positive quantity refusal and changes-only views. To compare against the v0.7 baseline, the checker must be the one the baseline uses. This needs Kish's confirmation (section 13).
+
+## 10. Surrogate practice worlds and training data
+
+The paper's most practical idea, as summarized, is surrogate harness training: simple synthetic environments with simulated tool calls, used to train one decision at a time, instead of running the full agent every time.
+
+For us, a surrogate world is a tiny scenario for one S01 decision, with its own small checker:
+
+| Surrogate | The one decision | Its checker asks |
+|---|---|---|
+| Recovery purchase | Given one alert and three offers, buy, how much, or wait. | Was the purchase feasible, within budget, and not worse than a stated reference? |
+| Production release | Given stock, inbound and demand, how many units to release. | Was it above zero and within limits? Did it avoid stock-outs without waste? |
+| Warning trust | Given a warning that may or may not become a delay, act early or hold. | Cost under both outcomes. |
+| Rule reading | Given a rule and a proposed action, is it allowed, and why. | Right answer and right rule id. |
+
+Why they are useful: cheap to run, many variants, and each decision can be tested alone, so we can see which small skill a model lacks. They are also the realistic route to training examples, since a good decision on a small world is easier to verify than a whole episode.
+
+Rules:
+
+- A surrogate is generated from the agent-visible form of a decision, never from hidden parameters. No sealed or answer-key data goes in.
+- Each surrogate has its own checker, independent of the code that generates it, in the same spirit as the main verifier.
+- Surrogates are a separate track from the benchmark. A model trained or tuned on surrogates is not evaluated on the same surrogates. Keep a held-out set, and keep sealed evaluation data separate as `CLAUDE.md` requires.
+- Training use needs the admission rules in `docs/admission.md` and a check of each provider's terms (Sarvam, Nemotron, Ernie, Gemma), which is already an open item in project memory.
+- Nothing here claims training value. A surrogate that is internally consistent is not automatically representative of real supply chain work, and practitioner review is still owner review only.
+
+Surrogates are not needed to build the harness. They are listed here because the harness's decision list (5.3) is the same list the surrogates come from. Build the decision list once, and both use it.
+
+## 11. Testing plan
+
+This follows the testing rule in `CLAUDE.md`: property tests first, then fuzz, then end to end, then browser tests when a page changes. A criterion with no test is reported as a gap, never as passing. Each stage in section 12 also gets a traceability entry.
+
+### Property tests (Hypothesis, fixed seed in CI)
+
+- With every switch off, the harness produces the same prompts, tool calls and recorded run as the v0.7 loop, for generated action sequences.
+- State record equals the world's complete view after every step.
+- Every harness-built prompt contains only fields from the agent-visible view (no leak), for generated worlds.
+- No action executes more than once, including across retries, repairs, checkpoint resume and code mode.
+- Conservation, no negative stock, and budget never exceeded, with the harness in the loop, exactly as without it.
+- A resumed run (from any day checkpoint) equals an uninterrupted run, for a stub model.
+- Code mode: a program's world effect equals the same calls made one at a time.
+- Calculators and solver advisors: outputs agree with a simple independent reference calculation; a solver's plan is feasible under the stated rules; solver input contains only visible fields.
+- The verifier accepts every valid harness run and rejects every tampered one, and still does not import simulator or harness code (the AST test stays).
+
+### Fuzz tests
+
+- Malformed, duplicated, out-of-order and extreme tool calls through every loop mode: rejected cleanly, state unchanged, no crash.
+- Hostile model output: huge replies, invalid JSON, injected instructions in tool results, notes or skills that try to redirect the harness.
+- Code mode escape attempts, infinite loops, memory blow-up, calls to tools not granted.
+- Workspace escape attempts (path traversal, reading fixtures, reading the checker, network).
+- Damaged checkpoints and damaged transcripts: refused, not trusted.
+
+### End to end
+
+- A whole S01 episode through the real runner, harness, checker and replay, with a mocked model transport at the network edge only, for the baseline arm, for each one-at-a-time arm, and for the full arm.
+- A kill-and-resume episode.
+- A no-leak scan over everything the model saw, per arm, including notes, skills, summaries, sub-agent messages, workspace files, solver inputs and traces.
+
+### Browser tests
+
+Only when a page changes. If the report, timeline or evidence pages gain harness fields (switch settings, blocked attempts, hook decisions), add Playwright tests that load the page and check that what a person sees matches the data, with real screenshots. If a stage adds no page, say so in its traceability entry.
+
+### What tests cannot show
+
+Software tests show the harness works as designed. They do not show it helps a model, generalizes, or has training value. Only the pre-registered arm runs speak to the first, and nothing here speaks to the other two.
+
+## 12. Suggested build order
+
+Each stage is its own issue and its own PR to `main`, with a merge risk rating per `docs/merge-risk.md`, green CI, and a diff review. Commit and push after each stage. Nothing starts until Kish says go. The expected rating is a guess and gets redone on the real diff.
+
+| Stage | What | Why now | Test gate | Expected merge risk |
+|---|---|---|---|---|
+| 0 | v0.7 six-model rerun on the bare loop (running in another thread) | It is the baseline. Do not touch. | n/a | n/a |
+| 1 | Write down and pin today's loop. Harness skeleton with every switch off. Config hash recorded in each run. | Without a pinned baseline no comparison is fair. | Switches-off equals v0.7 (property). | Low to medium (new files only). |
+| 2 | Context package builder, state record, no-leak tests for every harness view. | Everything else reads from it. Makes leaks testable in one place. | State equals view; no-leak. | Medium (agent-visible view is a sensitive area). |
+| 3 | Domain state schema, calendar and lead-time, cost and penalty and inventory calculators (level 0). Constraint checker as a before-action hook, with blocked attempts counted. | Cheapest, least distorting, and useful on short tasks like S01. | Calculators match reference; blocked attempts counted; no hidden fields. | Medium. |
+| 4 | Manager and decision list. Plan. Skills. First arms to run: baseline, plus state record, plus manager, plus hooks, plus skills, plus calculators. | The paper's core idea, tested against the bare loop. | Mocked end to end per arm; plan file hashed before any call. | Medium to high (model-call adapters and spending are sensitive; a plan with live calls goes to Kish). |
+| 5 | Memory, compaction, reflection switches. Mechanism only. | Needed for long scenarios, little expected effect on S01. | Property tests on summaries; no-leak. | Low to medium. |
+| 6 | Durable day-level checkpoints, per-episode limits, error table. | Runs take hours, so resume matters. | Kill-and-resume property. | Medium (run records and replay are sensitive). |
+| 7 | What-if on a copy of the visible state. Solver as a reference policy, then as an advisor. | Answers the three-way question in 8.3. | Solver input is visible-only; feasibility property. | Medium to high (dependency change goes to Kish). |
+| 8 | Code mode and `multi_json`, in a restricted sandbox. | Biggest change in how the model works, biggest new risk. | Escape fuzz; equivalence property; replay. | High until sandbox tests exist (goes to Kish). |
+| 9 | Workspace tools in a Harbor sandbox, sub-agents. | Needs the sandbox from stage 8. | Escape fuzz; no-leak. | High (goes to Kish). |
+| 10 | Surrogate worlds from the decision list, each with its own checker. | Cheap practice and training track. Separate from the benchmark. | Independence of checkers; held-out split. | Medium. |
+| 11 | Comparison runs: bare loop versus chosen arms, same models, same checker, pre-registered. | The actual result. | Pre-registered plan committed first. | High until Kish agrees (spending). |
+
+Stages 1 to 3 are the cheapest, give the most reliable base, and carry the least measurement risk. Stage 4 is the first real test of the paper's idea. Stages 8 and 9 are last because they carry the most leak risk.
+
+A further point on S01 versus longer scenarios. If S01 shows no gain from the manager, that does not refute the paper's idea. The paper's reported gains are for long tasks. Design S02 to S04 so they have a longer horizon and repeated decisions, and rerun the same arms there. That is where the compositional claim can really be tested. S02 and S04 still need Kish's input (approval limits, delivery calendars, inspection and rejection, routing depth, yield, setup), as noted in project memory.
+
+## 13. Open questions for Kish
+
+1. **Which checker is the fixed reference?** My reading is `dynamic_verifier_v7` for S01 v0.7, since the baseline uses it. The relay said "v0.6 checker". Confirm which, and that the v0.7 world is the fixed world.
+2. **Is a solver allowed in a benchmark arm, or only as a reference policy?** My recommendation: reference policy plus an advisor arm, always labelled, never the headline.
+3. **Dependencies.** May OR-Tools or HiGHS be added as an optional extra? It is a sensitive area, so it goes to Kish whatever the rating.
+4. **Cross-episode memory.** My recommendation is none in any benchmark arm. Confirm.
+5. **Sandbox timing.** Code mode and workspace tools both need the sandbox. Should the Harbor setup (already queued after eval19-3) include this sandbox, or stay separate?
+6. **Scope of the first build.** My recommendation is stages 1 to 3, then a pre-registered stage 4 run. Confirm or change.
+7. **Repeat count for harness arms.** Two repeats is thin for small effects. How much Sarvam budget is acceptable per arm? (INR 10000 is the current hard cap per run.)
+
+## 14. Limits of this document
+
+- It is a design, not a result. Nothing was built, run or measured for it.
+- I read the paper only through the summary Kish attached. Its claims (2 to 64 times longer tasks, a 26.9 percent average improvement, about half the inference tokens) are the authors' reported results as summarized, and the summary itself notes the comparison tests training inside one harness, not the effect of a harness alone. We have not reproduced any of it.
+- My description of today's loop comes from reading the repository on 2026-11-30. Stage 1 verifies it.
+- All numbers (windows, retry limits, caps, costs, call counts) are PROVISIONAL, needs practitioner value. Practitioner review so far is owner review, not independent.
+- Merge risk for this PR: see the PR description.
