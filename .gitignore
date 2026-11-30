@@ -11,3 +11,5 @@ credentials/
 .hypothesis/
 test-output/
 tests/regressions/pending/
+.coverage
+.coverage.*
