@@ -217,6 +217,34 @@ What: every plan, call, hook and fix is logged. Langfuse partly covers this and 
 
 What: the same run gives the same world, so harness comparisons are fair. The world is already seeded. Model calls are not deterministic, so replay of a recorded run replays the recorded model outputs against a fresh world and checks the state matches. v0.8 adds the harness decisions (manager choices, hook results, code mode scripts) to the record so replay covers them too.
 
+### 5.20 Advisor mode (ask a stronger model for help)
+
+Added by Kish, 2026-11-30: when the main model is stuck, it can ask a stronger model for help, for example a GLM 5 class model.
+
+How it works:
+
+- A new tool, `ask_advisor`, lets the main model send a short question. The harness builds the advisor's prompt from the same context package as the main model (5.11), so the advisor sees only what the agent could see. The advisor replies with advice in words. It does not act. The main model reads the advice and acts through the normal tools, so every action is still the main model's and the checker grades it as before.
+- Optionally the harness can offer the advisor on its own when the model looks stuck. A fixed, written rule defines stuck (for example: several refused attempts in one day, a cut-off reply with no tool call, or the same refused action repeated). The definition goes in the pre-registered plan, not tuned afterwards.
+- Limits: a cap on advisor calls per day and per episode, and a stated token cap per call.
+
+Switch: `advisor` = off, on request only, on request or when stuck. `advisor_model` is part of the plan.
+
+Money and routes (important):
+
+- The advisor must run on a route the project allows. OpenRouter is free models only at USD 0. Sarvam is allowed only through `sarvam_adapter` with the shared INR 10000 hard cap and reserve-before-send. The roster today has `glm5.3-flash` on Sarvam. A bigger GLM 5 model is only usable if Sarvam offers it and its price is added to the pinned price table. I have not checked that. Any other paid advisor needs Kish's explicit approval and a change to the money rules.
+- Advisor calls count against the same cap and request limits as the main model, reserved at worst case before sending. A call that does not fit is refused, and the main model is told no advice is available.
+
+Measurement risk: when the advisor supplies the answer, the score measures main model plus advisor, and a strong advisor can lift a weak model a lot. So:
+
+- Report the number of advisor calls, the advice text, and whether the next action followed it. Report results with and without the advisor, side by side.
+- An episode where the advisor decided the key action is labelled that way, not credited to the main model.
+- Be careful when the advisor model is also in the roster as a main model. Comparing it with its own helper arm is a separate question from comparing it with others.
+- Replay uses the recorded advice, never a fresh advisor call, so a replay is exact and costs nothing.
+
+Tests: advisor prompt contains no field outside the visible view (no leak); call caps hold under fuzzed requests; over-budget and refused calls leave state unchanged; with the switch off the run equals v0.7; advice text with injected instructions cannot change the tool set or the limits.
+
+Build position: after the manager and hooks (stage 4), because "stuck" is easiest to define once hooks count refused attempts. It spends money, so its PR goes to Kish.
+
 ## 6. Code mode and programmatic tool calling
 
 Kish asked for this explicitly. There are three ways a model can use tools, and they should be three settings of one switch, `loop_mode`.
@@ -397,6 +425,7 @@ Kish asked for one forecasting tool (he named Timestral, TimeGPT and NeuralForec
 | `notes` | off, on (this episode only) |
 | `reflection` | off, on |
 | `subagents` | off, on |
+| `advisor` | off, on request, on request or when stuck |
 | `workspace` | off, on |
 | `domain_tools` | off, calculators, calculators plus advisors |
 | `forecaster` | none, moving_average, ets, stl, chronos2, timestral |
@@ -506,7 +535,7 @@ Each stage is its own issue and its own PR to `main`, with a merge risk rating p
 | 2 | Context package builder, state record, no-leak tests for every harness view. | Everything else reads from it. Makes leaks testable in one place. | State equals view; no-leak. | Medium (agent-visible view is a sensitive area). |
 | 3 | Domain state schema, calendar and lead-time, cost and penalty and inventory calculators (level 0). Constraint checker as a before-action hook, with blocked attempts counted. | Cheapest, least distorting, and useful on short tasks like S01. | Calculators match reference; blocked attempts counted; no hidden fields. | Medium. |
 | 4 | Manager and decision list. Plan. Skills. First arms to run: baseline, plus state record, plus manager, plus hooks, plus skills, plus calculators. | The paper's core idea, tested against the bare loop. | Mocked end to end per arm; plan file hashed before any call. | Medium to high (model-call adapters and spending are sensitive; a plan with live calls goes to Kish). |
-| 5 | Memory, compaction, reflection switches. Mechanism only. | Needed for long scenarios, little expected effect on S01. | Property tests on summaries; no-leak. | Low to medium. |
+| 5 | Memory, compaction, reflection switches. Mechanism only. Advisor mode (5.20, spends money, goes to Kish). | Needed for long scenarios, little expected effect on S01. | Property tests on summaries; no-leak. | Low to medium. |
 | 6 | Durable day-level checkpoints, per-episode limits, error table. | Runs take hours, so resume matters. | Kill-and-resume property. | Medium (run records and replay are sensitive). |
 | 7 | What-if on a copy of the visible state. Solver (OR-Tools, HiGHS) as a reference policy, then as an advisor. Forecast advisor (Chronos-2 and Timestral behind one tool) with plain baselines, mostly for S02 to S04. | Answers the three-way question in 8.3. | Solver input is visible-only; feasibility property. | Medium to high (dependency change goes to Kish). |
 | 8 | Code mode and `multi_json`, in a restricted sandbox. | Biggest change in how the model works, biggest new risk. | Escape fuzz; equivalence property; replay. | High until sandbox tests exist (goes to Kish). |
