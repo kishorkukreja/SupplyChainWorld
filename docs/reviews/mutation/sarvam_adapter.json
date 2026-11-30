@@ -1,0 +1,986 @@
+{
+ "module": "src/supplychainworld/sarvam_adapter.py",
+ "sites_total": 246,
+ "sites_covered": 233,
+ "sites_uncovered": 13,
+ "sampled": 40,
+ "formatting_sensitive": [],
+ "mutants": [
+  {
+   "line": 43,
+   "kind": "arith",
+   "status": "killed",
+   "tests_run": 52,
+   "seconds": 17.0,
+   "killed_files": [
+    "tests/test_eval19_v5.py",
+    "tests/test_llm_adapter_v2.py",
+    "tests/test_sarvam_fuzz.py",
+    "tests/test_sarvam_property.py"
+   ],
+   "survived_files": [
+    "tests/test_eval19_v3_model.py",
+    "tests/test_eval19_v3_run_e2e.py",
+    "tests/test_eval19_v3_run_fuzz.py",
+    "tests/test_eval19_v3_summary_v2.py",
+    "tests/test_eval19_v5_run_e2e.py",
+    "tests/test_eval19_v5_run_fuzz.py",
+    "tests/test_eval19_v5_run_property.py",
+    "tests/test_sarvam_e2e.py"
+   ],
+   "first_failure_per_file": {
+    "tests/test_eval19_v5.py": "tests/test_eval19_v5.py::E2E::test_spend_sarvam_reserves_the_raised_cap_and_refuses_a_call_that_does_not_fit",
+    "tests/test_llm_adapter_v2.py": "tests/test_llm_adapter_v2.py::EndToEnd::test_sarvam_route",
+    "tests/test_sarvam_fuzz.py": "tests/test_sarvam_fuzz.py::HostileResponses::test_a_hostile_answer_never_crashes_never_lowers_the_total_and_never_passes_the_cap_silently",
+    "tests/test_sarvam_property.py": "tests/test_sarvam_property.py::BillingUnknownIsCountedAtTheWorstCase::test_repeated_timeouts_use_up_the_allowance_and_then_nothing_more_is_sent"
+   }
+  },
+  {
+   "line": 51,
+   "kind": "str-const",
+   "status": "survived",
+   "tests_run": 3,
+   "seconds": 0.7,
+   "killed_files": [],
+   "survived_files": [
+    "tests/test_eval19_v5.py",
+    "tests/test_llm_adapter_v2.py",
+    "tests/test_sarvam_property.py"
+   ],
+   "first_failure_per_file": {}
+  },
+  {
+   "line": 52,
+   "kind": "not",
+   "status": "killed",
+   "tests_run": 40,
+   "seconds": 4.6,
+   "killed_files": [
+    "tests/test_eval19_v3_model.py",
+    "tests/test_eval19_v3_run_e2e.py",
+    "tests/test_eval19_v3_run_fuzz.py",
+    "tests/test_eval19_v3_summary_v2.py",
+    "tests/test_eval19_v5_run_e2e.py",
+    "tests/test_eval19_v5_run_fuzz.py",
+    "tests/test_llm_adapter_v2.py",
+    "tests/test_sarvam_e2e.py",
+    "tests/test_sarvam_fuzz.py",
+    "tests/test_sarvam_property.py"
+   ],
+   "survived_files": [
+    "tests/test_eval19_v5.py"
+   ],
+   "first_failure_per_file": {
+    "tests/test_eval19_v3_model.py": "tests/test_eval19_v3_model.py::EndToEnd::test_two_models_in_turn_share_one_state_and_one_cap_and_match_a_single_full_run",
+    "tests/test_eval19_v3_run_e2e.py": "tests/test_eval19_v3_run_e2e.py::ResumeAfterAStop::test_a_stopped_run_continues_to_the_same_records_as_an_uninterrupted_one",
+    "tests/test_eval19_v3_run_fuzz.py": "tests/test_eval19_v3_run_fuzz.py::HostileProviders::test_unbillable_failures_are_charged_at_the_worst_case_not_zero",
+    "tests/test_eval19_v3_summary_v2.py": "tests/test_eval19_v3_summary_v2.py::EndToEnd::test_completed_models_are_scored_with_all_five_metrics_and_clean",
+    "tests/test_eval19_v5_run_e2e.py": "tests/test_eval19_v5_run_e2e.py::CheckCommand::test_the_live_check_makes_one_call_per_model_asks_for_the_raised_cap_and_records_spend",
+    "tests/test_eval19_v5_run_fuzz.py": "tests/test_eval19_v5_run_fuzz.py::HostileProviders::test_unbillable_failures_are_charged_at_the_worst_case_not_zero",
+    "tests/test_llm_adapter_v2.py": "tests/test_llm_adapter_v2.py::EndToEnd::test_sarvam_route",
+    "tests/test_sarvam_e2e.py": "tests/test_sarvam_e2e.py::CapStopsTheRun::test_a_provider_that_runs_out_of_credits_stops_the_run_for_good",
+    "tests/test_sarvam_fuzz.py": "tests/test_sarvam_fuzz.py::KeysStayOut::test_the_key_never_reaches_the_ledger_the_log_or_a_response",
+    "tests/test_sarvam_property.py": "tests/test_sarvam_property.py::RulesStillHold::test_the_cap_cannot_be_zero_negative_boolean_or_above_ten_thousand"
+   }
+  },
+  {
+   "line": 53,
+   "kind": "str-const",
+   "status": "survived",
+   "tests_run": 1,
+   "seconds": 0.4,
+   "killed_files": [],
+   "survived_files": [
+    "tests/test_sarvam_property.py"
+   ],
+   "first_failure_per_file": {}
+  },
+  {
+   "line": 74,
+   "kind": "boolop",
+   "status": "killed",
+   "tests_run": 58,
+   "seconds": 15.6,
+   "killed_files": [
+    "tests/test_sarvam_property.py"
+   ],
+   "survived_files": [
+    "tests/test_eval19_v3_model.py",
+    "tests/test_eval19_v3_run_e2e.py",
+    "tests/test_eval19_v3_run_fuzz.py",
+    "tests/test_eval19_v3_summary_v2.py",
+    "tests/test_eval19_v5.py",
+    "tests/test_eval19_v5_run_e2e.py",
+    "tests/test_eval19_v5_run_fuzz.py",
+    "tests/test_llm_adapter_v2.py",
+    "tests/test_sarvam_e2e.py",
+    "tests/test_sarvam_fuzz.py"
+   ],
+   "first_failure_per_file": {
+    "tests/test_sarvam_property.py": "tests/test_sarvam_property.py::RulesStillHold::test_the_cap_cannot_be_zero_negative_boolean_or_above_ten_thousand"
+   }
+  },
+  {
+   "line": 91,
+   "kind": "str-const",
+   "status": "killed",
+   "tests_run": 10,
+   "seconds": 11.9,
+   "killed_files": [
+    "tests/test_sarvam_property.py"
+   ],
+   "survived_files": [
+    "tests/test_eval19_v3_model.py",
+    "tests/test_eval19_v3_run_e2e.py",
+    "tests/test_eval19_v3_summary_v2.py",
+    "tests/test_eval19_v5_run_e2e.py"
+   ],
+   "first_failure_per_file": {
+    "tests/test_sarvam_property.py": "tests/test_sarvam_property.py::SpendProperties::test_the_ledger_rebuilds_the_exact_total_after_a_restart"
+   }
+  },
+  {
+   "line": 112,
+   "kind": "str-const",
+   "status": "killed",
+   "tests_run": 43,
+   "seconds": 11.3,
+   "killed_files": [
+    "tests/test_eval19_v3_model.py",
+    "tests/test_eval19_v3_run_e2e.py",
+    "tests/test_eval19_v5_run_e2e.py",
+    "tests/test_sarvam_property.py"
+   ],
+   "survived_files": [
+    "tests/test_eval19_v3_run_fuzz.py",
+    "tests/test_eval19_v3_summary_v2.py",
+    "tests/test_eval19_v5.py",
+    "tests/test_eval19_v5_run_fuzz.py",
+    "tests/test_llm_adapter_v2.py",
+    "tests/test_sarvam_e2e.py",
+    "tests/test_sarvam_fuzz.py"
+   ],
+   "first_failure_per_file": {
+    "tests/test_eval19_v3_model.py": "tests/test_eval19_v3_model.py::EndToEnd::test_two_models_in_turn_share_one_state_and_one_cap_and_match_a_single_full_run",
+    "tests/test_eval19_v3_run_e2e.py": "tests/test_eval19_v3_run_e2e.py::FullRun::test_a_second_run_does_nothing_and_sends_nothing",
+    "tests/test_eval19_v5_run_e2e.py": "tests/test_eval19_v5_run_e2e.py::FullRun::test_a_second_run_does_nothing_and_sends_nothing",
+    "tests/test_sarvam_property.py": "tests/test_sarvam_property.py::ReservationsAreAtomicAndDurable::test_a_settled_call_leaves_no_open_reservation_and_a_restart_matches"
+   }
+  },
+  {
+   "line": 112,
+   "kind": "str-const",
+   "status": "killed",
+   "tests_run": 43,
+   "seconds": 15.2,
+   "killed_files": [
+    "tests/test_eval19_v5_run_e2e.py"
+   ],
+   "survived_files": [
+    "tests/test_eval19_v3_model.py",
+    "tests/test_eval19_v3_run_e2e.py",
+    "tests/test_eval19_v3_run_fuzz.py",
+    "tests/test_eval19_v3_summary_v2.py",
+    "tests/test_eval19_v5.py",
+    "tests/test_eval19_v5_run_fuzz.py",
+    "tests/test_llm_adapter_v2.py",
+    "tests/test_sarvam_e2e.py",
+    "tests/test_sarvam_fuzz.py",
+    "tests/test_sarvam_property.py"
+   ],
+   "first_failure_per_file": {
+    "tests/test_eval19_v5_run_e2e.py": "tests/test_eval19_v5_run_e2e.py::SharedLedger::test_per_model_runs_share_one_inr_ledger_and_one_request_ledger_per_route"
+   }
+  },
+  {
+   "line": 113,
+   "kind": "return-none",
+   "status": "killed",
+   "tests_run": 43,
+   "seconds": 4.7,
+   "killed_files": [
+    "tests/test_eval19_v3_run_e2e.py",
+    "tests/test_eval19_v3_summary_v2.py",
+    "tests/test_eval19_v5_run_e2e.py",
+    "tests/test_llm_adapter_v2.py",
+    "tests/test_sarvam_e2e.py",
+    "tests/test_sarvam_fuzz.py",
+    "tests/test_sarvam_property.py"
+   ],
+   "survived_files": [
+    "tests/test_eval19_v3_model.py",
+    "tests/test_eval19_v3_run_fuzz.py",
+    "tests/test_eval19_v5.py",
+    "tests/test_eval19_v5_run_fuzz.py"
+   ],
+   "first_failure_per_file": {
+    "tests/test_eval19_v3_run_e2e.py": "tests/test_eval19_v3_run_e2e.py::SarvamCheck::test_the_live_check_makes_one_call_per_model_and_records_spend",
+    "tests/test_eval19_v3_summary_v2.py": "tests/test_eval19_v3_summary_v2.py::EndToEnd::test_completed_models_are_scored_with_all_five_metrics_and_clean",
+    "tests/test_eval19_v5_run_e2e.py": "tests/test_eval19_v5_run_e2e.py::CheckCommand::test_the_live_check_makes_one_call_per_model_asks_for_the_raised_cap_and_records_spend",
+    "tests/test_llm_adapter_v2.py": "tests/test_llm_adapter_v2.py::EndToEnd::test_sarvam_route",
+    "tests/test_sarvam_e2e.py": "tests/test_sarvam_e2e.py::CapStopsTheRun::test_a_provider_that_runs_out_of_credits_stops_the_run_for_good",
+    "tests/test_sarvam_fuzz.py": "tests/test_sarvam_fuzz.py::HostileResponses::test_missing_or_junk_usage_is_charged_at_the_worst_case_never_at_zero",
+    "tests/test_sarvam_property.py": "tests/test_sarvam_property.py::BillingUnknownIsCountedAtTheWorstCase::test_a_4xx_refusal_is_not_charged"
+   }
+  },
+  {
+   "line": 117,
+   "kind": "str-const",
+   "status": "killed",
+   "tests_run": 43,
+   "seconds": 15.5,
+   "killed_files": [
+    "tests/test_eval19_v5_run_e2e.py"
+   ],
+   "survived_files": [
+    "tests/test_eval19_v3_model.py",
+    "tests/test_eval19_v3_run_e2e.py",
+    "tests/test_eval19_v3_run_fuzz.py",
+    "tests/test_eval19_v3_summary_v2.py",
+    "tests/test_eval19_v5.py",
+    "tests/test_eval19_v5_run_fuzz.py",
+    "tests/test_llm_adapter_v2.py",
+    "tests/test_sarvam_e2e.py",
+    "tests/test_sarvam_fuzz.py",
+    "tests/test_sarvam_property.py"
+   ],
+   "first_failure_per_file": {
+    "tests/test_eval19_v5_run_e2e.py": "tests/test_eval19_v5_run_e2e.py::SharedLedger::test_per_model_runs_share_one_inr_ledger_and_one_request_ledger_per_route"
+   }
+  },
+  {
+   "line": 118,
+   "kind": "str-const",
+   "status": "survived",
+   "tests_run": 43,
+   "seconds": 15.8,
+   "killed_files": [],
+   "survived_files": [
+    "tests/test_eval19_v3_model.py",
+    "tests/test_eval19_v3_run_e2e.py",
+    "tests/test_eval19_v3_run_fuzz.py",
+    "tests/test_eval19_v3_summary_v2.py",
+    "tests/test_eval19_v5.py",
+    "tests/test_eval19_v5_run_e2e.py",
+    "tests/test_eval19_v5_run_fuzz.py",
+    "tests/test_llm_adapter_v2.py",
+    "tests/test_sarvam_e2e.py",
+    "tests/test_sarvam_fuzz.py",
+    "tests/test_sarvam_property.py"
+   ],
+   "first_failure_per_file": {}
+  },
+  {
+   "line": 122,
+   "kind": "int-const",
+   "status": "killed",
+   "tests_run": 43,
+   "seconds": 15.6,
+   "killed_files": [
+    "tests/test_sarvam_e2e.py",
+    "tests/test_sarvam_property.py"
+   ],
+   "survived_files": [
+    "tests/test_eval19_v3_model.py",
+    "tests/test_eval19_v3_run_e2e.py",
+    "tests/test_eval19_v3_run_fuzz.py",
+    "tests/test_eval19_v3_summary_v2.py",
+    "tests/test_eval19_v5.py",
+    "tests/test_eval19_v5_run_e2e.py",
+    "tests/test_eval19_v5_run_fuzz.py",
+    "tests/test_llm_adapter_v2.py",
+    "tests/test_sarvam_fuzz.py"
+   ],
+   "first_failure_per_file": {
+    "tests/test_sarvam_e2e.py": "tests/test_sarvam_e2e.py::SarvamEpisodes::test_every_scenario_and_policy_completes_feasible_replayed_clean_and_priced_on_all_three_models",
+    "tests/test_sarvam_property.py": "tests/test_sarvam_property.py::SpendProperties::test_the_ledger_rebuilds_the_exact_total_after_a_restart"
+   }
+  },
+  {
+   "line": 126,
+   "kind": "negate-test",
+   "status": "killed",
+   "tests_run": 40,
+   "seconds": 4.7,
+   "killed_files": [
+    "tests/test_eval19_v3_model.py",
+    "tests/test_eval19_v3_run_e2e.py",
+    "tests/test_eval19_v3_summary_v2.py",
+    "tests/test_eval19_v5_run_e2e.py",
+    "tests/test_llm_adapter_v2.py",
+    "tests/test_sarvam_e2e.py"
+   ],
+   "survived_files": [
+    "tests/test_eval19_v3_run_fuzz.py",
+    "tests/test_eval19_v5.py",
+    "tests/test_eval19_v5_run_fuzz.py",
+    "tests/test_sarvam_fuzz.py",
+    "tests/test_sarvam_property.py"
+   ],
+   "first_failure_per_file": {
+    "tests/test_eval19_v3_model.py": "tests/test_eval19_v3_model.py::EndToEnd::test_two_models_in_turn_share_one_state_and_one_cap_and_match_a_single_full_run",
+    "tests/test_eval19_v3_run_e2e.py": "tests/test_eval19_v3_run_e2e.py::ResumeAfterAStop::test_a_stopped_run_continues_to_the_same_records_as_an_uninterrupted_one",
+    "tests/test_eval19_v3_summary_v2.py": "tests/test_eval19_v3_summary_v2.py::EndToEnd::test_completed_models_are_scored_with_all_five_metrics_and_clean",
+    "tests/test_eval19_v5_run_e2e.py": "tests/test_eval19_v5_run_e2e.py::CheckCommand::test_the_live_check_makes_one_call_per_model_asks_for_the_raised_cap_and_records_spend",
+    "tests/test_llm_adapter_v2.py": "tests/test_llm_adapter_v2.py::EndToEnd::test_sarvam_route",
+    "tests/test_sarvam_e2e.py": "tests/test_sarvam_e2e.py::SarvamEpisodes::test_every_scenario_and_policy_completes_feasible_replayed_clean_and_priced_on_all_three_models"
+   }
+  },
+  {
+   "line": 132,
+   "kind": "return-none",
+   "status": "survived",
+   "tests_run": 43,
+   "seconds": 15.5,
+   "killed_files": [],
+   "survived_files": [
+    "tests/test_eval19_v3_model.py",
+    "tests/test_eval19_v3_run_e2e.py",
+    "tests/test_eval19_v3_run_fuzz.py",
+    "tests/test_eval19_v3_summary_v2.py",
+    "tests/test_eval19_v5.py",
+    "tests/test_eval19_v5_run_e2e.py",
+    "tests/test_eval19_v5_run_fuzz.py",
+    "tests/test_llm_adapter_v2.py",
+    "tests/test_sarvam_e2e.py",
+    "tests/test_sarvam_fuzz.py",
+    "tests/test_sarvam_property.py"
+   ],
+   "first_failure_per_file": {}
+  },
+  {
+   "line": 135,
+   "kind": "return-none",
+   "status": "killed",
+   "tests_run": 1,
+   "seconds": 0.5,
+   "killed_files": [
+    "tests/test_sarvam_e2e.py"
+   ],
+   "survived_files": [],
+   "first_failure_per_file": {
+    "tests/test_sarvam_e2e.py": "tests/test_sarvam_e2e.py::CapStopsTheRun::test_a_tiny_cap_ends_the_episode_in_a_clean_error_and_sends_nothing_more"
+   }
+  },
+  {
+   "line": 139,
+   "kind": "int-const",
+   "status": "survived",
+   "tests_run": 50,
+   "seconds": 15.6,
+   "killed_files": [],
+   "survived_files": [
+    "tests/test_eval19_v3_model.py",
+    "tests/test_eval19_v3_run_e2e.py",
+    "tests/test_eval19_v3_run_fuzz.py",
+    "tests/test_eval19_v3_summary_v2.py",
+    "tests/test_eval19_v5.py",
+    "tests/test_eval19_v5_run_e2e.py",
+    "tests/test_eval19_v5_run_fuzz.py",
+    "tests/test_llm_adapter_v2.py",
+    "tests/test_sarvam_e2e.py",
+    "tests/test_sarvam_fuzz.py",
+    "tests/test_sarvam_property.py"
+   ],
+   "first_failure_per_file": {}
+  },
+  {
+   "line": 139,
+   "kind": "negate-test",
+   "status": "killed",
+   "tests_run": 50,
+   "seconds": 4.6,
+   "killed_files": [
+    "tests/test_eval19_v3_run_e2e.py",
+    "tests/test_eval19_v3_run_fuzz.py",
+    "tests/test_eval19_v3_summary_v2.py",
+    "tests/test_eval19_v5_run_e2e.py",
+    "tests/test_eval19_v5_run_fuzz.py",
+    "tests/test_llm_adapter_v2.py",
+    "tests/test_sarvam_e2e.py",
+    "tests/test_sarvam_fuzz.py",
+    "tests/test_sarvam_property.py"
+   ],
+   "survived_files": [
+    "tests/test_eval19_v3_model.py",
+    "tests/test_eval19_v5.py"
+   ],
+   "first_failure_per_file": {
+    "tests/test_eval19_v3_run_e2e.py": "tests/test_eval19_v3_run_e2e.py::SarvamCheck::test_the_live_check_makes_one_call_per_model_and_records_spend",
+    "tests/test_eval19_v3_run_fuzz.py": "tests/test_eval19_v3_run_fuzz.py::HostileProviders::test_unbillable_failures_are_charged_at_the_worst_case_not_zero",
+    "tests/test_eval19_v3_summary_v2.py": "tests/test_eval19_v3_summary_v2.py::EndToEnd::test_completed_models_are_scored_with_all_five_metrics_and_clean",
+    "tests/test_eval19_v5_run_e2e.py": "tests/test_eval19_v5_run_e2e.py::CheckCommand::test_the_live_check_makes_one_call_per_model_asks_for_the_raised_cap_and_records_spend",
+    "tests/test_eval19_v5_run_fuzz.py": "tests/test_eval19_v5_run_fuzz.py::HostileProviders::test_unbillable_failures_are_charged_at_the_worst_case_not_zero",
+    "tests/test_llm_adapter_v2.py": "tests/test_llm_adapter_v2.py::EndToEnd::test_sarvam_route",
+    "tests/test_sarvam_e2e.py": "tests/test_sarvam_e2e.py::CapStopsTheRun::test_a_provider_that_runs_out_of_credits_stops_the_run_for_good",
+    "tests/test_sarvam_fuzz.py": "tests/test_sarvam_fuzz.py::HostileResponses::test_missing_or_junk_usage_is_charged_at_the_worst_case_never_at_zero",
+    "tests/test_sarvam_property.py": "tests/test_sarvam_property.py::BillingUnknownIsCountedAtTheWorstCase::test_a_4xx_refusal_is_not_charged"
+   }
+  },
+  {
+   "line": 156,
+   "kind": "str-const",
+   "status": "killed",
+   "tests_run": 51,
+   "seconds": 4.6,
+   "killed_files": [
+    "tests/test_eval19_v3_run_e2e.py",
+    "tests/test_eval19_v3_run_fuzz.py",
+    "tests/test_eval19_v3_summary_v2.py",
+    "tests/test_eval19_v5_run_e2e.py",
+    "tests/test_eval19_v5_run_fuzz.py",
+    "tests/test_llm_adapter_v2.py",
+    "tests/test_sarvam_e2e.py",
+    "tests/test_sarvam_fuzz.py",
+    "tests/test_sarvam_property.py"
+   ],
+   "survived_files": [
+    "tests/test_eval19_v3_model.py",
+    "tests/test_eval19_v5.py"
+   ],
+   "first_failure_per_file": {
+    "tests/test_eval19_v3_run_e2e.py": "tests/test_eval19_v3_run_e2e.py::SarvamCheck::test_the_live_check_makes_one_call_per_model_and_records_spend",
+    "tests/test_eval19_v3_run_fuzz.py": "tests/test_eval19_v3_run_fuzz.py::HostileProviders::test_unbillable_failures_are_charged_at_the_worst_case_not_zero",
+    "tests/test_eval19_v3_summary_v2.py": "tests/test_eval19_v3_summary_v2.py::EndToEnd::test_completed_models_are_scored_with_all_five_metrics_and_clean",
+    "tests/test_eval19_v5_run_e2e.py": "tests/test_eval19_v5_run_e2e.py::CheckCommand::test_the_live_check_makes_one_call_per_model_asks_for_the_raised_cap_and_records_spend",
+    "tests/test_eval19_v5_run_fuzz.py": "tests/test_eval19_v5_run_fuzz.py::HostileProviders::test_unbillable_failures_are_charged_at_the_worst_case_not_zero",
+    "tests/test_llm_adapter_v2.py": "tests/test_llm_adapter_v2.py::EndToEnd::test_sarvam_route",
+    "tests/test_sarvam_e2e.py": "tests/test_sarvam_e2e.py::CapStopsTheRun::test_a_provider_that_runs_out_of_credits_stops_the_run_for_good",
+    "tests/test_sarvam_fuzz.py": "tests/test_sarvam_fuzz.py::HostileResponses::test_missing_or_junk_usage_is_charged_at_the_worst_case_never_at_zero",
+    "tests/test_sarvam_property.py": "tests/test_sarvam_property.py::BillingUnknownIsCountedAtTheWorstCase::test_a_4xx_refusal_is_not_charged"
+   }
+  },
+  {
+   "line": 159,
+   "kind": "boolop",
+   "status": "killed",
+   "tests_run": 51,
+   "seconds": 14.9,
+   "killed_files": [
+    "tests/test_sarvam_fuzz.py"
+   ],
+   "survived_files": [
+    "tests/test_eval19_v3_model.py",
+    "tests/test_eval19_v3_run_e2e.py",
+    "tests/test_eval19_v3_run_fuzz.py",
+    "tests/test_eval19_v3_summary_v2.py",
+    "tests/test_eval19_v5.py",
+    "tests/test_eval19_v5_run_e2e.py",
+    "tests/test_eval19_v5_run_fuzz.py",
+    "tests/test_llm_adapter_v2.py",
+    "tests/test_sarvam_e2e.py",
+    "tests/test_sarvam_property.py"
+   ],
+   "first_failure_per_file": {
+    "tests/test_sarvam_fuzz.py": "tests/test_sarvam_fuzz.py::HostileRequests::test_a_bad_request_is_refused_with_a_clean_status_and_never_reaches_the_provider"
+   }
+  },
+  {
+   "line": 160,
+   "kind": "return-none",
+   "status": "killed",
+   "tests_run": 2,
+   "seconds": 1.2,
+   "killed_files": [
+    "tests/test_sarvam_fuzz.py"
+   ],
+   "survived_files": [],
+   "first_failure_per_file": {
+    "tests/test_sarvam_fuzz.py": "tests/test_sarvam_fuzz.py::HostileRequests::test_a_bad_request_is_refused_with_a_clean_status_and_never_reaches_the_provider"
+   }
+  },
+  {
+   "line": 161,
+   "kind": "compare",
+   "status": "killed",
+   "tests_run": 50,
+   "seconds": 4.7,
+   "killed_files": [
+    "tests/test_eval19_v3_run_e2e.py",
+    "tests/test_eval19_v3_run_fuzz.py",
+    "tests/test_eval19_v3_summary_v2.py",
+    "tests/test_eval19_v5_run_e2e.py",
+    "tests/test_eval19_v5_run_fuzz.py",
+    "tests/test_llm_adapter_v2.py",
+    "tests/test_sarvam_e2e.py",
+    "tests/test_sarvam_fuzz.py",
+    "tests/test_sarvam_property.py"
+   ],
+   "survived_files": [
+    "tests/test_eval19_v3_model.py",
+    "tests/test_eval19_v5.py"
+   ],
+   "first_failure_per_file": {
+    "tests/test_eval19_v3_run_e2e.py": "tests/test_eval19_v3_run_e2e.py::SarvamCheck::test_the_live_check_makes_one_call_per_model_and_records_spend",
+    "tests/test_eval19_v3_run_fuzz.py": "tests/test_eval19_v3_run_fuzz.py::HostileProviders::test_unbillable_failures_are_charged_at_the_worst_case_not_zero",
+    "tests/test_eval19_v3_summary_v2.py": "tests/test_eval19_v3_summary_v2.py::EndToEnd::test_completed_models_are_scored_with_all_five_metrics_and_clean",
+    "tests/test_eval19_v5_run_e2e.py": "tests/test_eval19_v5_run_e2e.py::CheckCommand::test_the_live_check_makes_one_call_per_model_asks_for_the_raised_cap_and_records_spend",
+    "tests/test_eval19_v5_run_fuzz.py": "tests/test_eval19_v5_run_fuzz.py::HostileProviders::test_unbillable_failures_are_charged_at_the_worst_case_not_zero",
+    "tests/test_llm_adapter_v2.py": "tests/test_llm_adapter_v2.py::EndToEnd::test_sarvam_route",
+    "tests/test_sarvam_e2e.py": "tests/test_sarvam_e2e.py::CapStopsTheRun::test_a_provider_that_runs_out_of_credits_stops_the_run_for_good",
+    "tests/test_sarvam_fuzz.py": "tests/test_sarvam_fuzz.py::HostileRequests::test_a_bad_request_is_refused_with_a_clean_status_and_never_reaches_the_provider",
+    "tests/test_sarvam_property.py": "tests/test_sarvam_property.py::BillingUnknownIsCountedAtTheWorstCase::test_a_4xx_refusal_is_not_charged"
+   }
+  },
+  {
+   "line": 161,
+   "kind": "boolop",
+   "status": "killed",
+   "tests_run": 50,
+   "seconds": 15.6,
+   "killed_files": [
+    "tests/test_sarvam_fuzz.py"
+   ],
+   "survived_files": [
+    "tests/test_eval19_v3_model.py",
+    "tests/test_eval19_v3_run_e2e.py",
+    "tests/test_eval19_v3_run_fuzz.py",
+    "tests/test_eval19_v3_summary_v2.py",
+    "tests/test_eval19_v5.py",
+    "tests/test_eval19_v5_run_e2e.py",
+    "tests/test_eval19_v5_run_fuzz.py",
+    "tests/test_llm_adapter_v2.py",
+    "tests/test_sarvam_e2e.py",
+    "tests/test_sarvam_property.py"
+   ],
+   "first_failure_per_file": {
+    "tests/test_sarvam_fuzz.py": "tests/test_sarvam_fuzz.py::HostileRequests::test_a_bad_request_is_refused_with_a_clean_status_and_never_reaches_the_provider"
+   }
+  },
+  {
+   "line": 162,
+   "kind": "return-none",
+   "status": "killed",
+   "tests_run": 1,
+   "seconds": 1.3,
+   "killed_files": [
+    "tests/test_sarvam_fuzz.py"
+   ],
+   "survived_files": [],
+   "first_failure_per_file": {
+    "tests/test_sarvam_fuzz.py": "tests/test_sarvam_fuzz.py::HostileRequests::test_a_bad_request_is_refused_with_a_clean_status_and_never_reaches_the_provider"
+   }
+  },
+  {
+   "line": 162,
+   "kind": "int-const",
+   "status": "killed",
+   "tests_run": 1,
+   "seconds": 1.2,
+   "killed_files": [
+    "tests/test_sarvam_fuzz.py"
+   ],
+   "survived_files": [],
+   "first_failure_per_file": {
+    "tests/test_sarvam_fuzz.py": "tests/test_sarvam_fuzz.py::HostileRequests::test_a_bad_request_is_refused_with_a_clean_status_and_never_reaches_the_provider"
+   }
+  },
+  {
+   "line": 167,
+   "kind": "return-none",
+   "status": "killed",
+   "tests_run": 14,
+   "seconds": 1.4,
+   "killed_files": [
+    "tests/test_eval19_v3_run_e2e.py",
+    "tests/test_eval19_v5.py",
+    "tests/test_eval19_v5_run_e2e.py",
+    "tests/test_llm_adapter_v2.py",
+    "tests/test_sarvam_property.py"
+   ],
+   "survived_files": [
+    "tests/test_eval19_v3_run_fuzz.py",
+    "tests/test_eval19_v5_run_fuzz.py",
+    "tests/test_sarvam_e2e.py"
+   ],
+   "first_failure_per_file": {
+    "tests/test_eval19_v3_run_e2e.py": "tests/test_eval19_v3_run_e2e.py::ResumeAfterAStop::test_a_restart_cannot_exceed_the_sarvam_cap_or_request_cap",
+    "tests/test_eval19_v5.py": "tests/test_eval19_v5.py::E2E::test_spend_sarvam_reserves_the_raised_cap_and_refuses_a_call_that_does_not_fit",
+    "tests/test_eval19_v5_run_e2e.py": "tests/test_eval19_v5_run_e2e.py::ResumeAfterAStop::test_a_restart_cannot_exceed_the_sarvam_cap_or_request_cap",
+    "tests/test_llm_adapter_v2.py": "tests/test_llm_adapter_v2.py::PropertySpend::test_a_raised_cap_that_does_not_fit_the_inr_cap_is_refused_and_not_sent",
+    "tests/test_sarvam_property.py": "tests/test_sarvam_property.py::BillingUnknownIsCountedAtTheWorstCase::test_repeated_timeouts_use_up_the_allowance_and_then_nothing_more_is_sent"
+   }
+  },
+  {
+   "line": 167,
+   "kind": "int-const",
+   "status": "killed",
+   "tests_run": 14,
+   "seconds": 1.4,
+   "killed_files": [
+    "tests/test_eval19_v5.py",
+    "tests/test_sarvam_property.py"
+   ],
+   "survived_files": [
+    "tests/test_eval19_v3_run_e2e.py",
+    "tests/test_eval19_v3_run_fuzz.py",
+    "tests/test_eval19_v5_run_e2e.py",
+    "tests/test_eval19_v5_run_fuzz.py",
+    "tests/test_llm_adapter_v2.py",
+    "tests/test_sarvam_e2e.py"
+   ],
+   "first_failure_per_file": {
+    "tests/test_eval19_v5.py": "tests/test_eval19_v5.py::E2E::test_spend_sarvam_reserves_the_raised_cap_and_refuses_a_call_that_does_not_fit",
+    "tests/test_sarvam_property.py": "tests/test_sarvam_property.py::BillingUnknownIsCountedAtTheWorstCase::test_repeated_timeouts_use_up_the_allowance_and_then_nothing_more_is_sent"
+   }
+  },
+  {
+   "line": 173,
+   "kind": "negate-test",
+   "status": "killed",
+   "tests_run": 42,
+   "seconds": 4.4,
+   "killed_files": [
+    "tests/test_eval19_v3_model.py",
+    "tests/test_eval19_v3_run_e2e.py",
+    "tests/test_eval19_v3_run_fuzz.py",
+    "tests/test_eval19_v3_summary_v2.py",
+    "tests/test_eval19_v5_run_e2e.py",
+    "tests/test_eval19_v5_run_fuzz.py",
+    "tests/test_llm_adapter_v2.py",
+    "tests/test_sarvam_e2e.py",
+    "tests/test_sarvam_fuzz.py",
+    "tests/test_sarvam_property.py"
+   ],
+   "survived_files": [
+    "tests/test_eval19_v5.py"
+   ],
+   "first_failure_per_file": {
+    "tests/test_eval19_v3_model.py": "tests/test_eval19_v3_model.py::EndToEnd::test_two_models_in_turn_share_one_state_and_one_cap_and_match_a_single_full_run",
+    "tests/test_eval19_v3_run_e2e.py": "tests/test_eval19_v3_run_e2e.py::ResumeAfterAStop::test_a_stopped_run_continues_to_the_same_records_as_an_uninterrupted_one",
+    "tests/test_eval19_v3_run_fuzz.py": "tests/test_eval19_v3_run_fuzz.py::HostileProviders::test_unbillable_failures_are_charged_at_the_worst_case_not_zero",
+    "tests/test_eval19_v3_summary_v2.py": "tests/test_eval19_v3_summary_v2.py::EndToEnd::test_completed_models_are_scored_with_all_five_metrics_and_clean",
+    "tests/test_eval19_v5_run_e2e.py": "tests/test_eval19_v5_run_e2e.py::CheckCommand::test_the_live_check_makes_one_call_per_model_asks_for_the_raised_cap_and_records_spend",
+    "tests/test_eval19_v5_run_fuzz.py": "tests/test_eval19_v5_run_fuzz.py::HostileProviders::test_unbillable_failures_are_charged_at_the_worst_case_not_zero",
+    "tests/test_llm_adapter_v2.py": "tests/test_llm_adapter_v2.py::EndToEnd::test_sarvam_route",
+    "tests/test_sarvam_e2e.py": "tests/test_sarvam_e2e.py::CapStopsTheRun::test_a_provider_that_runs_out_of_credits_stops_the_run_for_good",
+    "tests/test_sarvam_fuzz.py": "tests/test_sarvam_fuzz.py::HostileResponses::test_a_hostile_answer_never_crashes_never_lowers_the_total_and_never_passes_the_cap_silently",
+    "tests/test_sarvam_property.py": "tests/test_sarvam_property.py::BillingUnknownIsCountedAtTheWorstCase::test_a_4xx_refusal_is_not_charged"
+   }
+  },
+  {
+   "line": 176,
+   "kind": "int-const",
+   "status": "killed",
+   "tests_run": 40,
+   "seconds": 15.7,
+   "killed_files": [
+    "tests/test_eval19_v3_run_fuzz.py",
+    "tests/test_eval19_v5_run_fuzz.py",
+    "tests/test_sarvam_property.py"
+   ],
+   "survived_files": [
+    "tests/test_eval19_v3_model.py",
+    "tests/test_eval19_v3_run_e2e.py",
+    "tests/test_eval19_v3_summary_v2.py",
+    "tests/test_eval19_v5.py",
+    "tests/test_eval19_v5_run_e2e.py",
+    "tests/test_llm_adapter_v2.py",
+    "tests/test_sarvam_e2e.py",
+    "tests/test_sarvam_fuzz.py"
+   ],
+   "first_failure_per_file": {
+    "tests/test_eval19_v3_run_fuzz.py": "tests/test_eval19_v3_run_fuzz.py::HostileProviders::test_unbillable_failures_are_charged_at_the_worst_case_not_zero",
+    "tests/test_eval19_v5_run_fuzz.py": "tests/test_eval19_v5_run_fuzz.py::HostileProviders::test_unbillable_failures_are_charged_at_the_worst_case_not_zero",
+    "tests/test_sarvam_property.py": "tests/test_sarvam_property.py::BillingUnknownIsCountedAtTheWorstCase::test_a_timeout_or_server_error_is_charged_at_the_worst_case"
+   }
+  },
+  {
+   "line": 180,
+   "kind": "negate-test",
+   "status": "killed",
+   "tests_run": 39,
+   "seconds": 15.6,
+   "killed_files": [
+    "tests/test_sarvam_e2e.py",
+    "tests/test_sarvam_fuzz.py",
+    "tests/test_sarvam_property.py"
+   ],
+   "survived_files": [
+    "tests/test_eval19_v3_model.py",
+    "tests/test_eval19_v3_run_e2e.py",
+    "tests/test_eval19_v3_run_fuzz.py",
+    "tests/test_eval19_v3_summary_v2.py",
+    "tests/test_eval19_v5.py",
+    "tests/test_eval19_v5_run_e2e.py",
+    "tests/test_eval19_v5_run_fuzz.py",
+    "tests/test_llm_adapter_v2.py"
+   ],
+   "first_failure_per_file": {
+    "tests/test_sarvam_e2e.py": "tests/test_sarvam_e2e.py::SarvamEpisodes::test_every_scenario_and_policy_completes_feasible_replayed_clean_and_priced_on_all_three_models",
+    "tests/test_sarvam_fuzz.py": "tests/test_sarvam_fuzz.py::HostileResponses::test_missing_or_junk_usage_is_charged_at_the_worst_case_never_at_zero",
+    "tests/test_sarvam_property.py": "tests/test_sarvam_property.py::ReservationsAreAtomicAndDurable::test_a_settled_call_leaves_no_open_reservation_and_a_restart_matches"
+   }
+  },
+  {
+   "line": 180,
+   "kind": "str-const",
+   "status": "killed",
+   "tests_run": 39,
+   "seconds": 15.3,
+   "killed_files": [
+    "tests/test_sarvam_fuzz.py"
+   ],
+   "survived_files": [
+    "tests/test_eval19_v3_model.py",
+    "tests/test_eval19_v3_run_e2e.py",
+    "tests/test_eval19_v3_run_fuzz.py",
+    "tests/test_eval19_v3_summary_v2.py",
+    "tests/test_eval19_v5.py",
+    "tests/test_eval19_v5_run_e2e.py",
+    "tests/test_eval19_v5_run_fuzz.py",
+    "tests/test_llm_adapter_v2.py",
+    "tests/test_sarvam_e2e.py",
+    "tests/test_sarvam_property.py"
+   ],
+   "first_failure_per_file": {
+    "tests/test_sarvam_fuzz.py": "tests/test_sarvam_fuzz.py::HostileResponses::test_a_hostile_answer_never_crashes_never_lowers_the_total_and_never_passes_the_cap_silently"
+   }
+  },
+  {
+   "line": 183,
+   "kind": "negate-test",
+   "status": "killed",
+   "tests_run": 39,
+   "seconds": 15.6,
+   "killed_files": [
+    "tests/test_sarvam_e2e.py",
+    "tests/test_sarvam_fuzz.py",
+    "tests/test_sarvam_property.py"
+   ],
+   "survived_files": [
+    "tests/test_eval19_v3_model.py",
+    "tests/test_eval19_v3_run_e2e.py",
+    "tests/test_eval19_v3_run_fuzz.py",
+    "tests/test_eval19_v3_summary_v2.py",
+    "tests/test_eval19_v5.py",
+    "tests/test_eval19_v5_run_e2e.py",
+    "tests/test_eval19_v5_run_fuzz.py",
+    "tests/test_llm_adapter_v2.py"
+   ],
+   "first_failure_per_file": {
+    "tests/test_sarvam_e2e.py": "tests/test_sarvam_e2e.py::SarvamEpisodes::test_every_scenario_and_policy_completes_feasible_replayed_clean_and_priced_on_all_three_models",
+    "tests/test_sarvam_fuzz.py": "tests/test_sarvam_fuzz.py::HostileResponses::test_a_hostile_answer_never_crashes_never_lowers_the_total_and_never_passes_the_cap_silently",
+    "tests/test_sarvam_property.py": "tests/test_sarvam_property.py::BillingUnknownIsCountedAtTheWorstCase::test_a_timeout_or_server_error_is_charged_at_the_worst_case"
+   }
+  },
+  {
+   "line": 187,
+   "kind": "str-const",
+   "status": "killed",
+   "tests_run": 34,
+   "seconds": 4.7,
+   "killed_files": [
+    "tests/test_eval19_v3_run_e2e.py",
+    "tests/test_eval19_v3_summary_v2.py",
+    "tests/test_eval19_v5_run_e2e.py",
+    "tests/test_llm_adapter_v2.py",
+    "tests/test_sarvam_e2e.py",
+    "tests/test_sarvam_fuzz.py",
+    "tests/test_sarvam_property.py"
+   ],
+   "survived_files": [
+    "tests/test_eval19_v3_model.py",
+    "tests/test_eval19_v3_run_fuzz.py",
+    "tests/test_eval19_v5.py",
+    "tests/test_eval19_v5_run_fuzz.py"
+   ],
+   "first_failure_per_file": {
+    "tests/test_eval19_v3_run_e2e.py": "tests/test_eval19_v3_run_e2e.py::SarvamCheck::test_the_live_check_makes_one_call_per_model_and_records_spend",
+    "tests/test_eval19_v3_summary_v2.py": "tests/test_eval19_v3_summary_v2.py::EndToEnd::test_completed_models_are_scored_with_all_five_metrics_and_clean",
+    "tests/test_eval19_v5_run_e2e.py": "tests/test_eval19_v5_run_e2e.py::CheckCommand::test_the_live_check_makes_one_call_per_model_asks_for_the_raised_cap_and_records_spend",
+    "tests/test_llm_adapter_v2.py": "tests/test_llm_adapter_v2.py::EndToEnd::test_sarvam_route",
+    "tests/test_sarvam_e2e.py": "tests/test_sarvam_e2e.py::SarvamEpisodes::test_every_scenario_and_policy_completes_feasible_replayed_clean_and_priced_on_all_three_models",
+    "tests/test_sarvam_fuzz.py": "tests/test_sarvam_fuzz.py::HostileResponses::test_a_hostile_answer_never_crashes_never_lowers_the_total_and_never_passes_the_cap_silently",
+    "tests/test_sarvam_property.py": "tests/test_sarvam_property.py::ReservationsAreAtomicAndDurable::test_a_settled_call_leaves_no_open_reservation_and_a_restart_matches"
+   }
+  },
+  {
+   "line": 188,
+   "kind": "str-const",
+   "status": "killed",
+   "tests_run": 34,
+   "seconds": 16.0,
+   "killed_files": [
+    "tests/test_sarvam_property.py"
+   ],
+   "survived_files": [
+    "tests/test_eval19_v3_model.py",
+    "tests/test_eval19_v3_run_e2e.py",
+    "tests/test_eval19_v3_run_fuzz.py",
+    "tests/test_eval19_v3_summary_v2.py",
+    "tests/test_eval19_v5.py",
+    "tests/test_eval19_v5_run_e2e.py",
+    "tests/test_eval19_v5_run_fuzz.py",
+    "tests/test_llm_adapter_v2.py",
+    "tests/test_sarvam_e2e.py",
+    "tests/test_sarvam_fuzz.py"
+   ],
+   "first_failure_per_file": {
+    "tests/test_sarvam_property.py": "tests/test_sarvam_property.py::ReservationsAreAtomicAndDurable::test_a_settled_call_leaves_no_open_reservation_and_a_restart_matches"
+   }
+  },
+  {
+   "line": 192,
+   "kind": "str-const",
+   "status": "killed",
+   "tests_run": 31,
+   "seconds": 15.9,
+   "killed_files": [
+    "tests/test_sarvam_property.py"
+   ],
+   "survived_files": [
+    "tests/test_eval19_v3_model.py",
+    "tests/test_eval19_v3_run_e2e.py",
+    "tests/test_eval19_v3_summary_v2.py",
+    "tests/test_eval19_v5.py",
+    "tests/test_eval19_v5_run_e2e.py",
+    "tests/test_llm_adapter_v2.py",
+    "tests/test_sarvam_e2e.py",
+    "tests/test_sarvam_fuzz.py"
+   ],
+   "first_failure_per_file": {
+    "tests/test_sarvam_property.py": "tests/test_sarvam_property.py::SpendProperties::test_a_provider_billing_more_than_the_request_allowed_is_counted_then_everything_stops"
+   }
+  },
+  {
+   "line": 195,
+   "kind": "boolop",
+   "status": "killed",
+   "tests_run": 34,
+   "seconds": 15.8,
+   "killed_files": [
+    "tests/test_sarvam_property.py"
+   ],
+   "survived_files": [
+    "tests/test_eval19_v3_model.py",
+    "tests/test_eval19_v3_run_e2e.py",
+    "tests/test_eval19_v3_run_fuzz.py",
+    "tests/test_eval19_v3_summary_v2.py",
+    "tests/test_eval19_v5.py",
+    "tests/test_eval19_v5_run_e2e.py",
+    "tests/test_eval19_v5_run_fuzz.py",
+    "tests/test_llm_adapter_v2.py",
+    "tests/test_sarvam_e2e.py",
+    "tests/test_sarvam_fuzz.py"
+   ],
+   "first_failure_per_file": {
+    "tests/test_sarvam_property.py": "tests/test_sarvam_property.py::SpendProperties::test_a_provider_billing_more_than_the_request_allowed_is_counted_then_everything_stops"
+   }
+  },
+  {
+   "line": 195,
+   "kind": "compare",
+   "status": "killed",
+   "tests_run": 34,
+   "seconds": 4.6,
+   "killed_files": [
+    "tests/test_eval19_v3_model.py",
+    "tests/test_eval19_v3_run_e2e.py",
+    "tests/test_eval19_v3_summary_v2.py",
+    "tests/test_eval19_v5_run_e2e.py",
+    "tests/test_llm_adapter_v2.py",
+    "tests/test_sarvam_e2e.py",
+    "tests/test_sarvam_property.py"
+   ],
+   "survived_files": [
+    "tests/test_eval19_v3_run_fuzz.py",
+    "tests/test_eval19_v5.py",
+    "tests/test_eval19_v5_run_fuzz.py",
+    "tests/test_sarvam_fuzz.py"
+   ],
+   "first_failure_per_file": {
+    "tests/test_eval19_v3_model.py": "tests/test_eval19_v3_model.py::EndToEnd::test_two_models_in_turn_share_one_state_and_one_cap_and_match_a_single_full_run",
+    "tests/test_eval19_v3_run_e2e.py": "tests/test_eval19_v3_run_e2e.py::ResumeAfterAStop::test_a_stopped_run_continues_to_the_same_records_as_an_uninterrupted_one",
+    "tests/test_eval19_v3_summary_v2.py": "tests/test_eval19_v3_summary_v2.py::EndToEnd::test_completed_models_are_scored_with_all_five_metrics_and_clean",
+    "tests/test_eval19_v5_run_e2e.py": "tests/test_eval19_v5_run_e2e.py::CheckCommand::test_the_live_check_makes_one_call_per_model_asks_for_the_raised_cap_and_records_spend",
+    "tests/test_llm_adapter_v2.py": "tests/test_llm_adapter_v2.py::EndToEnd::test_sarvam_route",
+    "tests/test_sarvam_e2e.py": "tests/test_sarvam_e2e.py::SarvamEpisodes::test_every_scenario_and_policy_completes_feasible_replayed_clean_and_priced_on_all_three_models",
+    "tests/test_sarvam_property.py": "tests/test_sarvam_property.py::SpendProperties::test_a_provider_billing_more_than_the_request_allowed_is_counted_then_everything_stops"
+   }
+  },
+  {
+   "line": 195,
+   "kind": "arith",
+   "status": "survived",
+   "tests_run": 34,
+   "seconds": 15.7,
+   "killed_files": [],
+   "survived_files": [
+    "tests/test_eval19_v3_model.py",
+    "tests/test_eval19_v3_run_e2e.py",
+    "tests/test_eval19_v3_run_fuzz.py",
+    "tests/test_eval19_v3_summary_v2.py",
+    "tests/test_eval19_v5.py",
+    "tests/test_eval19_v5_run_e2e.py",
+    "tests/test_eval19_v5_run_fuzz.py",
+    "tests/test_llm_adapter_v2.py",
+    "tests/test_sarvam_e2e.py",
+    "tests/test_sarvam_fuzz.py",
+    "tests/test_sarvam_property.py"
+   ],
+   "first_failure_per_file": {}
+  },
+  {
+   "line": 198,
+   "kind": "str-const",
+   "status": "survived",
+   "tests_run": 34,
+   "seconds": 15.9,
+   "killed_files": [],
+   "survived_files": [
+    "tests/test_eval19_v3_model.py",
+    "tests/test_eval19_v3_run_e2e.py",
+    "tests/test_eval19_v3_run_fuzz.py",
+    "tests/test_eval19_v3_summary_v2.py",
+    "tests/test_eval19_v5.py",
+    "tests/test_eval19_v5_run_e2e.py",
+    "tests/test_eval19_v5_run_fuzz.py",
+    "tests/test_llm_adapter_v2.py",
+    "tests/test_sarvam_e2e.py",
+    "tests/test_sarvam_fuzz.py",
+    "tests/test_sarvam_property.py"
+   ],
+   "first_failure_per_file": {}
+  },
+  {
+   "line": 247,
+   "kind": "str-const",
+   "status": "survived",
+   "tests_run": 16,
+   "seconds": 9.0,
+   "killed_files": [],
+   "survived_files": [
+    "tests/test_eval19_v3_model.py",
+    "tests/test_eval19_v3_run_e2e.py",
+    "tests/test_eval19_v3_run_fuzz.py",
+    "tests/test_eval19_v3_summary_v2.py",
+    "tests/test_sarvam_e2e.py"
+   ],
+   "first_failure_per_file": {}
+  },
+  {
+   "line": 258,
+   "kind": "str-const",
+   "status": "killed",
+   "tests_run": 16,
+   "seconds": 6.9,
+   "killed_files": [
+    "tests/test_eval19_v3_model.py",
+    "tests/test_eval19_v3_run_e2e.py",
+    "tests/test_eval19_v3_summary_v2.py",
+    "tests/test_sarvam_e2e.py"
+   ],
+   "survived_files": [
+    "tests/test_eval19_v3_run_fuzz.py"
+   ],
+   "first_failure_per_file": {
+    "tests/test_eval19_v3_model.py": "tests/test_eval19_v3_model.py::EndToEnd::test_two_models_in_turn_share_one_state_and_one_cap_and_match_a_single_full_run",
+    "tests/test_eval19_v3_run_e2e.py": "tests/test_eval19_v3_run_e2e.py::ResumeAfterAStop::test_a_stopped_run_continues_to_the_same_records_as_an_uninterrupted_one",
+    "tests/test_eval19_v3_summary_v2.py": "tests/test_eval19_v3_summary_v2.py::EndToEnd::test_completed_models_are_scored_with_all_five_metrics_and_clean",
+    "tests/test_sarvam_e2e.py": "tests/test_sarvam_e2e.py::CapStopsTheRun::test_a_provider_that_runs_out_of_credits_stops_the_run_for_good"
+   }
+  }
+ ],
+ "baseline_seconds": 16.1
+}
