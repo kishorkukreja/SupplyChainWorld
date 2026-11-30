@@ -603,7 +603,7 @@ GitHub epic #70 holds the harness issues. Four epics now sit side by side: S01 h
 | checks | #68 |
 | parked | #69 (S02 to S04, until Kish starts the next scenario epic) |
 
-Naming warning: harness version numbers and S01 world version numbers both say "v8". Use `harness_*` style names for harness files so they do not collide with a future S01 world `v8`.
+Naming (decided by Kish, 2026-11-30): harness version numbers and S01 world version numbers both say "v8". Harness files and modules use `harness_*` names so they never collide with a future S01 world `v8`.
 
 ## 13. Open questions for Kish
 
