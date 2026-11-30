@@ -1,0 +1,70 @@
+sarvam-105b r1 s07-sudden-5d complete scored feasible=True req=11
+sarvam-105b r1 s07-warned-delayed-10d complete scored feasible=True req=16
+sarvam-105b r1 s07-warned-no-delay-10d complete scored feasible=True req=17
+sarvam-105b r1 s07-multitier-cancel-10d complete scored feasible=True req=16
+sarvam-105b r1 s07-alt-cheaper-10d complete scored feasible=True req=17
+sarvam-105b r2 s07-sudden-5d complete scored feasible=True req=10
+sarvam-105b r2 s07-warned-delayed-10d complete scored feasible=True req=18
+sarvam-105b r2 s07-warned-no-delay-10d complete scored feasible=True req=17
+sarvam-105b r2 s07-multitier-cancel-10d complete scored feasible=True req=17
+sarvam-105b r2 s07-alt-cheaper-10d complete scored feasible=True req=17
+baidu/ernie-5.5-flash-preview:free r1 s07-sudden-5d complete scored feasible=True req=9
+baidu/ernie-5.5-flash-preview:free r1 s07-warned-delayed-10d complete scored feasible=True req=15
+baidu/ernie-5.5-flash-preview:free r1 s07-warned-no-delay-10d complete scored feasible=True req=14
+baidu/ernie-5.5-flash-preview:free r1 s07-multitier-cancel-10d complete scored feasible=True req=17
+baidu/ernie-5.5-flash-preview:free r1 s07-alt-cheaper-10d complete scored feasible=True req=14
+baidu/ernie-5.5-flash-preview:free r2 s07-sudden-5d complete scored feasible=True req=9
+baidu/ernie-5.5-flash-preview:free r2 s07-warned-delayed-10d complete scored feasible=True req=14
+baidu/ernie-5.5-flash-preview:free r2 s07-warned-no-delay-10d complete scored feasible=True req=14
+baidu/ernie-5.5-flash-preview:free r2 s07-multitier-cancel-10d complete scored feasible=True req=16
+baidu/ernie-5.5-flash-preview:free r2 s07-alt-cheaper-10d complete scored feasible=True req=16
+glm5.3-flash r1 s07-sudden-5d complete scored feasible=True req=10
+glm5.3-flash r1 s07-warned-delayed-10d complete scored feasible=True req=17
+glm5.3-flash r1 s07-warned-no-delay-10d complete scored feasible=True req=13
+glm5.3-flash r1 s07-multitier-cancel-10d complete scored feasible=True req=17
+glm5.3-flash r1 s07-alt-cheaper-10d complete scored feasible=True req=14
+glm5.3-flash r2 s07-sudden-5d complete scored feasible=True req=9
+glm5.3-flash r2 s07-warned-delayed-10d complete scored feasible=True req=15
+glm5.3-flash r2 s07-warned-no-delay-10d complete scored feasible=True req=14
+glm5.3-flash r2 s07-multitier-cancel-10d complete scored feasible=True req=18
+glm5.3-flash r2 s07-alt-cheaper-10d complete scored feasible=True req=15
+nvidia/nemotron-3-ultra-550b-a55b:free r1 s07-sudden-5d complete scored feasible=True req=9
+nvidia/nemotron-3-ultra-550b-a55b:free r1 s07-warned-delayed-10d complete scored feasible=True req=16
+nvidia/nemotron-3-ultra-550b-a55b:free r1 s07-warned-no-delay-10d complete scored feasible=True req=15
+nvidia/nemotron-3-ultra-550b-a55b:free r1 s07-multitier-cancel-10d complete scored feasible=True req=15
+nvidia/nemotron-3-ultra-550b-a55b:free r1 s07-alt-cheaper-10d complete scored feasible=True req=15
+nvidia/nemotron-3-ultra-550b-a55b:free r2 s07-sudden-5d complete scored feasible=True req=9
+nvidia/nemotron-3-ultra-550b-a55b:free r2 s07-warned-delayed-10d complete scored feasible=True req=14
+nvidia/nemotron-3-ultra-550b-a55b:free r2 s07-warned-no-delay-10d complete scored feasible=True req=13
+nvidia/nemotron-3-ultra-550b-a55b:free r2 s07-multitier-cancel-10d complete scored feasible=True req=16
+nvidia/nemotron-3-ultra-550b-a55b:free r2 s07-alt-cheaper-10d complete scored feasible=True req=14
+deepseekv4.1-flash-1017 r1 s07-sudden-5d complete scored feasible=True req=9
+deepseekv4.1-flash-1017 r1 s07-warned-delayed-10d complete scored feasible=True req=16
+deepseekv4.1-flash-1017 r1 s07-warned-no-delay-10d complete scored feasible=True req=14
+deepseekv4.1-flash-1017 r1 s07-multitier-cancel-10d agent_stopped no-action feasible=False req=3
+deepseekv4.1-flash-1017 r1 s07-alt-cheaper-10d complete scored feasible=True req=14
+deepseekv4.1-flash-1017 r2 s07-sudden-5d complete scored feasible=True req=11
+deepseekv4.1-flash-1017 r2 s07-warned-delayed-10d complete scored feasible=True req=18
+deepseekv4.1-flash-1017 r2 s07-warned-no-delay-10d complete scored feasible=True req=14
+deepseekv4.1-flash-1017 r2 s07-multitier-cancel-10d complete scored feasible=True req=15
+deepseekv4.1-flash-1017 r2 s07-alt-cheaper-10d complete scored feasible=True req=14
+recursive/flint-v1.0:free r1 s07-sudden-5d complete scored feasible=True req=11
+recursive/flint-v1.0:free r1 s07-warned-delayed-10d complete scored feasible=True req=16
+recursive/flint-v1.0:free r1 s07-warned-no-delay-10d complete scored feasible=True req=16
+recursive/flint-v1.0:free r1 s07-multitier-cancel-10d complete scored feasible=True req=21
+recursive/flint-v1.0:free r1 s07-alt-cheaper-10d complete scored feasible=True req=21
+recursive/flint-v1.0:free r2 s07-sudden-5d complete scored feasible=True req=13
+recursive/flint-v1.0:free r2 s07-warned-delayed-10d complete scored feasible=True req=18
+recursive/flint-v1.0:free r2 s07-warned-no-delay-10d complete scored feasible=True req=18
+recursive/flint-v1.0:free r2 s07-multitier-cancel-10d complete scored feasible=True req=21
+recursive/flint-v1.0:free r2 s07-alt-cheaper-10d complete scored feasible=True req=21
+{
+ "episodes_run_now": 7,
+ "sarvam_inr_spent_total": 70.426331,
+ "requests": {
+  "openrouter": 453,
+  "sarvam": 430
+ },
+ "stopped": {},
+ "stops_lifted_at_start": []
+}

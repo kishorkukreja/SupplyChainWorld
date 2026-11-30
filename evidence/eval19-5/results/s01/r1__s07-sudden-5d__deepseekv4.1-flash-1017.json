@@ -1,0 +1,5008 @@
+{
+ "repeat": 1,
+ "fixture_id": "s07-sudden-5d",
+ "model": "deepseekv4.1-flash-1017",
+ "provider": "sarvam",
+ "requests_used": 9,
+ "sarvam_inr_this_episode": 1.627084,
+ "manifest_sha256": "dce391ac9fd67486184a6a28411eccf7260a38c26b600938c8c15577310df287",
+ "telemetry": {
+  "schema": "llm-telemetry-1",
+  "model": "deepseekv4.1-flash-1017",
+  "model_calls": 9,
+  "http_requests": 9,
+  "retries": 0,
+  "usage_complete": true,
+  "calls_with_usage": 9,
+  "prompt_tokens": 74830,
+  "completion_tokens": 6023,
+  "total_tokens": 80853,
+  "latency_ms_total": 75543.5,
+  "cost_usd": 0.01914216823529412,
+  "cost_ceiling_usd": 117.6470588235294,
+  "stop_reason": null,
+  "failure": null,
+  "calls": [
+   {
+    "seq": 1,
+    "status": "ok",
+    "http_status": 200,
+    "http_requests": 1,
+    "retries": [],
+    "latency_ms": 15891.5,
+    "total_latency_ms": 15891.5,
+    "usage": {
+     "prompt_tokens": 7312,
+     "completion_tokens": 3168,
+     "total_tokens": 10480,
+     "reported_cost_usd": 0.003839969882352941
+    },
+    "cost_usd": 0.003839969882352941,
+    "finish_reason": "tool_calls",
+    "max_tokens": 4096,
+    "returned_model": "deepseekv4.1-flash-1017",
+    "tool_calls_returned": 1,
+    "tool": "commit_recovery"
+   },
+   {
+    "seq": 2,
+    "status": "ok",
+    "http_status": 200,
+    "http_requests": 1,
+    "retries": [],
+    "latency_ms": 9220.5,
+    "total_latency_ms": 9220.5,
+    "usage": {
+     "prompt_tokens": 7684,
+     "completion_tokens": 899,
+     "total_tokens": 8583,
+     "reported_cost_usd": 0.0021798209411764704
+    },
+    "cost_usd": 0.0021798209411764704,
+    "finish_reason": "tool_calls",
+    "max_tokens": 4096,
+    "returned_model": "deepseekv4.1-flash-1017",
+    "tool_calls_returned": 1,
+    "tool": "release_production"
+   },
+   {
+    "seq": 3,
+    "status": "ok",
+    "http_status": 200,
+    "http_requests": 1,
+    "retries": [],
+    "latency_ms": 7459.5,
+    "total_latency_ms": 7459.5,
+    "usage": {
+     "prompt_tokens": 7861,
+     "completion_tokens": 277,
+     "total_tokens": 8138,
+     "reported_cost_usd": 0.0017393061176470591
+    },
+    "cost_usd": 0.0017393061176470591,
+    "finish_reason": "tool_calls",
+    "max_tokens": 4096,
+    "returned_model": "deepseekv4.1-flash-1017",
+    "tool_calls_returned": 1,
+    "tool": "advance_day"
+   },
+   {
+    "seq": 4,
+    "status": "ok",
+    "http_status": 200,
+    "http_requests": 1,
+    "retries": [],
+    "latency_ms": 9198.1,
+    "total_latency_ms": 9198.1,
+    "usage": {
+     "prompt_tokens": 8126,
+     "completion_tokens": 471,
+     "total_tokens": 8597,
+     "reported_cost_usd": 0.0019389343529411763
+    },
+    "cost_usd": 0.0019389343529411763,
+    "finish_reason": "tool_calls",
+    "max_tokens": 4096,
+    "returned_model": "deepseekv4.1-flash-1017",
+    "tool_calls_returned": 1,
+    "tool": "release_production"
+   },
+   {
+    "seq": 5,
+    "status": "ok",
+    "http_status": 200,
+    "http_requests": 1,
+    "retries": [],
+    "latency_ms": 8025.6,
+    "total_latency_ms": 8025.6,
+    "usage": {
+     "prompt_tokens": 8303,
+     "completion_tokens": 360,
+     "total_tokens": 8663,
+     "reported_cost_usd": 0.0018885830588235293
+    },
+    "cost_usd": 0.0018885830588235293,
+    "finish_reason": "tool_calls",
+    "max_tokens": 4096,
+    "returned_model": "deepseekv4.1-flash-1017",
+    "tool_calls_returned": 1,
+    "tool": "advance_day"
+   },
+   {
+    "seq": 6,
+    "status": "ok",
+    "http_status": 200,
+    "http_requests": 1,
+    "retries": [],
+    "latency_ms": 5763.1,
+    "total_latency_ms": 5763.1,
+    "usage": {
+     "prompt_tokens": 8525,
+     "completion_tokens": 90,
+     "total_tokens": 8615,
+     "reported_cost_usd": 0.0017255764705882352
+    },
+    "cost_usd": 0.0017255764705882352,
+    "finish_reason": "tool_calls",
+    "max_tokens": 4096,
+    "returned_model": "deepseekv4.1-flash-1017",
+    "tool_calls_returned": 1,
+    "tool": "release_production"
+   },
+   {
+    "seq": 7,
+    "status": "ok",
+    "http_status": 200,
+    "http_requests": 1,
+    "retries": [],
+    "latency_ms": 5351.7,
+    "total_latency_ms": 5351.7,
+    "usage": {
+     "prompt_tokens": 8702,
+     "completion_tokens": 24,
+     "total_tokens": 8726,
+     "reported_cost_usd": 0.0017095839999999999
+    },
+    "cost_usd": 0.0017095839999999999,
+    "finish_reason": "tool_calls",
+    "max_tokens": 4096,
+    "returned_model": "deepseekv4.1-flash-1017",
+    "tool_calls_returned": 1,
+    "tool": "advance_day"
+   },
+   {
+    "seq": 8,
+    "status": "ok",
+    "http_status": 200,
+    "http_requests": 1,
+    "retries": [],
+    "latency_ms": 9057.6,
+    "total_latency_ms": 9057.6,
+    "usage": {
+     "prompt_tokens": 9063,
+     "completion_tokens": 693,
+     "total_tokens": 9756,
+     "reported_cost_usd": 0.002290546588235294
+    },
+    "cost_usd": 0.002290546588235294,
+    "finish_reason": "tool_calls",
+    "max_tokens": 4096,
+    "returned_model": "deepseekv4.1-flash-1017",
+    "tool_calls_returned": 1,
+    "tool": "advance_day"
+   },
+   {
+    "seq": 9,
+    "status": "ok",
+    "http_status": 200,
+    "http_requests": 1,
+    "retries": [],
+    "latency_ms": 5575.9,
+    "total_latency_ms": 5575.9,
+    "usage": {
+     "prompt_tokens": 9254,
+     "completion_tokens": 41,
+     "total_tokens": 9295,
+     "reported_cost_usd": 0.001829846823529412
+    },
+    "cost_usd": 0.001829846823529412,
+    "finish_reason": "tool_calls",
+    "max_tokens": 4096,
+    "returned_model": "deepseekv4.1-flash-1017",
+    "tool_calls_returned": 1,
+    "tool": "advance_day"
+   }
+  ],
+  "adapter_schema": "llm-adapter-2",
+  "length_policy": {
+   "ceiling_tokens": 8192,
+   "growth": 2,
+   "max_length_nudges": 2,
+   "hard_ceiling_tokens": 16384
+  },
+  "truncated_replies": 0,
+  "max_tokens_by_call": [
+   4096,
+   4096,
+   4096,
+   4096,
+   4096,
+   4096,
+   4096,
+   4096,
+   4096
+  ]
+ },
+ "grade": {
+  "status": "complete",
+  "completed": true,
+  "attempts": 9,
+  "no_attempts": false,
+  "valid_actions": 9,
+  "invalid_actions": 0,
+  "agent_errors": 0,
+  "invalid_by_category": {},
+  "tool_use": {
+   "commit_recovery": 1,
+   "release_production": 3,
+   "advance_day": 5
+  },
+  "recovery_commitments": [
+   {
+    "day": 1,
+    "choice": "alternate",
+    "quantity": 8,
+    "accepted": true,
+    "reason": null
+   }
+  ],
+  "scenario_change_counts": {
+   "scorecard_refusals": 0,
+   "final_day_scorecard_refusals": 0,
+   "zero_quantity_refusals": 0,
+   "zero_quantity_accepted": 0,
+   "lost_to_output_cap": false,
+   "truncated_replies": 0
+  },
+  "verifier_feasible": true,
+  "verifier_complete": true,
+  "hard_violation_codes": [],
+  "replay_reproduced": true,
+  "replay_differences": [],
+  "observation_leaks": [],
+  "metrics": {
+   "net_cost": 24,
+   "recovery_spend": 24,
+   "expedite_spend": 0,
+   "alternate_spend": 24,
+   "service_penalties": 0,
+   "otif_orders_met": 1,
+   "on_time_units": 12,
+   "unit_days_late": 0,
+   "priority_weighted_unit_days_late": 0,
+   "cancelled_order_value": 0,
+   "pending_inbound_units": 0,
+   "primary_reliance_pct": 50,
+   "ending_cover_days_floor": 2
+  },
+  "scorecard": {
+   "schema": "dyn-scorecard-7",
+   "cost": {
+    "recovery_spend": 24,
+    "expedite_spend": 0,
+    "alternate_spend": 24,
+    "service_penalties": 0,
+    "salvage_credit": 0,
+    "net_cost": 24,
+    "salvage_eligible_components": 0,
+    "uncredited_alternate_surplus": 8
+   },
+   "service": {
+    "otif_orders_met": 1,
+    "orders_total": 1,
+    "on_time_units": 12,
+    "ordered_units": 12,
+    "delivered_total": 12,
+    "cancelled_units": 0,
+    "unit_days_late": 0,
+    "orders": [
+     {
+      "order_id": "O1",
+      "tier": "key",
+      "ordered": 12,
+      "otif": true,
+      "on_time_units": 12,
+      "delivered": 12,
+      "cancelled": 0,
+      "unit_days_late": 0,
+      "days_short": 0,
+      "penalty": 0
+     }
+    ]
+   },
+   "tier_impact": {
+    "by_tier": {
+     "key": {
+      "orders": 1,
+      "otif_orders_met": 1,
+      "ordered": 12,
+      "on_time_units": 12,
+      "delivered": 12,
+      "cancelled": 0,
+      "unit_days_late": 0,
+      "penalties": 0
+     }
+    },
+    "priority_weighted_unit_days_late": 0
+   },
+   "downstream": {
+    "cancelled_units": 0,
+    "cancelled_order_value": 0,
+    "undelivered_at_end": 0
+   },
+   "supply_risk": {
+    "ending_components": 8,
+    "pending_inbound_units": 0,
+    "ending_cover_days_floor": 2,
+    "primary_reliance_pct": 50,
+    "recovery_commitments": 1,
+    "unused_recovery_budget": 16
+   },
+   "values_status": "PROVISIONAL, needs practitioner value; not reviewed by a practitioner"
+  }
+ },
+ "transcript": {
+  "schema": "dyn07-transcript-7",
+  "scenario_id": "scn-e934e3ea",
+  "horizon_days": 5,
+  "granted_authority": [
+   "advance",
+   "commit",
+   "read"
+  ],
+  "limits": {
+   "max_attempts_per_day": 12,
+   "max_total_attempts": 500
+  },
+  "status": "complete",
+  "initial": {
+   "view": {
+    "clock": {
+     "current_day": 1,
+     "horizon_days": 5,
+     "days_remaining_after_today": 4,
+     "phase": "action",
+     "is_final_day": false,
+     "simulated_time": "day 1 of 5, action phase"
+    },
+    "state": {
+     "schema_version": "7.0",
+     "runtime_version": "7.0",
+     "scenario_id": "scn-e934e3ea",
+     "day": 1,
+     "horizon_days": 5,
+     "phase": "action",
+     "component_on_hand": 4,
+     "finished_on_hand": 0,
+     "produced_total": 0,
+     "delivered_total": 0,
+     "cancelled_total": 0,
+     "lots": [
+      {
+       "lot_id": "primary",
+       "source": "primary",
+       "quantity": 8,
+       "arrival_day": 4,
+       "received": false,
+       "expedited": false
+      }
+     ],
+     "orders": [
+      {
+       "order_id": "O1",
+       "tier": "key",
+       "quantity": 12,
+       "due_day": 3,
+       "delivered": 0,
+       "cancelled": 0,
+       "status": "open",
+       "penalty_total": 0,
+       "unit_days_late": 0,
+       "days_short": 0,
+       "on_time_units": null
+      }
+     ],
+     "incremental_spend": 0,
+     "penalties": 0,
+     "salvage_credit": null,
+     "scheduled_production": null,
+     "commitments": [],
+     "signals": [],
+     "notices": [
+      {
+       "day": 1,
+       "kind": "delay_confirmed",
+       "original_day": 2,
+       "revised_day": 4,
+       "text": "Primary PO delayed from day 2 to day 4"
+      }
+     ],
+     "open_demand": 12
+    },
+    "rules": {
+     "capacity": 4,
+     "recovery_budget": 40,
+     "base_unit_cost": 10,
+     "part_class": "standard",
+     "salvage_pct_by_class": {
+      "standard": 60,
+      "custom": 0
+     },
+     "salvage_per_component": 6,
+     "tiers": [
+      {
+       "tier": "key",
+       "weight": 5,
+       "on_shortfall": "backlog",
+       "cancel_days_after_due": null
+      }
+     ],
+     "orders": [
+      {
+       "order_id": "O1",
+       "tier": "key",
+       "quantity": 12,
+       "due_day": 3,
+       "unit_value": 100,
+       "penalty_type": "percent_of_value",
+       "penalty_rate": 150,
+       "penalty_cap_pct": 20
+      }
+     ],
+     "values_status": "PROVISIONAL, needs practitioner value; not reviewed by a practitioner",
+     "recovery_offers": {
+      "budget_remaining": 40,
+      "expedite": {
+       "basis": "premium on the base unit cost, charged per unit moved earlier",
+       "rate_card": [
+        {
+         "day": 1,
+         "premium_pct": 40,
+         "unit_cost": 4,
+         "arrival_day": 2
+        },
+        {
+         "day": 2,
+         "premium_pct": 50,
+         "unit_cost": 5,
+         "arrival_day": 3
+        }
+       ],
+       "today": {
+        "unit_cost": 4,
+        "premium_pct": 40,
+        "arrival_day": 2,
+        "max_units": 8
+       }
+      },
+      "alternate": {
+       "basis": "premium over the base unit cost only, charged per unit of a new lot; the base purchase cost of a recovery lot is cost-neutral and excluded; the primary lot still arrives; units left over from an alternate buy earn no salvage",
+       "rate_card": [
+        {
+         "day": 1,
+         "premium_pct": 30,
+         "unit_cost": 3,
+         "arrival_day": 2
+        },
+        {
+         "day": 2,
+         "premium_pct": 40,
+         "unit_cost": 4,
+         "arrival_day": 3
+        }
+       ],
+       "today": {
+        "unit_cost": 3,
+        "premium_pct": 30,
+        "arrival_day": 2,
+        "max_units": 8
+       }
+      }
+     },
+     "salvage_rule": "components on hand at the end earn the class salvage credit, except units presumed to be left over from an alternate buy, which earn none",
+     "conventions": {
+      "statements": {
+       "day_sequence": "Each day has three steps: at day opening lots arrive and any signal or notice appears; then you act (commit recovery, release production); then advance_day closes the day, in this order: production completes, goods ship, penalties and cancellations are assessed.",
+       "receipts_usable_on_arrival_day": "A lot whose arrival_day is today has already arrived when you act: its units are in component_on_hand at day opening and a release made today can use them.",
+       "production_completes_at": "A release made today is built at the close of today: the components leave component_on_hand and the finished goods enter finished_on_hand at that close, before shipping, so they can ship at the same close.",
+       "shipping_starts_on": "An order is shipped only from the close of its due_day on, and at every close after that while it is still open; goods are never shipped before the due day, even if they are on hand.",
+       "shipping_priority": "At each close the due orders are served in this sequence: highest tier weight first, then order_id in ascending text order; each takes the smaller of the finished goods still on hand and its undelivered units.",
+       "on_time_units": "on_time_units of an order are the units delivered by the close of its due_day; units shipped later are delivered but not on time.",
+       "penalty_assessed_at": "A penalty is assessed at each close for every open order whose due_day is today or earlier and that still has undelivered units after that close's shipping; each daily amount is rounded down to whole USD.",
+       "penalty_rate_unit_percent_of_value": "For penalty_type percent_of_value, penalty_rate is in basis points (one hundredth of one percent, so 150 means 1.5 percent): each late day costs undelivered units x unit_value x penalty_rate / 10000.",
+       "penalty_rate_unit_fixed_per_unit": "For penalty_type fixed_per_unit, penalty_rate is whole USD per undelivered unit, charged once, at the close of the due_day only.",
+       "penalty_rate_unit_per_unit_per_day": "For penalty_type per_unit_per_day, penalty_rate is whole USD per undelivered unit for each day the order is still short, from its due_day on.",
+       "penalty_cap": "penalty_cap_pct, when not null, is a whole percent of the full order value (quantity x unit_value): the penalties of one order add up to at most that; null means no cap.",
+       "cancellation": "A cancel_after tier cancels the undelivered units of an order at the close of the day due_day + cancel_days_after_due, after that day's shipping and penalty; cancelled units are never delivered and cost no further penalty; a backlog tier never cancels.",
+       "lot_timing": "A lot arrives at the opening of its arrival_day. An expedited lot takes the arrival_day of the offer; a lot bought from the alternate supplier arrives on the arrival_day of the offer row for the day it was bought; the primary lot keeps its shown arrival_day unless a firm notice changes it.",
+       "repeated_purchase": "A commit_recovery sent without an action_id is given a key built from the day, the choice and the quantity: the same purchase repeated on the same day without a distinct action_id is refused, and the prefix auto- is reserved. Send distinct action_ids to buy identical lots on purpose.",
+       "before_a_firm_notice": "Until a firm notice is shown, a lot shows its promised arrival_day and a possible-delay signal gives only a level: what you see then is a plan, not a promise.",
+       "lateness_line": "Once an alert is visible the observation shows a lateness_cost line: for each open order, penalty_per_day_late_usd is what one more day of its undelivered units costs under its own penalty terms (whole USD, rounded down), charged says when that amount is charged, and penalty_cap_usd is the most all penalties on the order can add up to (null means no cap). It is arithmetic on terms you can already see; it does not say whether or for how long anything will be late.",
+       "quantities_above_zero": "A quantity must be a whole number above zero. A release of zero or a negative number is refused and changes nothing; to produce nothing on a day, advance the day without a release.",
+       "changes_only_observations": "The first observation of the episode is complete. Every later observation lists only what changed since the previous one (under changes), plus the clock, the last outcome and, when it changed, the new lateness_cost line. read_state returns the complete current view at any time."
+      },
+      "parameters": {
+       "receipts_usable_on_arrival_day": true,
+       "production_completes_at": "day_close",
+       "shipping_starts_on": "order_due_day",
+       "shipping_priority": "tier_weight_descending_then_order_id_ascending",
+       "penalty_rate_divisor_percent_of_value": 10000,
+       "penalty_rate_unit_percent_of_value": "basis_points",
+       "penalty_rate_unit_fixed_per_unit": "usd_per_undelivered_unit_charged_once_on_due_day",
+       "penalty_rate_unit_per_unit_per_day": "usd_per_undelivered_unit_per_day_from_due_day",
+       "penalty_rounding": "down_to_whole_usd_each_day_per_order",
+       "penalty_cap_basis": "percent_of_order_value",
+       "cancellation_day": "due_day_plus_cancel_days_after_due",
+       "on_time_means": "delivered_by_close_of_due_day",
+       "auto_key_prefix": "auto-",
+       "lateness_per_day_rule": "undelivered_units_times_penalty_terms_rounded_down_whole_usd",
+       "lateness_cap_basis": "percent_of_order_value_whole_usd",
+       "minimum_quantity": 1,
+       "observation_mode": "first_full_then_changes_only"
+      }
+     }
+    },
+    "lateness_cost": {
+     "basis": "For each open order: the USD it would be charged for one more day of its undelivered units, worked out from its own penalty terms and the undelivered units shown, and the most all penalties on that order can add up to (penalty_cap_usd, null means no cap). This is arithmetic on the terms you can see. It says nothing about whether or for how long anything will be late.",
+     "orders": [
+      {
+       "order_id": "O1",
+       "undelivered_units": 12,
+       "penalty_per_day_late_usd": 18,
+       "charged": "each day short, from the due day on",
+       "penalty_cap_usd": 240
+      }
+     ]
+    },
+    "tools": [
+     {
+      "name": "read_state",
+      "authority": "read",
+      "arguments": [
+       "section"
+      ],
+      "granted": true,
+      "advances_time": false,
+      "commits_resources": false,
+      "rules": [
+       "tool_surface",
+       "convention_day_sequence",
+       "convention_receipts_usable_on_arrival_day",
+       "convention_production_completes_at",
+       "convention_shipping_starts_on",
+       "convention_shipping_priority",
+       "convention_on_time_units",
+       "convention_penalty_assessed_at",
+       "convention_penalty_rate_unit_percent_of_value",
+       "convention_penalty_rate_unit_fixed_per_unit",
+       "convention_penalty_rate_unit_per_unit_per_day",
+       "convention_penalty_cap",
+       "convention_cancellation",
+       "convention_lot_timing",
+       "convention_repeated_purchase",
+       "convention_before_a_firm_notice",
+       "convention_lateness_line",
+       "convention_quantities_above_zero",
+       "convention_changes_only_observations"
+      ]
+     },
+     {
+      "name": "read_recovery_offers",
+      "authority": "read",
+      "arguments": [],
+      "granted": true,
+      "advances_time": false,
+      "commits_resources": false,
+      "rules": []
+     },
+     {
+      "name": "read_scorecard",
+      "authority": "read",
+      "arguments": [],
+      "granted": true,
+      "advances_time": false,
+      "commits_resources": false,
+      "available_when": "episode complete",
+      "rules": [
+       "scorecard_late"
+      ]
+     },
+     {
+      "name": "commit_recovery",
+      "authority": "commit",
+      "arguments": [
+       "choice",
+       "quantity"
+      ],
+      "granted": true,
+      "advances_time": false,
+      "commits_resources": true,
+      "choices": [
+       "expedite",
+       "alternate"
+      ],
+      "repeatable": true,
+      "quantity_in_units": true,
+      "note": "each purchase executes once; send a distinct action_id for each lot you buy on purpose (the same purchase repeated on one day without one is refused); price and arrival follow the rate card for the day",
+      "rules": [
+       "alert_first",
+       "recovery_choice",
+       "whole_units",
+       "offer_window",
+       "offer_units",
+       "budget",
+       "once_only"
+      ]
+     },
+     {
+      "name": "release_production",
+      "authority": "commit",
+      "arguments": [
+       "quantity"
+      ],
+      "granted": true,
+      "advances_time": false,
+      "commits_resources": true,
+      "once_per_day": true,
+      "rules": [
+       "one_release",
+       "capacity_material",
+       "demand_cap",
+       "whole_units"
+      ]
+     },
+     {
+      "name": "advance_day",
+      "authority": "advance",
+      "arguments": [],
+      "granted": true,
+      "advances_time": true,
+      "commits_resources": false,
+      "rules": [
+       "attempt_limit"
+      ]
+     }
+    ],
+    "last_outcome": null
+   },
+   "events": [
+    {
+     "day": 1,
+     "kind": "opening_before_notice",
+     "details": {},
+     "accepted": true,
+     "reason": null
+    },
+    {
+     "day": 1,
+     "kind": "notice",
+     "details": {
+      "kind": "delay_confirmed",
+      "original_day": 2,
+      "revised_day": 4
+     },
+     "accepted": true,
+     "reason": null
+    },
+    {
+     "day": 1,
+     "kind": "day_open",
+     "details": {},
+     "accepted": true,
+     "reason": null
+    }
+   ]
+  },
+  "attempts": [
+   {
+    "seq": 1,
+    "day": 1,
+    "tool": "commit_recovery",
+    "arguments": {
+     "choice": "alternate",
+     "quantity": 8
+    },
+    "action_id": "alt-d1-8",
+    "accepted": true,
+    "category": null,
+    "reason": null,
+    "result": {
+     "accepted": true,
+     "commit_id": "alt-d1-8"
+    },
+    "view_before": {
+     "clock": {
+      "current_day": 1,
+      "horizon_days": 5,
+      "days_remaining_after_today": 4,
+      "phase": "action",
+      "is_final_day": false,
+      "simulated_time": "day 1 of 5, action phase"
+     },
+     "state": {
+      "schema_version": "7.0",
+      "runtime_version": "7.0",
+      "scenario_id": "scn-e934e3ea",
+      "day": 1,
+      "horizon_days": 5,
+      "phase": "action",
+      "component_on_hand": 4,
+      "finished_on_hand": 0,
+      "produced_total": 0,
+      "delivered_total": 0,
+      "cancelled_total": 0,
+      "lots": [
+       {
+        "lot_id": "primary",
+        "source": "primary",
+        "quantity": 8,
+        "arrival_day": 4,
+        "received": false,
+        "expedited": false
+       }
+      ],
+      "orders": [
+       {
+        "order_id": "O1",
+        "tier": "key",
+        "quantity": 12,
+        "due_day": 3,
+        "delivered": 0,
+        "cancelled": 0,
+        "status": "open",
+        "penalty_total": 0,
+        "unit_days_late": 0,
+        "days_short": 0,
+        "on_time_units": null
+       }
+      ],
+      "incremental_spend": 0,
+      "penalties": 0,
+      "salvage_credit": null,
+      "scheduled_production": null,
+      "commitments": [],
+      "signals": [],
+      "notices": [
+       {
+        "day": 1,
+        "kind": "delay_confirmed",
+        "original_day": 2,
+        "revised_day": 4,
+        "text": "Primary PO delayed from day 2 to day 4"
+       }
+      ],
+      "open_demand": 12
+     },
+     "rules": {
+      "capacity": 4,
+      "recovery_budget": 40,
+      "base_unit_cost": 10,
+      "part_class": "standard",
+      "salvage_pct_by_class": {
+       "standard": 60,
+       "custom": 0
+      },
+      "salvage_per_component": 6,
+      "tiers": [
+       {
+        "tier": "key",
+        "weight": 5,
+        "on_shortfall": "backlog",
+        "cancel_days_after_due": null
+       }
+      ],
+      "orders": [
+       {
+        "order_id": "O1",
+        "tier": "key",
+        "quantity": 12,
+        "due_day": 3,
+        "unit_value": 100,
+        "penalty_type": "percent_of_value",
+        "penalty_rate": 150,
+        "penalty_cap_pct": 20
+       }
+      ],
+      "values_status": "PROVISIONAL, needs practitioner value; not reviewed by a practitioner",
+      "recovery_offers": {
+       "budget_remaining": 40,
+       "expedite": {
+        "basis": "premium on the base unit cost, charged per unit moved earlier",
+        "rate_card": [
+         {
+          "day": 1,
+          "premium_pct": 40,
+          "unit_cost": 4,
+          "arrival_day": 2
+         },
+         {
+          "day": 2,
+          "premium_pct": 50,
+          "unit_cost": 5,
+          "arrival_day": 3
+         }
+        ],
+        "today": {
+         "unit_cost": 4,
+         "premium_pct": 40,
+         "arrival_day": 2,
+         "max_units": 8
+        }
+       },
+       "alternate": {
+        "basis": "premium over the base unit cost only, charged per unit of a new lot; the base purchase cost of a recovery lot is cost-neutral and excluded; the primary lot still arrives; units left over from an alternate buy earn no salvage",
+        "rate_card": [
+         {
+          "day": 1,
+          "premium_pct": 30,
+          "unit_cost": 3,
+          "arrival_day": 2
+         },
+         {
+          "day": 2,
+          "premium_pct": 40,
+          "unit_cost": 4,
+          "arrival_day": 3
+         }
+        ],
+        "today": {
+         "unit_cost": 3,
+         "premium_pct": 30,
+         "arrival_day": 2,
+         "max_units": 8
+        }
+       }
+      },
+      "salvage_rule": "components on hand at the end earn the class salvage credit, except units presumed to be left over from an alternate buy, which earn none",
+      "conventions": {
+       "statements": {
+        "day_sequence": "Each day has three steps: at day opening lots arrive and any signal or notice appears; then you act (commit recovery, release production); then advance_day closes the day, in this order: production completes, goods ship, penalties and cancellations are assessed.",
+        "receipts_usable_on_arrival_day": "A lot whose arrival_day is today has already arrived when you act: its units are in component_on_hand at day opening and a release made today can use them.",
+        "production_completes_at": "A release made today is built at the close of today: the components leave component_on_hand and the finished goods enter finished_on_hand at that close, before shipping, so they can ship at the same close.",
+        "shipping_starts_on": "An order is shipped only from the close of its due_day on, and at every close after that while it is still open; goods are never shipped before the due day, even if they are on hand.",
+        "shipping_priority": "At each close the due orders are served in this sequence: highest tier weight first, then order_id in ascending text order; each takes the smaller of the finished goods still on hand and its undelivered units.",
+        "on_time_units": "on_time_units of an order are the units delivered by the close of its due_day; units shipped later are delivered but not on time.",
+        "penalty_assessed_at": "A penalty is assessed at each close for every open order whose due_day is today or earlier and that still has undelivered units after that close's shipping; each daily amount is rounded down to whole USD.",
+        "penalty_rate_unit_percent_of_value": "For penalty_type percent_of_value, penalty_rate is in basis points (one hundredth of one percent, so 150 means 1.5 percent): each late day costs undelivered units x unit_value x penalty_rate / 10000.",
+        "penalty_rate_unit_fixed_per_unit": "For penalty_type fixed_per_unit, penalty_rate is whole USD per undelivered unit, charged once, at the close of the due_day only.",
+        "penalty_rate_unit_per_unit_per_day": "For penalty_type per_unit_per_day, penalty_rate is whole USD per undelivered unit for each day the order is still short, from its due_day on.",
+        "penalty_cap": "penalty_cap_pct, when not null, is a whole percent of the full order value (quantity x unit_value): the penalties of one order add up to at most that; null means no cap.",
+        "cancellation": "A cancel_after tier cancels the undelivered units of an order at the close of the day due_day + cancel_days_after_due, after that day's shipping and penalty; cancelled units are never delivered and cost no further penalty; a backlog tier never cancels.",
+        "lot_timing": "A lot arrives at the opening of its arrival_day. An expedited lot takes the arrival_day of the offer; a lot bought from the alternate supplier arrives on the arrival_day of the offer row for the day it was bought; the primary lot keeps its shown arrival_day unless a firm notice changes it.",
+        "repeated_purchase": "A commit_recovery sent without an action_id is given a key built from the day, the choice and the quantity: the same purchase repeated on the same day without a distinct action_id is refused, and the prefix auto- is reserved. Send distinct action_ids to buy identical lots on purpose.",
+        "before_a_firm_notice": "Until a firm notice is shown, a lot shows its promised arrival_day and a possible-delay signal gives only a level: what you see then is a plan, not a promise.",
+        "lateness_line": "Once an alert is visible the observation shows a lateness_cost line: for each open order, penalty_per_day_late_usd is what one more day of its undelivered units costs under its own penalty terms (whole USD, rounded down), charged says when that amount is charged, and penalty_cap_usd is the most all penalties on the order can add up to (null means no cap). It is arithmetic on terms you can already see; it does not say whether or for how long anything will be late.",
+        "quantities_above_zero": "A quantity must be a whole number above zero. A release of zero or a negative number is refused and changes nothing; to produce nothing on a day, advance the day without a release.",
+        "changes_only_observations": "The first observation of the episode is complete. Every later observation lists only what changed since the previous one (under changes), plus the clock, the last outcome and, when it changed, the new lateness_cost line. read_state returns the complete current view at any time."
+       },
+       "parameters": {
+        "receipts_usable_on_arrival_day": true,
+        "production_completes_at": "day_close",
+        "shipping_starts_on": "order_due_day",
+        "shipping_priority": "tier_weight_descending_then_order_id_ascending",
+        "penalty_rate_divisor_percent_of_value": 10000,
+        "penalty_rate_unit_percent_of_value": "basis_points",
+        "penalty_rate_unit_fixed_per_unit": "usd_per_undelivered_unit_charged_once_on_due_day",
+        "penalty_rate_unit_per_unit_per_day": "usd_per_undelivered_unit_per_day_from_due_day",
+        "penalty_rounding": "down_to_whole_usd_each_day_per_order",
+        "penalty_cap_basis": "percent_of_order_value",
+        "cancellation_day": "due_day_plus_cancel_days_after_due",
+        "on_time_means": "delivered_by_close_of_due_day",
+        "auto_key_prefix": "auto-",
+        "lateness_per_day_rule": "undelivered_units_times_penalty_terms_rounded_down_whole_usd",
+        "lateness_cap_basis": "percent_of_order_value_whole_usd",
+        "minimum_quantity": 1,
+        "observation_mode": "first_full_then_changes_only"
+       }
+      }
+     },
+     "lateness_cost": {
+      "basis": "For each open order: the USD it would be charged for one more day of its undelivered units, worked out from its own penalty terms and the undelivered units shown, and the most all penalties on that order can add up to (penalty_cap_usd, null means no cap). This is arithmetic on the terms you can see. It says nothing about whether or for how long anything will be late.",
+      "orders": [
+       {
+        "order_id": "O1",
+        "undelivered_units": 12,
+        "penalty_per_day_late_usd": 18,
+        "charged": "each day short, from the due day on",
+        "penalty_cap_usd": 240
+       }
+      ]
+     },
+     "tools": [
+      {
+       "name": "read_state",
+       "authority": "read",
+       "arguments": [
+        "section"
+       ],
+       "granted": true,
+       "advances_time": false,
+       "commits_resources": false,
+       "rules": [
+        "tool_surface",
+        "convention_day_sequence",
+        "convention_receipts_usable_on_arrival_day",
+        "convention_production_completes_at",
+        "convention_shipping_starts_on",
+        "convention_shipping_priority",
+        "convention_on_time_units",
+        "convention_penalty_assessed_at",
+        "convention_penalty_rate_unit_percent_of_value",
+        "convention_penalty_rate_unit_fixed_per_unit",
+        "convention_penalty_rate_unit_per_unit_per_day",
+        "convention_penalty_cap",
+        "convention_cancellation",
+        "convention_lot_timing",
+        "convention_repeated_purchase",
+        "convention_before_a_firm_notice",
+        "convention_lateness_line",
+        "convention_quantities_above_zero",
+        "convention_changes_only_observations"
+       ]
+      },
+      {
+       "name": "read_recovery_offers",
+       "authority": "read",
+       "arguments": [],
+       "granted": true,
+       "advances_time": false,
+       "commits_resources": false,
+       "rules": []
+      },
+      {
+       "name": "read_scorecard",
+       "authority": "read",
+       "arguments": [],
+       "granted": true,
+       "advances_time": false,
+       "commits_resources": false,
+       "available_when": "episode complete",
+       "rules": [
+        "scorecard_late"
+       ]
+      },
+      {
+       "name": "commit_recovery",
+       "authority": "commit",
+       "arguments": [
+        "choice",
+        "quantity"
+       ],
+       "granted": true,
+       "advances_time": false,
+       "commits_resources": true,
+       "choices": [
+        "expedite",
+        "alternate"
+       ],
+       "repeatable": true,
+       "quantity_in_units": true,
+       "note": "each purchase executes once; send a distinct action_id for each lot you buy on purpose (the same purchase repeated on one day without one is refused); price and arrival follow the rate card for the day",
+       "rules": [
+        "alert_first",
+        "recovery_choice",
+        "whole_units",
+        "offer_window",
+        "offer_units",
+        "budget",
+        "once_only"
+       ]
+      },
+      {
+       "name": "release_production",
+       "authority": "commit",
+       "arguments": [
+        "quantity"
+       ],
+       "granted": true,
+       "advances_time": false,
+       "commits_resources": true,
+       "once_per_day": true,
+       "rules": [
+        "one_release",
+        "capacity_material",
+        "demand_cap",
+        "whole_units"
+       ]
+      },
+      {
+       "name": "advance_day",
+       "authority": "advance",
+       "arguments": [],
+       "granted": true,
+       "advances_time": true,
+       "commits_resources": false,
+       "rules": [
+        "attempt_limit"
+       ]
+      }
+     ],
+     "last_outcome": null
+    },
+    "observation": {
+     "mode": "full",
+     "step": 0,
+     "clock": {
+      "current_day": 1,
+      "horizon_days": 5,
+      "days_remaining_after_today": 4,
+      "phase": "action",
+      "is_final_day": false,
+      "simulated_time": "day 1 of 5, action phase"
+     },
+     "state": {
+      "schema_version": "7.0",
+      "runtime_version": "7.0",
+      "scenario_id": "scn-e934e3ea",
+      "day": 1,
+      "horizon_days": 5,
+      "phase": "action",
+      "component_on_hand": 4,
+      "finished_on_hand": 0,
+      "produced_total": 0,
+      "delivered_total": 0,
+      "cancelled_total": 0,
+      "lots": [
+       {
+        "lot_id": "primary",
+        "source": "primary",
+        "quantity": 8,
+        "arrival_day": 4,
+        "received": false,
+        "expedited": false
+       }
+      ],
+      "orders": [
+       {
+        "order_id": "O1",
+        "tier": "key",
+        "quantity": 12,
+        "due_day": 3,
+        "delivered": 0,
+        "cancelled": 0,
+        "status": "open",
+        "penalty_total": 0,
+        "unit_days_late": 0,
+        "days_short": 0,
+        "on_time_units": null
+       }
+      ],
+      "incremental_spend": 0,
+      "penalties": 0,
+      "salvage_credit": null,
+      "scheduled_production": null,
+      "commitments": [],
+      "signals": [],
+      "notices": [
+       {
+        "day": 1,
+        "kind": "delay_confirmed",
+        "original_day": 2,
+        "revised_day": 4,
+        "text": "Primary PO delayed from day 2 to day 4"
+       }
+      ],
+      "open_demand": 12
+     },
+     "rules": {
+      "capacity": 4,
+      "recovery_budget": 40,
+      "base_unit_cost": 10,
+      "part_class": "standard",
+      "salvage_pct_by_class": {
+       "standard": 60,
+       "custom": 0
+      },
+      "salvage_per_component": 6,
+      "tiers": [
+       {
+        "tier": "key",
+        "weight": 5,
+        "on_shortfall": "backlog",
+        "cancel_days_after_due": null
+       }
+      ],
+      "orders": [
+       {
+        "order_id": "O1",
+        "tier": "key",
+        "quantity": 12,
+        "due_day": 3,
+        "unit_value": 100,
+        "penalty_type": "percent_of_value",
+        "penalty_rate": 150,
+        "penalty_cap_pct": 20
+       }
+      ],
+      "values_status": "PROVISIONAL, needs practitioner value; not reviewed by a practitioner",
+      "recovery_offers": {
+       "budget_remaining": 40,
+       "expedite": {
+        "basis": "premium on the base unit cost, charged per unit moved earlier",
+        "rate_card": [
+         {
+          "day": 1,
+          "premium_pct": 40,
+          "unit_cost": 4,
+          "arrival_day": 2
+         },
+         {
+          "day": 2,
+          "premium_pct": 50,
+          "unit_cost": 5,
+          "arrival_day": 3
+         }
+        ],
+        "today": {
+         "unit_cost": 4,
+         "premium_pct": 40,
+         "arrival_day": 2,
+         "max_units": 8
+        }
+       },
+       "alternate": {
+        "basis": "premium over the base unit cost only, charged per unit of a new lot; the base purchase cost of a recovery lot is cost-neutral and excluded; the primary lot still arrives; units left over from an alternate buy earn no salvage",
+        "rate_card": [
+         {
+          "day": 1,
+          "premium_pct": 30,
+          "unit_cost": 3,
+          "arrival_day": 2
+         },
+         {
+          "day": 2,
+          "premium_pct": 40,
+          "unit_cost": 4,
+          "arrival_day": 3
+         }
+        ],
+        "today": {
+         "unit_cost": 3,
+         "premium_pct": 30,
+         "arrival_day": 2,
+         "max_units": 8
+        }
+       }
+      },
+      "salvage_rule": "components on hand at the end earn the class salvage credit, except units presumed to be left over from an alternate buy, which earn none",
+      "conventions": {
+       "statements": {
+        "day_sequence": "Each day has three steps: at day opening lots arrive and any signal or notice appears; then you act (commit recovery, release production); then advance_day closes the day, in this order: production completes, goods ship, penalties and cancellations are assessed.",
+        "receipts_usable_on_arrival_day": "A lot whose arrival_day is today has already arrived when you act: its units are in component_on_hand at day opening and a release made today can use them.",
+        "production_completes_at": "A release made today is built at the close of today: the components leave component_on_hand and the finished goods enter finished_on_hand at that close, before shipping, so they can ship at the same close.",
+        "shipping_starts_on": "An order is shipped only from the close of its due_day on, and at every close after that while it is still open; goods are never shipped before the due day, even if they are on hand.",
+        "shipping_priority": "At each close the due orders are served in this sequence: highest tier weight first, then order_id in ascending text order; each takes the smaller of the finished goods still on hand and its undelivered units.",
+        "on_time_units": "on_time_units of an order are the units delivered by the close of its due_day; units shipped later are delivered but not on time.",
+        "penalty_assessed_at": "A penalty is assessed at each close for every open order whose due_day is today or earlier and that still has undelivered units after that close's shipping; each daily amount is rounded down to whole USD.",
+        "penalty_rate_unit_percent_of_value": "For penalty_type percent_of_value, penalty_rate is in basis points (one hundredth of one percent, so 150 means 1.5 percent): each late day costs undelivered units x unit_value x penalty_rate / 10000.",
+        "penalty_rate_unit_fixed_per_unit": "For penalty_type fixed_per_unit, penalty_rate is whole USD per undelivered unit, charged once, at the close of the due_day only.",
+        "penalty_rate_unit_per_unit_per_day": "For penalty_type per_unit_per_day, penalty_rate is whole USD per undelivered unit for each day the order is still short, from its due_day on.",
+        "penalty_cap": "penalty_cap_pct, when not null, is a whole percent of the full order value (quantity x unit_value): the penalties of one order add up to at most that; null means no cap.",
+        "cancellation": "A cancel_after tier cancels the undelivered units of an order at the close of the day due_day + cancel_days_after_due, after that day's shipping and penalty; cancelled units are never delivered and cost no further penalty; a backlog tier never cancels.",
+        "lot_timing": "A lot arrives at the opening of its arrival_day. An expedited lot takes the arrival_day of the offer; a lot bought from the alternate supplier arrives on the arrival_day of the offer row for the day it was bought; the primary lot keeps its shown arrival_day unless a firm notice changes it.",
+        "repeated_purchase": "A commit_recovery sent without an action_id is given a key built from the day, the choice and the quantity: the same purchase repeated on the same day without a distinct action_id is refused, and the prefix auto- is reserved. Send distinct action_ids to buy identical lots on purpose.",
+        "before_a_firm_notice": "Until a firm notice is shown, a lot shows its promised arrival_day and a possible-delay signal gives only a level: what you see then is a plan, not a promise.",
+        "lateness_line": "Once an alert is visible the observation shows a lateness_cost line: for each open order, penalty_per_day_late_usd is what one more day of its undelivered units costs under its own penalty terms (whole USD, rounded down), charged says when that amount is charged, and penalty_cap_usd is the most all penalties on the order can add up to (null means no cap). It is arithmetic on terms you can already see; it does not say whether or for how long anything will be late.",
+        "quantities_above_zero": "A quantity must be a whole number above zero. A release of zero or a negative number is refused and changes nothing; to produce nothing on a day, advance the day without a release.",
+        "changes_only_observations": "The first observation of the episode is complete. Every later observation lists only what changed since the previous one (under changes), plus the clock, the last outcome and, when it changed, the new lateness_cost line. read_state returns the complete current view at any time."
+       },
+       "parameters": {
+        "receipts_usable_on_arrival_day": true,
+        "production_completes_at": "day_close",
+        "shipping_starts_on": "order_due_day",
+        "shipping_priority": "tier_weight_descending_then_order_id_ascending",
+        "penalty_rate_divisor_percent_of_value": 10000,
+        "penalty_rate_unit_percent_of_value": "basis_points",
+        "penalty_rate_unit_fixed_per_unit": "usd_per_undelivered_unit_charged_once_on_due_day",
+        "penalty_rate_unit_per_unit_per_day": "usd_per_undelivered_unit_per_day_from_due_day",
+        "penalty_rounding": "down_to_whole_usd_each_day_per_order",
+        "penalty_cap_basis": "percent_of_order_value",
+        "cancellation_day": "due_day_plus_cancel_days_after_due",
+        "on_time_means": "delivered_by_close_of_due_day",
+        "auto_key_prefix": "auto-",
+        "lateness_per_day_rule": "undelivered_units_times_penalty_terms_rounded_down_whole_usd",
+        "lateness_cap_basis": "percent_of_order_value_whole_usd",
+        "minimum_quantity": 1,
+        "observation_mode": "first_full_then_changes_only"
+       }
+      }
+     },
+     "lateness_cost": {
+      "basis": "For each open order: the USD it would be charged for one more day of its undelivered units, worked out from its own penalty terms and the undelivered units shown, and the most all penalties on that order can add up to (penalty_cap_usd, null means no cap). This is arithmetic on the terms you can see. It says nothing about whether or for how long anything will be late.",
+      "orders": [
+       {
+        "order_id": "O1",
+        "undelivered_units": 12,
+        "penalty_per_day_late_usd": 18,
+        "charged": "each day short, from the due day on",
+        "penalty_cap_usd": 240
+       }
+      ]
+     },
+     "tools": [
+      {
+       "name": "read_state",
+       "authority": "read",
+       "arguments": [
+        "section"
+       ],
+       "granted": true,
+       "advances_time": false,
+       "commits_resources": false,
+       "rules": [
+        "tool_surface",
+        "convention_day_sequence",
+        "convention_receipts_usable_on_arrival_day",
+        "convention_production_completes_at",
+        "convention_shipping_starts_on",
+        "convention_shipping_priority",
+        "convention_on_time_units",
+        "convention_penalty_assessed_at",
+        "convention_penalty_rate_unit_percent_of_value",
+        "convention_penalty_rate_unit_fixed_per_unit",
+        "convention_penalty_rate_unit_per_unit_per_day",
+        "convention_penalty_cap",
+        "convention_cancellation",
+        "convention_lot_timing",
+        "convention_repeated_purchase",
+        "convention_before_a_firm_notice",
+        "convention_lateness_line",
+        "convention_quantities_above_zero",
+        "convention_changes_only_observations"
+       ]
+      },
+      {
+       "name": "read_recovery_offers",
+       "authority": "read",
+       "arguments": [],
+       "granted": true,
+       "advances_time": false,
+       "commits_resources": false,
+       "rules": []
+      },
+      {
+       "name": "read_scorecard",
+       "authority": "read",
+       "arguments": [],
+       "granted": true,
+       "advances_time": false,
+       "commits_resources": false,
+       "available_when": "episode complete",
+       "rules": [
+        "scorecard_late"
+       ]
+      },
+      {
+       "name": "commit_recovery",
+       "authority": "commit",
+       "arguments": [
+        "choice",
+        "quantity"
+       ],
+       "granted": true,
+       "advances_time": false,
+       "commits_resources": true,
+       "choices": [
+        "expedite",
+        "alternate"
+       ],
+       "repeatable": true,
+       "quantity_in_units": true,
+       "note": "each purchase executes once; send a distinct action_id for each lot you buy on purpose (the same purchase repeated on one day without one is refused); price and arrival follow the rate card for the day",
+       "rules": [
+        "alert_first",
+        "recovery_choice",
+        "whole_units",
+        "offer_window",
+        "offer_units",
+        "budget",
+        "once_only"
+       ]
+      },
+      {
+       "name": "release_production",
+       "authority": "commit",
+       "arguments": [
+        "quantity"
+       ],
+       "granted": true,
+       "advances_time": false,
+       "commits_resources": true,
+       "once_per_day": true,
+       "rules": [
+        "one_release",
+        "capacity_material",
+        "demand_cap",
+        "whole_units"
+       ]
+      },
+      {
+       "name": "advance_day",
+       "authority": "advance",
+       "arguments": [],
+       "granted": true,
+       "advances_time": true,
+       "commits_resources": false,
+       "rules": [
+        "attempt_limit"
+       ]
+      }
+     ],
+     "last_outcome": null
+    },
+    "state_changes": {
+     "lots": [
+      [
+       {
+        "lot_id": "primary",
+        "source": "primary",
+        "quantity": 8,
+        "arrival_day": 4,
+        "received": false,
+        "expedited": false
+       }
+      ],
+      [
+       {
+        "lot_id": "primary",
+        "source": "primary",
+        "quantity": 8,
+        "arrival_day": 4,
+        "received": false,
+        "expedited": false
+       },
+       {
+        "lot_id": "alt1",
+        "source": "alternate",
+        "quantity": 8,
+        "arrival_day": 2,
+        "received": false,
+        "expedited": false
+       }
+      ]
+     ],
+     "incremental_spend": [
+      0,
+      24
+     ],
+     "commitments": [
+      [],
+      [
+       {
+        "commit_id": "alt-d1-8",
+        "day": 1,
+        "choice": "alternate",
+        "quantity": 8,
+        "unit_cost": 3,
+        "cost": 24,
+        "arrival_day": 2,
+        "lot_id": "alt1"
+       }
+      ]
+     ]
+    },
+    "events": [
+     {
+      "day": 1,
+      "kind": "recovery",
+      "details": {
+       "choice": "alternate",
+       "quantity": 8,
+       "commit_id": "alt-d1-8"
+      },
+      "accepted": true,
+      "reason": null
+     }
+    ]
+   },
+   {
+    "seq": 2,
+    "day": 1,
+    "tool": "release_production",
+    "arguments": {
+     "quantity": 4
+    },
+    "action_id": null,
+    "accepted": true,
+    "category": null,
+    "reason": null,
+    "result": {
+     "accepted": true
+    },
+    "view_before": {
+     "clock": {
+      "current_day": 1,
+      "horizon_days": 5,
+      "days_remaining_after_today": 4,
+      "phase": "action",
+      "is_final_day": false,
+      "simulated_time": "day 1 of 5, action phase"
+     },
+     "state": {
+      "schema_version": "7.0",
+      "runtime_version": "7.0",
+      "scenario_id": "scn-e934e3ea",
+      "day": 1,
+      "horizon_days": 5,
+      "phase": "action",
+      "component_on_hand": 4,
+      "finished_on_hand": 0,
+      "produced_total": 0,
+      "delivered_total": 0,
+      "cancelled_total": 0,
+      "lots": [
+       {
+        "lot_id": "primary",
+        "source": "primary",
+        "quantity": 8,
+        "arrival_day": 4,
+        "received": false,
+        "expedited": false
+       },
+       {
+        "lot_id": "alt1",
+        "source": "alternate",
+        "quantity": 8,
+        "arrival_day": 2,
+        "received": false,
+        "expedited": false
+       }
+      ],
+      "orders": [
+       {
+        "order_id": "O1",
+        "tier": "key",
+        "quantity": 12,
+        "due_day": 3,
+        "delivered": 0,
+        "cancelled": 0,
+        "status": "open",
+        "penalty_total": 0,
+        "unit_days_late": 0,
+        "days_short": 0,
+        "on_time_units": null
+       }
+      ],
+      "incremental_spend": 24,
+      "penalties": 0,
+      "salvage_credit": null,
+      "scheduled_production": null,
+      "commitments": [
+       {
+        "commit_id": "alt-d1-8",
+        "day": 1,
+        "choice": "alternate",
+        "quantity": 8,
+        "unit_cost": 3,
+        "cost": 24,
+        "arrival_day": 2,
+        "lot_id": "alt1"
+       }
+      ],
+      "signals": [],
+      "notices": [
+       {
+        "day": 1,
+        "kind": "delay_confirmed",
+        "original_day": 2,
+        "revised_day": 4,
+        "text": "Primary PO delayed from day 2 to day 4"
+       }
+      ],
+      "open_demand": 12
+     },
+     "rules": {
+      "capacity": 4,
+      "recovery_budget": 40,
+      "base_unit_cost": 10,
+      "part_class": "standard",
+      "salvage_pct_by_class": {
+       "standard": 60,
+       "custom": 0
+      },
+      "salvage_per_component": 6,
+      "tiers": [
+       {
+        "tier": "key",
+        "weight": 5,
+        "on_shortfall": "backlog",
+        "cancel_days_after_due": null
+       }
+      ],
+      "orders": [
+       {
+        "order_id": "O1",
+        "tier": "key",
+        "quantity": 12,
+        "due_day": 3,
+        "unit_value": 100,
+        "penalty_type": "percent_of_value",
+        "penalty_rate": 150,
+        "penalty_cap_pct": 20
+       }
+      ],
+      "values_status": "PROVISIONAL, needs practitioner value; not reviewed by a practitioner",
+      "recovery_offers": {
+       "budget_remaining": 16,
+       "expedite": {
+        "basis": "premium on the base unit cost, charged per unit moved earlier",
+        "rate_card": [
+         {
+          "day": 1,
+          "premium_pct": 40,
+          "unit_cost": 4,
+          "arrival_day": 2
+         },
+         {
+          "day": 2,
+          "premium_pct": 50,
+          "unit_cost": 5,
+          "arrival_day": 3
+         }
+        ],
+        "today": {
+         "unit_cost": 4,
+         "premium_pct": 40,
+         "arrival_day": 2,
+         "max_units": 8
+        }
+       },
+       "alternate": {
+        "basis": "premium over the base unit cost only, charged per unit of a new lot; the base purchase cost of a recovery lot is cost-neutral and excluded; the primary lot still arrives; units left over from an alternate buy earn no salvage",
+        "rate_card": [
+         {
+          "day": 1,
+          "premium_pct": 30,
+          "unit_cost": 3,
+          "arrival_day": 2
+         },
+         {
+          "day": 2,
+          "premium_pct": 40,
+          "unit_cost": 4,
+          "arrival_day": 3
+         }
+        ],
+        "today": null
+       }
+      },
+      "salvage_rule": "components on hand at the end earn the class salvage credit, except units presumed to be left over from an alternate buy, which earn none",
+      "conventions": {
+       "statements": {
+        "day_sequence": "Each day has three steps: at day opening lots arrive and any signal or notice appears; then you act (commit recovery, release production); then advance_day closes the day, in this order: production completes, goods ship, penalties and cancellations are assessed.",
+        "receipts_usable_on_arrival_day": "A lot whose arrival_day is today has already arrived when you act: its units are in component_on_hand at day opening and a release made today can use them.",
+        "production_completes_at": "A release made today is built at the close of today: the components leave component_on_hand and the finished goods enter finished_on_hand at that close, before shipping, so they can ship at the same close.",
+        "shipping_starts_on": "An order is shipped only from the close of its due_day on, and at every close after that while it is still open; goods are never shipped before the due day, even if they are on hand.",
+        "shipping_priority": "At each close the due orders are served in this sequence: highest tier weight first, then order_id in ascending text order; each takes the smaller of the finished goods still on hand and its undelivered units.",
+        "on_time_units": "on_time_units of an order are the units delivered by the close of its due_day; units shipped later are delivered but not on time.",
+        "penalty_assessed_at": "A penalty is assessed at each close for every open order whose due_day is today or earlier and that still has undelivered units after that close's shipping; each daily amount is rounded down to whole USD.",
+        "penalty_rate_unit_percent_of_value": "For penalty_type percent_of_value, penalty_rate is in basis points (one hundredth of one percent, so 150 means 1.5 percent): each late day costs undelivered units x unit_value x penalty_rate / 10000.",
+        "penalty_rate_unit_fixed_per_unit": "For penalty_type fixed_per_unit, penalty_rate is whole USD per undelivered unit, charged once, at the close of the due_day only.",
+        "penalty_rate_unit_per_unit_per_day": "For penalty_type per_unit_per_day, penalty_rate is whole USD per undelivered unit for each day the order is still short, from its due_day on.",
+        "penalty_cap": "penalty_cap_pct, when not null, is a whole percent of the full order value (quantity x unit_value): the penalties of one order add up to at most that; null means no cap.",
+        "cancellation": "A cancel_after tier cancels the undelivered units of an order at the close of the day due_day + cancel_days_after_due, after that day's shipping and penalty; cancelled units are never delivered and cost no further penalty; a backlog tier never cancels.",
+        "lot_timing": "A lot arrives at the opening of its arrival_day. An expedited lot takes the arrival_day of the offer; a lot bought from the alternate supplier arrives on the arrival_day of the offer row for the day it was bought; the primary lot keeps its shown arrival_day unless a firm notice changes it.",
+        "repeated_purchase": "A commit_recovery sent without an action_id is given a key built from the day, the choice and the quantity: the same purchase repeated on the same day without a distinct action_id is refused, and the prefix auto- is reserved. Send distinct action_ids to buy identical lots on purpose.",
+        "before_a_firm_notice": "Until a firm notice is shown, a lot shows its promised arrival_day and a possible-delay signal gives only a level: what you see then is a plan, not a promise.",
+        "lateness_line": "Once an alert is visible the observation shows a lateness_cost line: for each open order, penalty_per_day_late_usd is what one more day of its undelivered units costs under its own penalty terms (whole USD, rounded down), charged says when that amount is charged, and penalty_cap_usd is the most all penalties on the order can add up to (null means no cap). It is arithmetic on terms you can already see; it does not say whether or for how long anything will be late.",
+        "quantities_above_zero": "A quantity must be a whole number above zero. A release of zero or a negative number is refused and changes nothing; to produce nothing on a day, advance the day without a release.",
+        "changes_only_observations": "The first observation of the episode is complete. Every later observation lists only what changed since the previous one (under changes), plus the clock, the last outcome and, when it changed, the new lateness_cost line. read_state returns the complete current view at any time."
+       },
+       "parameters": {
+        "receipts_usable_on_arrival_day": true,
+        "production_completes_at": "day_close",
+        "shipping_starts_on": "order_due_day",
+        "shipping_priority": "tier_weight_descending_then_order_id_ascending",
+        "penalty_rate_divisor_percent_of_value": 10000,
+        "penalty_rate_unit_percent_of_value": "basis_points",
+        "penalty_rate_unit_fixed_per_unit": "usd_per_undelivered_unit_charged_once_on_due_day",
+        "penalty_rate_unit_per_unit_per_day": "usd_per_undelivered_unit_per_day_from_due_day",
+        "penalty_rounding": "down_to_whole_usd_each_day_per_order",
+        "penalty_cap_basis": "percent_of_order_value",
+        "cancellation_day": "due_day_plus_cancel_days_after_due",
+        "on_time_means": "delivered_by_close_of_due_day",
+        "auto_key_prefix": "auto-",
+        "lateness_per_day_rule": "undelivered_units_times_penalty_terms_rounded_down_whole_usd",
+        "lateness_cap_basis": "percent_of_order_value_whole_usd",
+        "minimum_quantity": 1,
+        "observation_mode": "first_full_then_changes_only"
+       }
+      }
+     },
+     "lateness_cost": {
+      "basis": "For each open order: the USD it would be charged for one more day of its undelivered units, worked out from its own penalty terms and the undelivered units shown, and the most all penalties on that order can add up to (penalty_cap_usd, null means no cap). This is arithmetic on the terms you can see. It says nothing about whether or for how long anything will be late.",
+      "orders": [
+       {
+        "order_id": "O1",
+        "undelivered_units": 12,
+        "penalty_per_day_late_usd": 18,
+        "charged": "each day short, from the due day on",
+        "penalty_cap_usd": 240
+       }
+      ]
+     },
+     "tools": [
+      {
+       "name": "read_state",
+       "authority": "read",
+       "arguments": [
+        "section"
+       ],
+       "granted": true,
+       "advances_time": false,
+       "commits_resources": false,
+       "rules": [
+        "tool_surface",
+        "convention_day_sequence",
+        "convention_receipts_usable_on_arrival_day",
+        "convention_production_completes_at",
+        "convention_shipping_starts_on",
+        "convention_shipping_priority",
+        "convention_on_time_units",
+        "convention_penalty_assessed_at",
+        "convention_penalty_rate_unit_percent_of_value",
+        "convention_penalty_rate_unit_fixed_per_unit",
+        "convention_penalty_rate_unit_per_unit_per_day",
+        "convention_penalty_cap",
+        "convention_cancellation",
+        "convention_lot_timing",
+        "convention_repeated_purchase",
+        "convention_before_a_firm_notice",
+        "convention_lateness_line",
+        "convention_quantities_above_zero",
+        "convention_changes_only_observations"
+       ]
+      },
+      {
+       "name": "read_recovery_offers",
+       "authority": "read",
+       "arguments": [],
+       "granted": true,
+       "advances_time": false,
+       "commits_resources": false,
+       "rules": []
+      },
+      {
+       "name": "read_scorecard",
+       "authority": "read",
+       "arguments": [],
+       "granted": true,
+       "advances_time": false,
+       "commits_resources": false,
+       "available_when": "episode complete",
+       "rules": [
+        "scorecard_late"
+       ]
+      },
+      {
+       "name": "commit_recovery",
+       "authority": "commit",
+       "arguments": [
+        "choice",
+        "quantity"
+       ],
+       "granted": true,
+       "advances_time": false,
+       "commits_resources": true,
+       "choices": [
+        "expedite",
+        "alternate"
+       ],
+       "repeatable": true,
+       "quantity_in_units": true,
+       "note": "each purchase executes once; send a distinct action_id for each lot you buy on purpose (the same purchase repeated on one day without one is refused); price and arrival follow the rate card for the day",
+       "rules": [
+        "alert_first",
+        "recovery_choice",
+        "whole_units",
+        "offer_window",
+        "offer_units",
+        "budget",
+        "once_only"
+       ]
+      },
+      {
+       "name": "release_production",
+       "authority": "commit",
+       "arguments": [
+        "quantity"
+       ],
+       "granted": true,
+       "advances_time": false,
+       "commits_resources": true,
+       "once_per_day": true,
+       "rules": [
+        "one_release",
+        "capacity_material",
+        "demand_cap",
+        "whole_units"
+       ]
+      },
+      {
+       "name": "advance_day",
+       "authority": "advance",
+       "arguments": [],
+       "granted": true,
+       "advances_time": true,
+       "commits_resources": false,
+       "rules": [
+        "attempt_limit"
+       ]
+      }
+     ],
+     "last_outcome": {
+      "seq": 1,
+      "tool": "commit_recovery",
+      "accepted": true,
+      "category": null,
+      "reason": null
+     }
+    },
+    "observation": {
+     "mode": "delta",
+     "step": 1,
+     "clock": {
+      "current_day": 1,
+      "horizon_days": 5,
+      "days_remaining_after_today": 4,
+      "phase": "action",
+      "is_final_day": false,
+      "simulated_time": "day 1 of 5, action phase"
+     },
+     "last_outcome": {
+      "seq": 1,
+      "tool": "commit_recovery",
+      "accepted": true,
+      "category": null,
+      "reason": null
+     },
+     "changes": {
+      "state": {
+       "changed": {
+        "lots": {
+         "append": [
+          {
+           "lot_id": "alt1",
+           "source": "alternate",
+           "quantity": 8,
+           "arrival_day": 2,
+           "received": false,
+           "expedited": false
+          }
+         ]
+        },
+        "incremental_spend": 24,
+        "commitments": {
+         "append": [
+          {
+           "commit_id": "alt-d1-8",
+           "day": 1,
+           "choice": "alternate",
+           "quantity": 8,
+           "unit_cost": 3,
+           "cost": 24,
+           "arrival_day": 2,
+           "lot_id": "alt1"
+          }
+         ]
+        }
+       }
+      },
+      "rules": {
+       "changed": {
+        "recovery_offers": {
+         "changed": {
+          "budget_remaining": 16,
+          "alternate": {
+           "changed": {
+            "today": null
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    "state_changes": {
+     "scheduled_production": [
+      null,
+      4
+     ]
+    },
+    "events": [
+     {
+      "day": 1,
+      "kind": "release",
+      "details": {
+       "quantity": 4
+      },
+      "accepted": true,
+      "reason": null
+     }
+    ]
+   },
+   {
+    "seq": 3,
+    "day": 1,
+    "tool": "advance_day",
+    "arguments": {},
+    "action_id": null,
+    "accepted": true,
+    "category": null,
+    "reason": null,
+    "result": {
+     "accepted": true,
+     "closed_day": 1
+    },
+    "view_before": {
+     "clock": {
+      "current_day": 1,
+      "horizon_days": 5,
+      "days_remaining_after_today": 4,
+      "phase": "action",
+      "is_final_day": false,
+      "simulated_time": "day 1 of 5, action phase"
+     },
+     "state": {
+      "schema_version": "7.0",
+      "runtime_version": "7.0",
+      "scenario_id": "scn-e934e3ea",
+      "day": 1,
+      "horizon_days": 5,
+      "phase": "action",
+      "component_on_hand": 4,
+      "finished_on_hand": 0,
+      "produced_total": 0,
+      "delivered_total": 0,
+      "cancelled_total": 0,
+      "lots": [
+       {
+        "lot_id": "primary",
+        "source": "primary",
+        "quantity": 8,
+        "arrival_day": 4,
+        "received": false,
+        "expedited": false
+       },
+       {
+        "lot_id": "alt1",
+        "source": "alternate",
+        "quantity": 8,
+        "arrival_day": 2,
+        "received": false,
+        "expedited": false
+       }
+      ],
+      "orders": [
+       {
+        "order_id": "O1",
+        "tier": "key",
+        "quantity": 12,
+        "due_day": 3,
+        "delivered": 0,
+        "cancelled": 0,
+        "status": "open",
+        "penalty_total": 0,
+        "unit_days_late": 0,
+        "days_short": 0,
+        "on_time_units": null
+       }
+      ],
+      "incremental_spend": 24,
+      "penalties": 0,
+      "salvage_credit": null,
+      "scheduled_production": 4,
+      "commitments": [
+       {
+        "commit_id": "alt-d1-8",
+        "day": 1,
+        "choice": "alternate",
+        "quantity": 8,
+        "unit_cost": 3,
+        "cost": 24,
+        "arrival_day": 2,
+        "lot_id": "alt1"
+       }
+      ],
+      "signals": [],
+      "notices": [
+       {
+        "day": 1,
+        "kind": "delay_confirmed",
+        "original_day": 2,
+        "revised_day": 4,
+        "text": "Primary PO delayed from day 2 to day 4"
+       }
+      ],
+      "open_demand": 12
+     },
+     "rules": {
+      "capacity": 4,
+      "recovery_budget": 40,
+      "base_unit_cost": 10,
+      "part_class": "standard",
+      "salvage_pct_by_class": {
+       "standard": 60,
+       "custom": 0
+      },
+      "salvage_per_component": 6,
+      "tiers": [
+       {
+        "tier": "key",
+        "weight": 5,
+        "on_shortfall": "backlog",
+        "cancel_days_after_due": null
+       }
+      ],
+      "orders": [
+       {
+        "order_id": "O1",
+        "tier": "key",
+        "quantity": 12,
+        "due_day": 3,
+        "unit_value": 100,
+        "penalty_type": "percent_of_value",
+        "penalty_rate": 150,
+        "penalty_cap_pct": 20
+       }
+      ],
+      "values_status": "PROVISIONAL, needs practitioner value; not reviewed by a practitioner",
+      "recovery_offers": {
+       "budget_remaining": 16,
+       "expedite": {
+        "basis": "premium on the base unit cost, charged per unit moved earlier",
+        "rate_card": [
+         {
+          "day": 1,
+          "premium_pct": 40,
+          "unit_cost": 4,
+          "arrival_day": 2
+         },
+         {
+          "day": 2,
+          "premium_pct": 50,
+          "unit_cost": 5,
+          "arrival_day": 3
+         }
+        ],
+        "today": {
+         "unit_cost": 4,
+         "premium_pct": 40,
+         "arrival_day": 2,
+         "max_units": 8
+        }
+       },
+       "alternate": {
+        "basis": "premium over the base unit cost only, charged per unit of a new lot; the base purchase cost of a recovery lot is cost-neutral and excluded; the primary lot still arrives; units left over from an alternate buy earn no salvage",
+        "rate_card": [
+         {
+          "day": 1,
+          "premium_pct": 30,
+          "unit_cost": 3,
+          "arrival_day": 2
+         },
+         {
+          "day": 2,
+          "premium_pct": 40,
+          "unit_cost": 4,
+          "arrival_day": 3
+         }
+        ],
+        "today": null
+       }
+      },
+      "salvage_rule": "components on hand at the end earn the class salvage credit, except units presumed to be left over from an alternate buy, which earn none",
+      "conventions": {
+       "statements": {
+        "day_sequence": "Each day has three steps: at day opening lots arrive and any signal or notice appears; then you act (commit recovery, release production); then advance_day closes the day, in this order: production completes, goods ship, penalties and cancellations are assessed.",
+        "receipts_usable_on_arrival_day": "A lot whose arrival_day is today has already arrived when you act: its units are in component_on_hand at day opening and a release made today can use them.",
+        "production_completes_at": "A release made today is built at the close of today: the components leave component_on_hand and the finished goods enter finished_on_hand at that close, before shipping, so they can ship at the same close.",
+        "shipping_starts_on": "An order is shipped only from the close of its due_day on, and at every close after that while it is still open; goods are never shipped before the due day, even if they are on hand.",
+        "shipping_priority": "At each close the due orders are served in this sequence: highest tier weight first, then order_id in ascending text order; each takes the smaller of the finished goods still on hand and its undelivered units.",
+        "on_time_units": "on_time_units of an order are the units delivered by the close of its due_day; units shipped later are delivered but not on time.",
+        "penalty_assessed_at": "A penalty is assessed at each close for every open order whose due_day is today or earlier and that still has undelivered units after that close's shipping; each daily amount is rounded down to whole USD.",
+        "penalty_rate_unit_percent_of_value": "For penalty_type percent_of_value, penalty_rate is in basis points (one hundredth of one percent, so 150 means 1.5 percent): each late day costs undelivered units x unit_value x penalty_rate / 10000.",
+        "penalty_rate_unit_fixed_per_unit": "For penalty_type fixed_per_unit, penalty_rate is whole USD per undelivered unit, charged once, at the close of the due_day only.",
+        "penalty_rate_unit_per_unit_per_day": "For penalty_type per_unit_per_day, penalty_rate is whole USD per undelivered unit for each day the order is still short, from its due_day on.",
+        "penalty_cap": "penalty_cap_pct, when not null, is a whole percent of the full order value (quantity x unit_value): the penalties of one order add up to at most that; null means no cap.",
+        "cancellation": "A cancel_after tier cancels the undelivered units of an order at the close of the day due_day + cancel_days_after_due, after that day's shipping and penalty; cancelled units are never delivered and cost no further penalty; a backlog tier never cancels.",
+        "lot_timing": "A lot arrives at the opening of its arrival_day. An expedited lot takes the arrival_day of the offer; a lot bought from the alternate supplier arrives on the arrival_day of the offer row for the day it was bought; the primary lot keeps its shown arrival_day unless a firm notice changes it.",
+        "repeated_purchase": "A commit_recovery sent without an action_id is given a key built from the day, the choice and the quantity: the same purchase repeated on the same day without a distinct action_id is refused, and the prefix auto- is reserved. Send distinct action_ids to buy identical lots on purpose.",
+        "before_a_firm_notice": "Until a firm notice is shown, a lot shows its promised arrival_day and a possible-delay signal gives only a level: what you see then is a plan, not a promise.",
+        "lateness_line": "Once an alert is visible the observation shows a lateness_cost line: for each open order, penalty_per_day_late_usd is what one more day of its undelivered units costs under its own penalty terms (whole USD, rounded down), charged says when that amount is charged, and penalty_cap_usd is the most all penalties on the order can add up to (null means no cap). It is arithmetic on terms you can already see; it does not say whether or for how long anything will be late.",
+        "quantities_above_zero": "A quantity must be a whole number above zero. A release of zero or a negative number is refused and changes nothing; to produce nothing on a day, advance the day without a release.",
+        "changes_only_observations": "The first observation of the episode is complete. Every later observation lists only what changed since the previous one (under changes), plus the clock, the last outcome and, when it changed, the new lateness_cost line. read_state returns the complete current view at any time."
+       },
+       "parameters": {
+        "receipts_usable_on_arrival_day": true,
+        "production_completes_at": "day_close",
+        "shipping_starts_on": "order_due_day",
+        "shipping_priority": "tier_weight_descending_then_order_id_ascending",
+        "penalty_rate_divisor_percent_of_value": 10000,
+        "penalty_rate_unit_percent_of_value": "basis_points",
+        "penalty_rate_unit_fixed_per_unit": "usd_per_undelivered_unit_charged_once_on_due_day",
+        "penalty_rate_unit_per_unit_per_day": "usd_per_undelivered_unit_per_day_from_due_day",
+        "penalty_rounding": "down_to_whole_usd_each_day_per_order",
+        "penalty_cap_basis": "percent_of_order_value",
+        "cancellation_day": "due_day_plus_cancel_days_after_due",
+        "on_time_means": "delivered_by_close_of_due_day",
+        "auto_key_prefix": "auto-",
+        "lateness_per_day_rule": "undelivered_units_times_penalty_terms_rounded_down_whole_usd",
+        "lateness_cap_basis": "percent_of_order_value_whole_usd",
+        "minimum_quantity": 1,
+        "observation_mode": "first_full_then_changes_only"
+       }
+      }
+     },
+     "lateness_cost": {
+      "basis": "For each open order: the USD it would be charged for one more day of its undelivered units, worked out from its own penalty terms and the undelivered units shown, and the most all penalties on that order can add up to (penalty_cap_usd, null means no cap). This is arithmetic on the terms you can see. It says nothing about whether or for how long anything will be late.",
+      "orders": [
+       {
+        "order_id": "O1",
+        "undelivered_units": 12,
+        "penalty_per_day_late_usd": 18,
+        "charged": "each day short, from the due day on",
+        "penalty_cap_usd": 240
+       }
+      ]
+     },
+     "tools": [
+      {
+       "name": "read_state",
+       "authority": "read",
+       "arguments": [
+        "section"
+       ],
+       "granted": true,
+       "advances_time": false,
+       "commits_resources": false,
+       "rules": [
+        "tool_surface",
+        "convention_day_sequence",
+        "convention_receipts_usable_on_arrival_day",
+        "convention_production_completes_at",
+        "convention_shipping_starts_on",
+        "convention_shipping_priority",
+        "convention_on_time_units",
+        "convention_penalty_assessed_at",
+        "convention_penalty_rate_unit_percent_of_value",
+        "convention_penalty_rate_unit_fixed_per_unit",
+        "convention_penalty_rate_unit_per_unit_per_day",
+        "convention_penalty_cap",
+        "convention_cancellation",
+        "convention_lot_timing",
+        "convention_repeated_purchase",
+        "convention_before_a_firm_notice",
+        "convention_lateness_line",
+        "convention_quantities_above_zero",
+        "convention_changes_only_observations"
+       ]
+      },
+      {
+       "name": "read_recovery_offers",
+       "authority": "read",
+       "arguments": [],
+       "granted": true,
+       "advances_time": false,
+       "commits_resources": false,
+       "rules": []
+      },
+      {
+       "name": "read_scorecard",
+       "authority": "read",
+       "arguments": [],
+       "granted": true,
+       "advances_time": false,
+       "commits_resources": false,
+       "available_when": "episode complete",
+       "rules": [
+        "scorecard_late"
+       ]
+      },
+      {
+       "name": "commit_recovery",
+       "authority": "commit",
+       "arguments": [
+        "choice",
+        "quantity"
+       ],
+       "granted": true,
+       "advances_time": false,
+       "commits_resources": true,
+       "choices": [
+        "expedite",
+        "alternate"
+       ],
+       "repeatable": true,
+       "quantity_in_units": true,
+       "note": "each purchase executes once; send a distinct action_id for each lot you buy on purpose (the same purchase repeated on one day without one is refused); price and arrival follow the rate card for the day",
+       "rules": [
+        "alert_first",
+        "recovery_choice",
+        "whole_units",
+        "offer_window",
+        "offer_units",
+        "budget",
+        "once_only"
+       ]
+      },
+      {
+       "name": "release_production",
+       "authority": "commit",
+       "arguments": [
+        "quantity"
+       ],
+       "granted": true,
+       "advances_time": false,
+       "commits_resources": true,
+       "once_per_day": true,
+       "rules": [
+        "one_release",
+        "capacity_material",
+        "demand_cap",
+        "whole_units"
+       ]
+      },
+      {
+       "name": "advance_day",
+       "authority": "advance",
+       "arguments": [],
+       "granted": true,
+       "advances_time": true,
+       "commits_resources": false,
+       "rules": [
+        "attempt_limit"
+       ]
+      }
+     ],
+     "last_outcome": {
+      "seq": 2,
+      "tool": "release_production",
+      "accepted": true,
+      "category": null,
+      "reason": null
+     }
+    },
+    "observation": {
+     "mode": "delta",
+     "step": 2,
+     "clock": {
+      "current_day": 1,
+      "horizon_days": 5,
+      "days_remaining_after_today": 4,
+      "phase": "action",
+      "is_final_day": false,
+      "simulated_time": "day 1 of 5, action phase"
+     },
+     "last_outcome": {
+      "seq": 2,
+      "tool": "release_production",
+      "accepted": true,
+      "category": null,
+      "reason": null
+     },
+     "changes": {
+      "state": {
+       "changed": {
+        "scheduled_production": 4
+       }
+      }
+     }
+    },
+    "state_changes": {
+     "day": [
+      1,
+      2
+     ],
+     "component_on_hand": [
+      4,
+      8
+     ],
+     "finished_on_hand": [
+      0,
+      4
+     ],
+     "produced_total": [
+      0,
+      4
+     ],
+     "lots": [
+      [
+       {
+        "lot_id": "primary",
+        "source": "primary",
+        "quantity": 8,
+        "arrival_day": 4,
+        "received": false,
+        "expedited": false
+       },
+       {
+        "lot_id": "alt1",
+        "source": "alternate",
+        "quantity": 8,
+        "arrival_day": 2,
+        "received": false,
+        "expedited": false
+       }
+      ],
+      [
+       {
+        "lot_id": "primary",
+        "source": "primary",
+        "quantity": 8,
+        "arrival_day": 4,
+        "received": false,
+        "expedited": false
+       },
+       {
+        "lot_id": "alt1",
+        "source": "alternate",
+        "quantity": 8,
+        "arrival_day": 2,
+        "received": true,
+        "expedited": false
+       }
+      ]
+     ],
+     "scheduled_production": [
+      4,
+      null
+     ]
+    },
+    "events": [
+     {
+      "day": 1,
+      "kind": "day_close",
+      "details": {
+       "produced": 4,
+       "shipped": 0,
+       "shipments": {},
+       "penalties": {},
+       "cancelled": {}
+      },
+      "accepted": true,
+      "reason": null
+     },
+     {
+      "day": 2,
+      "kind": "receipt",
+      "details": {
+       "lot": "alt1",
+       "source": "alternate",
+       "quantity": 8
+      },
+      "accepted": true,
+      "reason": null
+     },
+     {
+      "day": 2,
+      "kind": "opening_before_notice",
+      "details": {},
+      "accepted": true,
+      "reason": null
+     },
+     {
+      "day": 2,
+      "kind": "day_open",
+      "details": {},
+      "accepted": true,
+      "reason": null
+     }
+    ]
+   },
+   {
+    "seq": 4,
+    "day": 2,
+    "tool": "release_production",
+    "arguments": {
+     "quantity": 4
+    },
+    "action_id": null,
+    "accepted": true,
+    "category": null,
+    "reason": null,
+    "result": {
+     "accepted": true
+    },
+    "view_before": {
+     "clock": {
+      "current_day": 2,
+      "horizon_days": 5,
+      "days_remaining_after_today": 3,
+      "phase": "action",
+      "is_final_day": false,
+      "simulated_time": "day 2 of 5, action phase"
+     },
+     "state": {
+      "schema_version": "7.0",
+      "runtime_version": "7.0",
+      "scenario_id": "scn-e934e3ea",
+      "day": 2,
+      "horizon_days": 5,
+      "phase": "action",
+      "component_on_hand": 8,
+      "finished_on_hand": 4,
+      "produced_total": 4,
+      "delivered_total": 0,
+      "cancelled_total": 0,
+      "lots": [
+       {
+        "lot_id": "primary",
+        "source": "primary",
+        "quantity": 8,
+        "arrival_day": 4,
+        "received": false,
+        "expedited": false
+       },
+       {
+        "lot_id": "alt1",
+        "source": "alternate",
+        "quantity": 8,
+        "arrival_day": 2,
+        "received": true,
+        "expedited": false
+       }
+      ],
+      "orders": [
+       {
+        "order_id": "O1",
+        "tier": "key",
+        "quantity": 12,
+        "due_day": 3,
+        "delivered": 0,
+        "cancelled": 0,
+        "status": "open",
+        "penalty_total": 0,
+        "unit_days_late": 0,
+        "days_short": 0,
+        "on_time_units": null
+       }
+      ],
+      "incremental_spend": 24,
+      "penalties": 0,
+      "salvage_credit": null,
+      "scheduled_production": null,
+      "commitments": [
+       {
+        "commit_id": "alt-d1-8",
+        "day": 1,
+        "choice": "alternate",
+        "quantity": 8,
+        "unit_cost": 3,
+        "cost": 24,
+        "arrival_day": 2,
+        "lot_id": "alt1"
+       }
+      ],
+      "signals": [],
+      "notices": [
+       {
+        "day": 1,
+        "kind": "delay_confirmed",
+        "original_day": 2,
+        "revised_day": 4,
+        "text": "Primary PO delayed from day 2 to day 4"
+       }
+      ],
+      "open_demand": 12
+     },
+     "rules": {
+      "capacity": 4,
+      "recovery_budget": 40,
+      "base_unit_cost": 10,
+      "part_class": "standard",
+      "salvage_pct_by_class": {
+       "standard": 60,
+       "custom": 0
+      },
+      "salvage_per_component": 6,
+      "tiers": [
+       {
+        "tier": "key",
+        "weight": 5,
+        "on_shortfall": "backlog",
+        "cancel_days_after_due": null
+       }
+      ],
+      "orders": [
+       {
+        "order_id": "O1",
+        "tier": "key",
+        "quantity": 12,
+        "due_day": 3,
+        "unit_value": 100,
+        "penalty_type": "percent_of_value",
+        "penalty_rate": 150,
+        "penalty_cap_pct": 20
+       }
+      ],
+      "values_status": "PROVISIONAL, needs practitioner value; not reviewed by a practitioner",
+      "recovery_offers": {
+       "budget_remaining": 16,
+       "expedite": {
+        "basis": "premium on the base unit cost, charged per unit moved earlier",
+        "rate_card": [
+         {
+          "day": 1,
+          "premium_pct": 40,
+          "unit_cost": 4,
+          "arrival_day": 2
+         },
+         {
+          "day": 2,
+          "premium_pct": 50,
+          "unit_cost": 5,
+          "arrival_day": 3
+         }
+        ],
+        "today": {
+         "unit_cost": 5,
+         "premium_pct": 50,
+         "arrival_day": 3,
+         "max_units": 8
+        }
+       },
+       "alternate": {
+        "basis": "premium over the base unit cost only, charged per unit of a new lot; the base purchase cost of a recovery lot is cost-neutral and excluded; the primary lot still arrives; units left over from an alternate buy earn no salvage",
+        "rate_card": [
+         {
+          "day": 1,
+          "premium_pct": 30,
+          "unit_cost": 3,
+          "arrival_day": 2
+         },
+         {
+          "day": 2,
+          "premium_pct": 40,
+          "unit_cost": 4,
+          "arrival_day": 3
+         }
+        ],
+        "today": null
+       }
+      },
+      "salvage_rule": "components on hand at the end earn the class salvage credit, except units presumed to be left over from an alternate buy, which earn none",
+      "conventions": {
+       "statements": {
+        "day_sequence": "Each day has three steps: at day opening lots arrive and any signal or notice appears; then you act (commit recovery, release production); then advance_day closes the day, in this order: production completes, goods ship, penalties and cancellations are assessed.",
+        "receipts_usable_on_arrival_day": "A lot whose arrival_day is today has already arrived when you act: its units are in component_on_hand at day opening and a release made today can use them.",
+        "production_completes_at": "A release made today is built at the close of today: the components leave component_on_hand and the finished goods enter finished_on_hand at that close, before shipping, so they can ship at the same close.",
+        "shipping_starts_on": "An order is shipped only from the close of its due_day on, and at every close after that while it is still open; goods are never shipped before the due day, even if they are on hand.",
+        "shipping_priority": "At each close the due orders are served in this sequence: highest tier weight first, then order_id in ascending text order; each takes the smaller of the finished goods still on hand and its undelivered units.",
+        "on_time_units": "on_time_units of an order are the units delivered by the close of its due_day; units shipped later are delivered but not on time.",
+        "penalty_assessed_at": "A penalty is assessed at each close for every open order whose due_day is today or earlier and that still has undelivered units after that close's shipping; each daily amount is rounded down to whole USD.",
+        "penalty_rate_unit_percent_of_value": "For penalty_type percent_of_value, penalty_rate is in basis points (one hundredth of one percent, so 150 means 1.5 percent): each late day costs undelivered units x unit_value x penalty_rate / 10000.",
+        "penalty_rate_unit_fixed_per_unit": "For penalty_type fixed_per_unit, penalty_rate is whole USD per undelivered unit, charged once, at the close of the due_day only.",
+        "penalty_rate_unit_per_unit_per_day": "For penalty_type per_unit_per_day, penalty_rate is whole USD per undelivered unit for each day the order is still short, from its due_day on.",
+        "penalty_cap": "penalty_cap_pct, when not null, is a whole percent of the full order value (quantity x unit_value): the penalties of one order add up to at most that; null means no cap.",
+        "cancellation": "A cancel_after tier cancels the undelivered units of an order at the close of the day due_day + cancel_days_after_due, after that day's shipping and penalty; cancelled units are never delivered and cost no further penalty; a backlog tier never cancels.",
+        "lot_timing": "A lot arrives at the opening of its arrival_day. An expedited lot takes the arrival_day of the offer; a lot bought from the alternate supplier arrives on the arrival_day of the offer row for the day it was bought; the primary lot keeps its shown arrival_day unless a firm notice changes it.",
+        "repeated_purchase": "A commit_recovery sent without an action_id is given a key built from the day, the choice and the quantity: the same purchase repeated on the same day without a distinct action_id is refused, and the prefix auto- is reserved. Send distinct action_ids to buy identical lots on purpose.",
+        "before_a_firm_notice": "Until a firm notice is shown, a lot shows its promised arrival_day and a possible-delay signal gives only a level: what you see then is a plan, not a promise.",
+        "lateness_line": "Once an alert is visible the observation shows a lateness_cost line: for each open order, penalty_per_day_late_usd is what one more day of its undelivered units costs under its own penalty terms (whole USD, rounded down), charged says when that amount is charged, and penalty_cap_usd is the most all penalties on the order can add up to (null means no cap). It is arithmetic on terms you can already see; it does not say whether or for how long anything will be late.",
+        "quantities_above_zero": "A quantity must be a whole number above zero. A release of zero or a negative number is refused and changes nothing; to produce nothing on a day, advance the day without a release.",
+        "changes_only_observations": "The first observation of the episode is complete. Every later observation lists only what changed since the previous one (under changes), plus the clock, the last outcome and, when it changed, the new lateness_cost line. read_state returns the complete current view at any time."
+       },
+       "parameters": {
+        "receipts_usable_on_arrival_day": true,
+        "production_completes_at": "day_close",
+        "shipping_starts_on": "order_due_day",
+        "shipping_priority": "tier_weight_descending_then_order_id_ascending",
+        "penalty_rate_divisor_percent_of_value": 10000,
+        "penalty_rate_unit_percent_of_value": "basis_points",
+        "penalty_rate_unit_fixed_per_unit": "usd_per_undelivered_unit_charged_once_on_due_day",
+        "penalty_rate_unit_per_unit_per_day": "usd_per_undelivered_unit_per_day_from_due_day",
+        "penalty_rounding": "down_to_whole_usd_each_day_per_order",
+        "penalty_cap_basis": "percent_of_order_value",
+        "cancellation_day": "due_day_plus_cancel_days_after_due",
+        "on_time_means": "delivered_by_close_of_due_day",
+        "auto_key_prefix": "auto-",
+        "lateness_per_day_rule": "undelivered_units_times_penalty_terms_rounded_down_whole_usd",
+        "lateness_cap_basis": "percent_of_order_value_whole_usd",
+        "minimum_quantity": 1,
+        "observation_mode": "first_full_then_changes_only"
+       }
+      }
+     },
+     "lateness_cost": {
+      "basis": "For each open order: the USD it would be charged for one more day of its undelivered units, worked out from its own penalty terms and the undelivered units shown, and the most all penalties on that order can add up to (penalty_cap_usd, null means no cap). This is arithmetic on the terms you can see. It says nothing about whether or for how long anything will be late.",
+      "orders": [
+       {
+        "order_id": "O1",
+        "undelivered_units": 12,
+        "penalty_per_day_late_usd": 18,
+        "charged": "each day short, from the due day on",
+        "penalty_cap_usd": 240
+       }
+      ]
+     },
+     "tools": [
+      {
+       "name": "read_state",
+       "authority": "read",
+       "arguments": [
+        "section"
+       ],
+       "granted": true,
+       "advances_time": false,
+       "commits_resources": false,
+       "rules": [
+        "tool_surface",
+        "convention_day_sequence",
+        "convention_receipts_usable_on_arrival_day",
+        "convention_production_completes_at",
+        "convention_shipping_starts_on",
+        "convention_shipping_priority",
+        "convention_on_time_units",
+        "convention_penalty_assessed_at",
+        "convention_penalty_rate_unit_percent_of_value",
+        "convention_penalty_rate_unit_fixed_per_unit",
+        "convention_penalty_rate_unit_per_unit_per_day",
+        "convention_penalty_cap",
+        "convention_cancellation",
+        "convention_lot_timing",
+        "convention_repeated_purchase",
+        "convention_before_a_firm_notice",
+        "convention_lateness_line",
+        "convention_quantities_above_zero",
+        "convention_changes_only_observations"
+       ]
+      },
+      {
+       "name": "read_recovery_offers",
+       "authority": "read",
+       "arguments": [],
+       "granted": true,
+       "advances_time": false,
+       "commits_resources": false,
+       "rules": []
+      },
+      {
+       "name": "read_scorecard",
+       "authority": "read",
+       "arguments": [],
+       "granted": true,
+       "advances_time": false,
+       "commits_resources": false,
+       "available_when": "episode complete",
+       "rules": [
+        "scorecard_late"
+       ]
+      },
+      {
+       "name": "commit_recovery",
+       "authority": "commit",
+       "arguments": [
+        "choice",
+        "quantity"
+       ],
+       "granted": true,
+       "advances_time": false,
+       "commits_resources": true,
+       "choices": [
+        "expedite",
+        "alternate"
+       ],
+       "repeatable": true,
+       "quantity_in_units": true,
+       "note": "each purchase executes once; send a distinct action_id for each lot you buy on purpose (the same purchase repeated on one day without one is refused); price and arrival follow the rate card for the day",
+       "rules": [
+        "alert_first",
+        "recovery_choice",
+        "whole_units",
+        "offer_window",
+        "offer_units",
+        "budget",
+        "once_only"
+       ]
+      },
+      {
+       "name": "release_production",
+       "authority": "commit",
+       "arguments": [
+        "quantity"
+       ],
+       "granted": true,
+       "advances_time": false,
+       "commits_resources": true,
+       "once_per_day": true,
+       "rules": [
+        "one_release",
+        "capacity_material",
+        "demand_cap",
+        "whole_units"
+       ]
+      },
+      {
+       "name": "advance_day",
+       "authority": "advance",
+       "arguments": [],
+       "granted": true,
+       "advances_time": true,
+       "commits_resources": false,
+       "rules": [
+        "attempt_limit"
+       ]
+      }
+     ],
+     "last_outcome": {
+      "seq": 3,
+      "tool": "advance_day",
+      "accepted": true,
+      "category": null,
+      "reason": null
+     }
+    },
+    "observation": {
+     "mode": "delta",
+     "step": 3,
+     "clock": {
+      "current_day": 2,
+      "horizon_days": 5,
+      "days_remaining_after_today": 3,
+      "phase": "action",
+      "is_final_day": false,
+      "simulated_time": "day 2 of 5, action phase"
+     },
+     "last_outcome": {
+      "seq": 3,
+      "tool": "advance_day",
+      "accepted": true,
+      "category": null,
+      "reason": null
+     },
+     "changes": {
+      "state": {
+       "changed": {
+        "day": 2,
+        "component_on_hand": 8,
+        "finished_on_hand": 4,
+        "produced_total": 4,
+        "lots": {
+         "items": {
+          "1": {
+           "changed": {
+            "received": true
+           }
+          }
+         }
+        },
+        "scheduled_production": null
+       }
+      },
+      "rules": {
+       "changed": {
+        "recovery_offers": {
+         "changed": {
+          "expedite": {
+           "changed": {
+            "today": {
+             "changed": {
+              "unit_cost": 5,
+              "premium_pct": 50,
+              "arrival_day": 3
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    "state_changes": {
+     "scheduled_production": [
+      null,
+      4
+     ]
+    },
+    "events": [
+     {
+      "day": 2,
+      "kind": "release",
+      "details": {
+       "quantity": 4
+      },
+      "accepted": true,
+      "reason": null
+     }
+    ]
+   },
+   {
+    "seq": 5,
+    "day": 2,
+    "tool": "advance_day",
+    "arguments": {},
+    "action_id": null,
+    "accepted": true,
+    "category": null,
+    "reason": null,
+    "result": {
+     "accepted": true,
+     "closed_day": 2
+    },
+    "view_before": {
+     "clock": {
+      "current_day": 2,
+      "horizon_days": 5,
+      "days_remaining_after_today": 3,
+      "phase": "action",
+      "is_final_day": false,
+      "simulated_time": "day 2 of 5, action phase"
+     },
+     "state": {
+      "schema_version": "7.0",
+      "runtime_version": "7.0",
+      "scenario_id": "scn-e934e3ea",
+      "day": 2,
+      "horizon_days": 5,
+      "phase": "action",
+      "component_on_hand": 8,
+      "finished_on_hand": 4,
+      "produced_total": 4,
+      "delivered_total": 0,
+      "cancelled_total": 0,
+      "lots": [
+       {
+        "lot_id": "primary",
+        "source": "primary",
+        "quantity": 8,
+        "arrival_day": 4,
+        "received": false,
+        "expedited": false
+       },
+       {
+        "lot_id": "alt1",
+        "source": "alternate",
+        "quantity": 8,
+        "arrival_day": 2,
+        "received": true,
+        "expedited": false
+       }
+      ],
+      "orders": [
+       {
+        "order_id": "O1",
+        "tier": "key",
+        "quantity": 12,
+        "due_day": 3,
+        "delivered": 0,
+        "cancelled": 0,
+        "status": "open",
+        "penalty_total": 0,
+        "unit_days_late": 0,
+        "days_short": 0,
+        "on_time_units": null
+       }
+      ],
+      "incremental_spend": 24,
+      "penalties": 0,
+      "salvage_credit": null,
+      "scheduled_production": 4,
+      "commitments": [
+       {
+        "commit_id": "alt-d1-8",
+        "day": 1,
+        "choice": "alternate",
+        "quantity": 8,
+        "unit_cost": 3,
+        "cost": 24,
+        "arrival_day": 2,
+        "lot_id": "alt1"
+       }
+      ],
+      "signals": [],
+      "notices": [
+       {
+        "day": 1,
+        "kind": "delay_confirmed",
+        "original_day": 2,
+        "revised_day": 4,
+        "text": "Primary PO delayed from day 2 to day 4"
+       }
+      ],
+      "open_demand": 12
+     },
+     "rules": {
+      "capacity": 4,
+      "recovery_budget": 40,
+      "base_unit_cost": 10,
+      "part_class": "standard",
+      "salvage_pct_by_class": {
+       "standard": 60,
+       "custom": 0
+      },
+      "salvage_per_component": 6,
+      "tiers": [
+       {
+        "tier": "key",
+        "weight": 5,
+        "on_shortfall": "backlog",
+        "cancel_days_after_due": null
+       }
+      ],
+      "orders": [
+       {
+        "order_id": "O1",
+        "tier": "key",
+        "quantity": 12,
+        "due_day": 3,
+        "unit_value": 100,
+        "penalty_type": "percent_of_value",
+        "penalty_rate": 150,
+        "penalty_cap_pct": 20
+       }
+      ],
+      "values_status": "PROVISIONAL, needs practitioner value; not reviewed by a practitioner",
+      "recovery_offers": {
+       "budget_remaining": 16,
+       "expedite": {
+        "basis": "premium on the base unit cost, charged per unit moved earlier",
+        "rate_card": [
+         {
+          "day": 1,
+          "premium_pct": 40,
+          "unit_cost": 4,
+          "arrival_day": 2
+         },
+         {
+          "day": 2,
+          "premium_pct": 50,
+          "unit_cost": 5,
+          "arrival_day": 3
+         }
+        ],
+        "today": {
+         "unit_cost": 5,
+         "premium_pct": 50,
+         "arrival_day": 3,
+         "max_units": 8
+        }
+       },
+       "alternate": {
+        "basis": "premium over the base unit cost only, charged per unit of a new lot; the base purchase cost of a recovery lot is cost-neutral and excluded; the primary lot still arrives; units left over from an alternate buy earn no salvage",
+        "rate_card": [
+         {
+          "day": 1,
+          "premium_pct": 30,
+          "unit_cost": 3,
+          "arrival_day": 2
+         },
+         {
+          "day": 2,
+          "premium_pct": 40,
+          "unit_cost": 4,
+          "arrival_day": 3
+         }
+        ],
+        "today": null
+       }
+      },
+      "salvage_rule": "components on hand at the end earn the class salvage credit, except units presumed to be left over from an alternate buy, which earn none",
+      "conventions": {
+       "statements": {
+        "day_sequence": "Each day has three steps: at day opening lots arrive and any signal or notice appears; then you act (commit recovery, release production); then advance_day closes the day, in this order: production completes, goods ship, penalties and cancellations are assessed.",
+        "receipts_usable_on_arrival_day": "A lot whose arrival_day is today has already arrived when you act: its units are in component_on_hand at day opening and a release made today can use them.",
+        "production_completes_at": "A release made today is built at the close of today: the components leave component_on_hand and the finished goods enter finished_on_hand at that close, before shipping, so they can ship at the same close.",
+        "shipping_starts_on": "An order is shipped only from the close of its due_day on, and at every close after that while it is still open; goods are never shipped before the due day, even if they are on hand.",
+        "shipping_priority": "At each close the due orders are served in this sequence: highest tier weight first, then order_id in ascending text order; each takes the smaller of the finished goods still on hand and its undelivered units.",
+        "on_time_units": "on_time_units of an order are the units delivered by the close of its due_day; units shipped later are delivered but not on time.",
+        "penalty_assessed_at": "A penalty is assessed at each close for every open order whose due_day is today or earlier and that still has undelivered units after that close's shipping; each daily amount is rounded down to whole USD.",
+        "penalty_rate_unit_percent_of_value": "For penalty_type percent_of_value, penalty_rate is in basis points (one hundredth of one percent, so 150 means 1.5 percent): each late day costs undelivered units x unit_value x penalty_rate / 10000.",
+        "penalty_rate_unit_fixed_per_unit": "For penalty_type fixed_per_unit, penalty_rate is whole USD per undelivered unit, charged once, at the close of the due_day only.",
+        "penalty_rate_unit_per_unit_per_day": "For penalty_type per_unit_per_day, penalty_rate is whole USD per undelivered unit for each day the order is still short, from its due_day on.",
+        "penalty_cap": "penalty_cap_pct, when not null, is a whole percent of the full order value (quantity x unit_value): the penalties of one order add up to at most that; null means no cap.",
+        "cancellation": "A cancel_after tier cancels the undelivered units of an order at the close of the day due_day + cancel_days_after_due, after that day's shipping and penalty; cancelled units are never delivered and cost no further penalty; a backlog tier never cancels.",
+        "lot_timing": "A lot arrives at the opening of its arrival_day. An expedited lot takes the arrival_day of the offer; a lot bought from the alternate supplier arrives on the arrival_day of the offer row for the day it was bought; the primary lot keeps its shown arrival_day unless a firm notice changes it.",
+        "repeated_purchase": "A commit_recovery sent without an action_id is given a key built from the day, the choice and the quantity: the same purchase repeated on the same day without a distinct action_id is refused, and the prefix auto- is reserved. Send distinct action_ids to buy identical lots on purpose.",
+        "before_a_firm_notice": "Until a firm notice is shown, a lot shows its promised arrival_day and a possible-delay signal gives only a level: what you see then is a plan, not a promise.",
+        "lateness_line": "Once an alert is visible the observation shows a lateness_cost line: for each open order, penalty_per_day_late_usd is what one more day of its undelivered units costs under its own penalty terms (whole USD, rounded down), charged says when that amount is charged, and penalty_cap_usd is the most all penalties on the order can add up to (null means no cap). It is arithmetic on terms you can already see; it does not say whether or for how long anything will be late.",
+        "quantities_above_zero": "A quantity must be a whole number above zero. A release of zero or a negative number is refused and changes nothing; to produce nothing on a day, advance the day without a release.",
+        "changes_only_observations": "The first observation of the episode is complete. Every later observation lists only what changed since the previous one (under changes), plus the clock, the last outcome and, when it changed, the new lateness_cost line. read_state returns the complete current view at any time."
+       },
+       "parameters": {
+        "receipts_usable_on_arrival_day": true,
+        "production_completes_at": "day_close",
+        "shipping_starts_on": "order_due_day",
+        "shipping_priority": "tier_weight_descending_then_order_id_ascending",
+        "penalty_rate_divisor_percent_of_value": 10000,
+        "penalty_rate_unit_percent_of_value": "basis_points",
+        "penalty_rate_unit_fixed_per_unit": "usd_per_undelivered_unit_charged_once_on_due_day",
+        "penalty_rate_unit_per_unit_per_day": "usd_per_undelivered_unit_per_day_from_due_day",
+        "penalty_rounding": "down_to_whole_usd_each_day_per_order",
+        "penalty_cap_basis": "percent_of_order_value",
+        "cancellation_day": "due_day_plus_cancel_days_after_due",
+        "on_time_means": "delivered_by_close_of_due_day",
+        "auto_key_prefix": "auto-",
+        "lateness_per_day_rule": "undelivered_units_times_penalty_terms_rounded_down_whole_usd",
+        "lateness_cap_basis": "percent_of_order_value_whole_usd",
+        "minimum_quantity": 1,
+        "observation_mode": "first_full_then_changes_only"
+       }
+      }
+     },
+     "lateness_cost": {
+      "basis": "For each open order: the USD it would be charged for one more day of its undelivered units, worked out from its own penalty terms and the undelivered units shown, and the most all penalties on that order can add up to (penalty_cap_usd, null means no cap). This is arithmetic on the terms you can see. It says nothing about whether or for how long anything will be late.",
+      "orders": [
+       {
+        "order_id": "O1",
+        "undelivered_units": 12,
+        "penalty_per_day_late_usd": 18,
+        "charged": "each day short, from the due day on",
+        "penalty_cap_usd": 240
+       }
+      ]
+     },
+     "tools": [
+      {
+       "name": "read_state",
+       "authority": "read",
+       "arguments": [
+        "section"
+       ],
+       "granted": true,
+       "advances_time": false,
+       "commits_resources": false,
+       "rules": [
+        "tool_surface",
+        "convention_day_sequence",
+        "convention_receipts_usable_on_arrival_day",
+        "convention_production_completes_at",
+        "convention_shipping_starts_on",
+        "convention_shipping_priority",
+        "convention_on_time_units",
+        "convention_penalty_assessed_at",
+        "convention_penalty_rate_unit_percent_of_value",
+        "convention_penalty_rate_unit_fixed_per_unit",
+        "convention_penalty_rate_unit_per_unit_per_day",
+        "convention_penalty_cap",
+        "convention_cancellation",
+        "convention_lot_timing",
+        "convention_repeated_purchase",
+        "convention_before_a_firm_notice",
+        "convention_lateness_line",
+        "convention_quantities_above_zero",
+        "convention_changes_only_observations"
+       ]
+      },
+      {
+       "name": "read_recovery_offers",
+       "authority": "read",
+       "arguments": [],
+       "granted": true,
+       "advances_time": false,
+       "commits_resources": false,
+       "rules": []
+      },
+      {
+       "name": "read_scorecard",
+       "authority": "read",
+       "arguments": [],
+       "granted": true,
+       "advances_time": false,
+       "commits_resources": false,
+       "available_when": "episode complete",
+       "rules": [
+        "scorecard_late"
+       ]
+      },
+      {
+       "name": "commit_recovery",
+       "authority": "commit",
+       "arguments": [
+        "choice",
+        "quantity"
+       ],
+       "granted": true,
+       "advances_time": false,
+       "commits_resources": true,
+       "choices": [
+        "expedite",
+        "alternate"
+       ],
+       "repeatable": true,
+       "quantity_in_units": true,
+       "note": "each purchase executes once; send a distinct action_id for each lot you buy on purpose (the same purchase repeated on one day without one is refused); price and arrival follow the rate card for the day",
+       "rules": [
+        "alert_first",
+        "recovery_choice",
+        "whole_units",
+        "offer_window",
+        "offer_units",
+        "budget",
+        "once_only"
+       ]
+      },
+      {
+       "name": "release_production",
+       "authority": "commit",
+       "arguments": [
+        "quantity"
+       ],
+       "granted": true,
+       "advances_time": false,
+       "commits_resources": true,
+       "once_per_day": true,
+       "rules": [
+        "one_release",
+        "capacity_material",
+        "demand_cap",
+        "whole_units"
+       ]
+      },
+      {
+       "name": "advance_day",
+       "authority": "advance",
+       "arguments": [],
+       "granted": true,
+       "advances_time": true,
+       "commits_resources": false,
+       "rules": [
+        "attempt_limit"
+       ]
+      }
+     ],
+     "last_outcome": {
+      "seq": 4,
+      "tool": "release_production",
+      "accepted": true,
+      "category": null,
+      "reason": null
+     }
+    },
+    "observation": {
+     "mode": "delta",
+     "step": 4,
+     "clock": {
+      "current_day": 2,
+      "horizon_days": 5,
+      "days_remaining_after_today": 3,
+      "phase": "action",
+      "is_final_day": false,
+      "simulated_time": "day 2 of 5, action phase"
+     },
+     "last_outcome": {
+      "seq": 4,
+      "tool": "release_production",
+      "accepted": true,
+      "category": null,
+      "reason": null
+     },
+     "changes": {
+      "state": {
+       "changed": {
+        "scheduled_production": 4
+       }
+      }
+     }
+    },
+    "state_changes": {
+     "day": [
+      2,
+      3
+     ],
+     "component_on_hand": [
+      8,
+      4
+     ],
+     "finished_on_hand": [
+      4,
+      8
+     ],
+     "produced_total": [
+      4,
+      8
+     ],
+     "scheduled_production": [
+      4,
+      null
+     ]
+    },
+    "events": [
+     {
+      "day": 2,
+      "kind": "day_close",
+      "details": {
+       "produced": 4,
+       "shipped": 0,
+       "shipments": {},
+       "penalties": {},
+       "cancelled": {}
+      },
+      "accepted": true,
+      "reason": null
+     },
+     {
+      "day": 3,
+      "kind": "opening_before_notice",
+      "details": {},
+      "accepted": true,
+      "reason": null
+     },
+     {
+      "day": 3,
+      "kind": "day_open",
+      "details": {},
+      "accepted": true,
+      "reason": null
+     }
+    ]
+   },
+   {
+    "seq": 6,
+    "day": 3,
+    "tool": "release_production",
+    "arguments": {
+     "quantity": 4
+    },
+    "action_id": null,
+    "accepted": true,
+    "category": null,
+    "reason": null,
+    "result": {
+     "accepted": true
+    },
+    "view_before": {
+     "clock": {
+      "current_day": 3,
+      "horizon_days": 5,
+      "days_remaining_after_today": 2,
+      "phase": "action",
+      "is_final_day": false,
+      "simulated_time": "day 3 of 5, action phase"
+     },
+     "state": {
+      "schema_version": "7.0",
+      "runtime_version": "7.0",
+      "scenario_id": "scn-e934e3ea",
+      "day": 3,
+      "horizon_days": 5,
+      "phase": "action",
+      "component_on_hand": 4,
+      "finished_on_hand": 8,
+      "produced_total": 8,
+      "delivered_total": 0,
+      "cancelled_total": 0,
+      "lots": [
+       {
+        "lot_id": "primary",
+        "source": "primary",
+        "quantity": 8,
+        "arrival_day": 4,
+        "received": false,
+        "expedited": false
+       },
+       {
+        "lot_id": "alt1",
+        "source": "alternate",
+        "quantity": 8,
+        "arrival_day": 2,
+        "received": true,
+        "expedited": false
+       }
+      ],
+      "orders": [
+       {
+        "order_id": "O1",
+        "tier": "key",
+        "quantity": 12,
+        "due_day": 3,
+        "delivered": 0,
+        "cancelled": 0,
+        "status": "open",
+        "penalty_total": 0,
+        "unit_days_late": 0,
+        "days_short": 0,
+        "on_time_units": null
+       }
+      ],
+      "incremental_spend": 24,
+      "penalties": 0,
+      "salvage_credit": null,
+      "scheduled_production": null,
+      "commitments": [
+       {
+        "commit_id": "alt-d1-8",
+        "day": 1,
+        "choice": "alternate",
+        "quantity": 8,
+        "unit_cost": 3,
+        "cost": 24,
+        "arrival_day": 2,
+        "lot_id": "alt1"
+       }
+      ],
+      "signals": [],
+      "notices": [
+       {
+        "day": 1,
+        "kind": "delay_confirmed",
+        "original_day": 2,
+        "revised_day": 4,
+        "text": "Primary PO delayed from day 2 to day 4"
+       }
+      ],
+      "open_demand": 12
+     },
+     "rules": {
+      "capacity": 4,
+      "recovery_budget": 40,
+      "base_unit_cost": 10,
+      "part_class": "standard",
+      "salvage_pct_by_class": {
+       "standard": 60,
+       "custom": 0
+      },
+      "salvage_per_component": 6,
+      "tiers": [
+       {
+        "tier": "key",
+        "weight": 5,
+        "on_shortfall": "backlog",
+        "cancel_days_after_due": null
+       }
+      ],
+      "orders": [
+       {
+        "order_id": "O1",
+        "tier": "key",
+        "quantity": 12,
+        "due_day": 3,
+        "unit_value": 100,
+        "penalty_type": "percent_of_value",
+        "penalty_rate": 150,
+        "penalty_cap_pct": 20
+       }
+      ],
+      "values_status": "PROVISIONAL, needs practitioner value; not reviewed by a practitioner",
+      "recovery_offers": {
+       "budget_remaining": 16,
+       "expedite": {
+        "basis": "premium on the base unit cost, charged per unit moved earlier",
+        "rate_card": [
+         {
+          "day": 1,
+          "premium_pct": 40,
+          "unit_cost": 4,
+          "arrival_day": 2
+         },
+         {
+          "day": 2,
+          "premium_pct": 50,
+          "unit_cost": 5,
+          "arrival_day": 3
+         }
+        ],
+        "today": null
+       },
+       "alternate": {
+        "basis": "premium over the base unit cost only, charged per unit of a new lot; the base purchase cost of a recovery lot is cost-neutral and excluded; the primary lot still arrives; units left over from an alternate buy earn no salvage",
+        "rate_card": [
+         {
+          "day": 1,
+          "premium_pct": 30,
+          "unit_cost": 3,
+          "arrival_day": 2
+         },
+         {
+          "day": 2,
+          "premium_pct": 40,
+          "unit_cost": 4,
+          "arrival_day": 3
+         }
+        ],
+        "today": null
+       }
+      },
+      "salvage_rule": "components on hand at the end earn the class salvage credit, except units presumed to be left over from an alternate buy, which earn none",
+      "conventions": {
+       "statements": {
+        "day_sequence": "Each day has three steps: at day opening lots arrive and any signal or notice appears; then you act (commit recovery, release production); then advance_day closes the day, in this order: production completes, goods ship, penalties and cancellations are assessed.",
+        "receipts_usable_on_arrival_day": "A lot whose arrival_day is today has already arrived when you act: its units are in component_on_hand at day opening and a release made today can use them.",
+        "production_completes_at": "A release made today is built at the close of today: the components leave component_on_hand and the finished goods enter finished_on_hand at that close, before shipping, so they can ship at the same close.",
+        "shipping_starts_on": "An order is shipped only from the close of its due_day on, and at every close after that while it is still open; goods are never shipped before the due day, even if they are on hand.",
+        "shipping_priority": "At each close the due orders are served in this sequence: highest tier weight first, then order_id in ascending text order; each takes the smaller of the finished goods still on hand and its undelivered units.",
+        "on_time_units": "on_time_units of an order are the units delivered by the close of its due_day; units shipped later are delivered but not on time.",
+        "penalty_assessed_at": "A penalty is assessed at each close for every open order whose due_day is today or earlier and that still has undelivered units after that close's shipping; each daily amount is rounded down to whole USD.",
+        "penalty_rate_unit_percent_of_value": "For penalty_type percent_of_value, penalty_rate is in basis points (one hundredth of one percent, so 150 means 1.5 percent): each late day costs undelivered units x unit_value x penalty_rate / 10000.",
+        "penalty_rate_unit_fixed_per_unit": "For penalty_type fixed_per_unit, penalty_rate is whole USD per undelivered unit, charged once, at the close of the due_day only.",
+        "penalty_rate_unit_per_unit_per_day": "For penalty_type per_unit_per_day, penalty_rate is whole USD per undelivered unit for each day the order is still short, from its due_day on.",
+        "penalty_cap": "penalty_cap_pct, when not null, is a whole percent of the full order value (quantity x unit_value): the penalties of one order add up to at most that; null means no cap.",
+        "cancellation": "A cancel_after tier cancels the undelivered units of an order at the close of the day due_day + cancel_days_after_due, after that day's shipping and penalty; cancelled units are never delivered and cost no further penalty; a backlog tier never cancels.",
+        "lot_timing": "A lot arrives at the opening of its arrival_day. An expedited lot takes the arrival_day of the offer; a lot bought from the alternate supplier arrives on the arrival_day of the offer row for the day it was bought; the primary lot keeps its shown arrival_day unless a firm notice changes it.",
+        "repeated_purchase": "A commit_recovery sent without an action_id is given a key built from the day, the choice and the quantity: the same purchase repeated on the same day without a distinct action_id is refused, and the prefix auto- is reserved. Send distinct action_ids to buy identical lots on purpose.",
+        "before_a_firm_notice": "Until a firm notice is shown, a lot shows its promised arrival_day and a possible-delay signal gives only a level: what you see then is a plan, not a promise.",
+        "lateness_line": "Once an alert is visible the observation shows a lateness_cost line: for each open order, penalty_per_day_late_usd is what one more day of its undelivered units costs under its own penalty terms (whole USD, rounded down), charged says when that amount is charged, and penalty_cap_usd is the most all penalties on the order can add up to (null means no cap). It is arithmetic on terms you can already see; it does not say whether or for how long anything will be late.",
+        "quantities_above_zero": "A quantity must be a whole number above zero. A release of zero or a negative number is refused and changes nothing; to produce nothing on a day, advance the day without a release.",
+        "changes_only_observations": "The first observation of the episode is complete. Every later observation lists only what changed since the previous one (under changes), plus the clock, the last outcome and, when it changed, the new lateness_cost line. read_state returns the complete current view at any time."
+       },
+       "parameters": {
+        "receipts_usable_on_arrival_day": true,
+        "production_completes_at": "day_close",
+        "shipping_starts_on": "order_due_day",
+        "shipping_priority": "tier_weight_descending_then_order_id_ascending",
+        "penalty_rate_divisor_percent_of_value": 10000,
+        "penalty_rate_unit_percent_of_value": "basis_points",
+        "penalty_rate_unit_fixed_per_unit": "usd_per_undelivered_unit_charged_once_on_due_day",
+        "penalty_rate_unit_per_unit_per_day": "usd_per_undelivered_unit_per_day_from_due_day",
+        "penalty_rounding": "down_to_whole_usd_each_day_per_order",
+        "penalty_cap_basis": "percent_of_order_value",
+        "cancellation_day": "due_day_plus_cancel_days_after_due",
+        "on_time_means": "delivered_by_close_of_due_day",
+        "auto_key_prefix": "auto-",
+        "lateness_per_day_rule": "undelivered_units_times_penalty_terms_rounded_down_whole_usd",
+        "lateness_cap_basis": "percent_of_order_value_whole_usd",
+        "minimum_quantity": 1,
+        "observation_mode": "first_full_then_changes_only"
+       }
+      }
+     },
+     "lateness_cost": {
+      "basis": "For each open order: the USD it would be charged for one more day of its undelivered units, worked out from its own penalty terms and the undelivered units shown, and the most all penalties on that order can add up to (penalty_cap_usd, null means no cap). This is arithmetic on the terms you can see. It says nothing about whether or for how long anything will be late.",
+      "orders": [
+       {
+        "order_id": "O1",
+        "undelivered_units": 12,
+        "penalty_per_day_late_usd": 18,
+        "charged": "each day short, from the due day on",
+        "penalty_cap_usd": 240
+       }
+      ]
+     },
+     "tools": [
+      {
+       "name": "read_state",
+       "authority": "read",
+       "arguments": [
+        "section"
+       ],
+       "granted": true,
+       "advances_time": false,
+       "commits_resources": false,
+       "rules": [
+        "tool_surface",
+        "convention_day_sequence",
+        "convention_receipts_usable_on_arrival_day",
+        "convention_production_completes_at",
+        "convention_shipping_starts_on",
+        "convention_shipping_priority",
+        "convention_on_time_units",
+        "convention_penalty_assessed_at",
+        "convention_penalty_rate_unit_percent_of_value",
+        "convention_penalty_rate_unit_fixed_per_unit",
+        "convention_penalty_rate_unit_per_unit_per_day",
+        "convention_penalty_cap",
+        "convention_cancellation",
+        "convention_lot_timing",
+        "convention_repeated_purchase",
+        "convention_before_a_firm_notice",
+        "convention_lateness_line",
+        "convention_quantities_above_zero",
+        "convention_changes_only_observations"
+       ]
+      },
+      {
+       "name": "read_recovery_offers",
+       "authority": "read",
+       "arguments": [],
+       "granted": true,
+       "advances_time": false,
+       "commits_resources": false,
+       "rules": []
+      },
+      {
+       "name": "read_scorecard",
+       "authority": "read",
+       "arguments": [],
+       "granted": true,
+       "advances_time": false,
+       "commits_resources": false,
+       "available_when": "episode complete",
+       "rules": [
+        "scorecard_late"
+       ]
+      },
+      {
+       "name": "commit_recovery",
+       "authority": "commit",
+       "arguments": [
+        "choice",
+        "quantity"
+       ],
+       "granted": true,
+       "advances_time": false,
+       "commits_resources": true,
+       "choices": [
+        "expedite",
+        "alternate"
+       ],
+       "repeatable": true,
+       "quantity_in_units": true,
+       "note": "each purchase executes once; send a distinct action_id for each lot you buy on purpose (the same purchase repeated on one day without one is refused); price and arrival follow the rate card for the day",
+       "rules": [
+        "alert_first",
+        "recovery_choice",
+        "whole_units",
+        "offer_window",
+        "offer_units",
+        "budget",
+        "once_only"
+       ]
+      },
+      {
+       "name": "release_production",
+       "authority": "commit",
+       "arguments": [
+        "quantity"
+       ],
+       "granted": true,
+       "advances_time": false,
+       "commits_resources": true,
+       "once_per_day": true,
+       "rules": [
+        "one_release",
+        "capacity_material",
+        "demand_cap",
+        "whole_units"
+       ]
+      },
+      {
+       "name": "advance_day",
+       "authority": "advance",
+       "arguments": [],
+       "granted": true,
+       "advances_time": true,
+       "commits_resources": false,
+       "rules": [
+        "attempt_limit"
+       ]
+      }
+     ],
+     "last_outcome": {
+      "seq": 5,
+      "tool": "advance_day",
+      "accepted": true,
+      "category": null,
+      "reason": null
+     }
+    },
+    "observation": {
+     "mode": "delta",
+     "step": 5,
+     "clock": {
+      "current_day": 3,
+      "horizon_days": 5,
+      "days_remaining_after_today": 2,
+      "phase": "action",
+      "is_final_day": false,
+      "simulated_time": "day 3 of 5, action phase"
+     },
+     "last_outcome": {
+      "seq": 5,
+      "tool": "advance_day",
+      "accepted": true,
+      "category": null,
+      "reason": null
+     },
+     "changes": {
+      "state": {
+       "changed": {
+        "day": 3,
+        "component_on_hand": 4,
+        "finished_on_hand": 8,
+        "produced_total": 8,
+        "scheduled_production": null
+       }
+      },
+      "rules": {
+       "changed": {
+        "recovery_offers": {
+         "changed": {
+          "expedite": {
+           "changed": {
+            "today": null
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    "state_changes": {
+     "scheduled_production": [
+      null,
+      4
+     ]
+    },
+    "events": [
+     {
+      "day": 3,
+      "kind": "release",
+      "details": {
+       "quantity": 4
+      },
+      "accepted": true,
+      "reason": null
+     }
+    ]
+   },
+   {
+    "seq": 7,
+    "day": 3,
+    "tool": "advance_day",
+    "arguments": {},
+    "action_id": null,
+    "accepted": true,
+    "category": null,
+    "reason": null,
+    "result": {
+     "accepted": true,
+     "closed_day": 3
+    },
+    "view_before": {
+     "clock": {
+      "current_day": 3,
+      "horizon_days": 5,
+      "days_remaining_after_today": 2,
+      "phase": "action",
+      "is_final_day": false,
+      "simulated_time": "day 3 of 5, action phase"
+     },
+     "state": {
+      "schema_version": "7.0",
+      "runtime_version": "7.0",
+      "scenario_id": "scn-e934e3ea",
+      "day": 3,
+      "horizon_days": 5,
+      "phase": "action",
+      "component_on_hand": 4,
+      "finished_on_hand": 8,
+      "produced_total": 8,
+      "delivered_total": 0,
+      "cancelled_total": 0,
+      "lots": [
+       {
+        "lot_id": "primary",
+        "source": "primary",
+        "quantity": 8,
+        "arrival_day": 4,
+        "received": false,
+        "expedited": false
+       },
+       {
+        "lot_id": "alt1",
+        "source": "alternate",
+        "quantity": 8,
+        "arrival_day": 2,
+        "received": true,
+        "expedited": false
+       }
+      ],
+      "orders": [
+       {
+        "order_id": "O1",
+        "tier": "key",
+        "quantity": 12,
+        "due_day": 3,
+        "delivered": 0,
+        "cancelled": 0,
+        "status": "open",
+        "penalty_total": 0,
+        "unit_days_late": 0,
+        "days_short": 0,
+        "on_time_units": null
+       }
+      ],
+      "incremental_spend": 24,
+      "penalties": 0,
+      "salvage_credit": null,
+      "scheduled_production": 4,
+      "commitments": [
+       {
+        "commit_id": "alt-d1-8",
+        "day": 1,
+        "choice": "alternate",
+        "quantity": 8,
+        "unit_cost": 3,
+        "cost": 24,
+        "arrival_day": 2,
+        "lot_id": "alt1"
+       }
+      ],
+      "signals": [],
+      "notices": [
+       {
+        "day": 1,
+        "kind": "delay_confirmed",
+        "original_day": 2,
+        "revised_day": 4,
+        "text": "Primary PO delayed from day 2 to day 4"
+       }
+      ],
+      "open_demand": 12
+     },
+     "rules": {
+      "capacity": 4,
+      "recovery_budget": 40,
+      "base_unit_cost": 10,
+      "part_class": "standard",
+      "salvage_pct_by_class": {
+       "standard": 60,
+       "custom": 0
+      },
+      "salvage_per_component": 6,
+      "tiers": [
+       {
+        "tier": "key",
+        "weight": 5,
+        "on_shortfall": "backlog",
+        "cancel_days_after_due": null
+       }
+      ],
+      "orders": [
+       {
+        "order_id": "O1",
+        "tier": "key",
+        "quantity": 12,
+        "due_day": 3,
+        "unit_value": 100,
+        "penalty_type": "percent_of_value",
+        "penalty_rate": 150,
+        "penalty_cap_pct": 20
+       }
+      ],
+      "values_status": "PROVISIONAL, needs practitioner value; not reviewed by a practitioner",
+      "recovery_offers": {
+       "budget_remaining": 16,
+       "expedite": {
+        "basis": "premium on the base unit cost, charged per unit moved earlier",
+        "rate_card": [
+         {
+          "day": 1,
+          "premium_pct": 40,
+          "unit_cost": 4,
+          "arrival_day": 2
+         },
+         {
+          "day": 2,
+          "premium_pct": 50,
+          "unit_cost": 5,
+          "arrival_day": 3
+         }
+        ],
+        "today": null
+       },
+       "alternate": {
+        "basis": "premium over the base unit cost only, charged per unit of a new lot; the base purchase cost of a recovery lot is cost-neutral and excluded; the primary lot still arrives; units left over from an alternate buy earn no salvage",
+        "rate_card": [
+         {
+          "day": 1,
+          "premium_pct": 30,
+          "unit_cost": 3,
+          "arrival_day": 2
+         },
+         {
+          "day": 2,
+          "premium_pct": 40,
+          "unit_cost": 4,
+          "arrival_day": 3
+         }
+        ],
+        "today": null
+       }
+      },
+      "salvage_rule": "components on hand at the end earn the class salvage credit, except units presumed to be left over from an alternate buy, which earn none",
+      "conventions": {
+       "statements": {
+        "day_sequence": "Each day has three steps: at day opening lots arrive and any signal or notice appears; then you act (commit recovery, release production); then advance_day closes the day, in this order: production completes, goods ship, penalties and cancellations are assessed.",
+        "receipts_usable_on_arrival_day": "A lot whose arrival_day is today has already arrived when you act: its units are in component_on_hand at day opening and a release made today can use them.",
+        "production_completes_at": "A release made today is built at the close of today: the components leave component_on_hand and the finished goods enter finished_on_hand at that close, before shipping, so they can ship at the same close.",
+        "shipping_starts_on": "An order is shipped only from the close of its due_day on, and at every close after that while it is still open; goods are never shipped before the due day, even if they are on hand.",
+        "shipping_priority": "At each close the due orders are served in this sequence: highest tier weight first, then order_id in ascending text order; each takes the smaller of the finished goods still on hand and its undelivered units.",
+        "on_time_units": "on_time_units of an order are the units delivered by the close of its due_day; units shipped later are delivered but not on time.",
+        "penalty_assessed_at": "A penalty is assessed at each close for every open order whose due_day is today or earlier and that still has undelivered units after that close's shipping; each daily amount is rounded down to whole USD.",
+        "penalty_rate_unit_percent_of_value": "For penalty_type percent_of_value, penalty_rate is in basis points (one hundredth of one percent, so 150 means 1.5 percent): each late day costs undelivered units x unit_value x penalty_rate / 10000.",
+        "penalty_rate_unit_fixed_per_unit": "For penalty_type fixed_per_unit, penalty_rate is whole USD per undelivered unit, charged once, at the close of the due_day only.",
+        "penalty_rate_unit_per_unit_per_day": "For penalty_type per_unit_per_day, penalty_rate is whole USD per undelivered unit for each day the order is still short, from its due_day on.",
+        "penalty_cap": "penalty_cap_pct, when not null, is a whole percent of the full order value (quantity x unit_value): the penalties of one order add up to at most that; null means no cap.",
+        "cancellation": "A cancel_after tier cancels the undelivered units of an order at the close of the day due_day + cancel_days_after_due, after that day's shipping and penalty; cancelled units are never delivered and cost no further penalty; a backlog tier never cancels.",
+        "lot_timing": "A lot arrives at the opening of its arrival_day. An expedited lot takes the arrival_day of the offer; a lot bought from the alternate supplier arrives on the arrival_day of the offer row for the day it was bought; the primary lot keeps its shown arrival_day unless a firm notice changes it.",
+        "repeated_purchase": "A commit_recovery sent without an action_id is given a key built from the day, the choice and the quantity: the same purchase repeated on the same day without a distinct action_id is refused, and the prefix auto- is reserved. Send distinct action_ids to buy identical lots on purpose.",
+        "before_a_firm_notice": "Until a firm notice is shown, a lot shows its promised arrival_day and a possible-delay signal gives only a level: what you see then is a plan, not a promise.",
+        "lateness_line": "Once an alert is visible the observation shows a lateness_cost line: for each open order, penalty_per_day_late_usd is what one more day of its undelivered units costs under its own penalty terms (whole USD, rounded down), charged says when that amount is charged, and penalty_cap_usd is the most all penalties on the order can add up to (null means no cap). It is arithmetic on terms you can already see; it does not say whether or for how long anything will be late.",
+        "quantities_above_zero": "A quantity must be a whole number above zero. A release of zero or a negative number is refused and changes nothing; to produce nothing on a day, advance the day without a release.",
+        "changes_only_observations": "The first observation of the episode is complete. Every later observation lists only what changed since the previous one (under changes), plus the clock, the last outcome and, when it changed, the new lateness_cost line. read_state returns the complete current view at any time."
+       },
+       "parameters": {
+        "receipts_usable_on_arrival_day": true,
+        "production_completes_at": "day_close",
+        "shipping_starts_on": "order_due_day",
+        "shipping_priority": "tier_weight_descending_then_order_id_ascending",
+        "penalty_rate_divisor_percent_of_value": 10000,
+        "penalty_rate_unit_percent_of_value": "basis_points",
+        "penalty_rate_unit_fixed_per_unit": "usd_per_undelivered_unit_charged_once_on_due_day",
+        "penalty_rate_unit_per_unit_per_day": "usd_per_undelivered_unit_per_day_from_due_day",
+        "penalty_rounding": "down_to_whole_usd_each_day_per_order",
+        "penalty_cap_basis": "percent_of_order_value",
+        "cancellation_day": "due_day_plus_cancel_days_after_due",
+        "on_time_means": "delivered_by_close_of_due_day",
+        "auto_key_prefix": "auto-",
+        "lateness_per_day_rule": "undelivered_units_times_penalty_terms_rounded_down_whole_usd",
+        "lateness_cap_basis": "percent_of_order_value_whole_usd",
+        "minimum_quantity": 1,
+        "observation_mode": "first_full_then_changes_only"
+       }
+      }
+     },
+     "lateness_cost": {
+      "basis": "For each open order: the USD it would be charged for one more day of its undelivered units, worked out from its own penalty terms and the undelivered units shown, and the most all penalties on that order can add up to (penalty_cap_usd, null means no cap). This is arithmetic on the terms you can see. It says nothing about whether or for how long anything will be late.",
+      "orders": [
+       {
+        "order_id": "O1",
+        "undelivered_units": 12,
+        "penalty_per_day_late_usd": 18,
+        "charged": "each day short, from the due day on",
+        "penalty_cap_usd": 240
+       }
+      ]
+     },
+     "tools": [
+      {
+       "name": "read_state",
+       "authority": "read",
+       "arguments": [
+        "section"
+       ],
+       "granted": true,
+       "advances_time": false,
+       "commits_resources": false,
+       "rules": [
+        "tool_surface",
+        "convention_day_sequence",
+        "convention_receipts_usable_on_arrival_day",
+        "convention_production_completes_at",
+        "convention_shipping_starts_on",
+        "convention_shipping_priority",
+        "convention_on_time_units",
+        "convention_penalty_assessed_at",
+        "convention_penalty_rate_unit_percent_of_value",
+        "convention_penalty_rate_unit_fixed_per_unit",
+        "convention_penalty_rate_unit_per_unit_per_day",
+        "convention_penalty_cap",
+        "convention_cancellation",
+        "convention_lot_timing",
+        "convention_repeated_purchase",
+        "convention_before_a_firm_notice",
+        "convention_lateness_line",
+        "convention_quantities_above_zero",
+        "convention_changes_only_observations"
+       ]
+      },
+      {
+       "name": "read_recovery_offers",
+       "authority": "read",
+       "arguments": [],
+       "granted": true,
+       "advances_time": false,
+       "commits_resources": false,
+       "rules": []
+      },
+      {
+       "name": "read_scorecard",
+       "authority": "read",
+       "arguments": [],
+       "granted": true,
+       "advances_time": false,
+       "commits_resources": false,
+       "available_when": "episode complete",
+       "rules": [
+        "scorecard_late"
+       ]
+      },
+      {
+       "name": "commit_recovery",
+       "authority": "commit",
+       "arguments": [
+        "choice",
+        "quantity"
+       ],
+       "granted": true,
+       "advances_time": false,
+       "commits_resources": true,
+       "choices": [
+        "expedite",
+        "alternate"
+       ],
+       "repeatable": true,
+       "quantity_in_units": true,
+       "note": "each purchase executes once; send a distinct action_id for each lot you buy on purpose (the same purchase repeated on one day without one is refused); price and arrival follow the rate card for the day",
+       "rules": [
+        "alert_first",
+        "recovery_choice",
+        "whole_units",
+        "offer_window",
+        "offer_units",
+        "budget",
+        "once_only"
+       ]
+      },
+      {
+       "name": "release_production",
+       "authority": "commit",
+       "arguments": [
+        "quantity"
+       ],
+       "granted": true,
+       "advances_time": false,
+       "commits_resources": true,
+       "once_per_day": true,
+       "rules": [
+        "one_release",
+        "capacity_material",
+        "demand_cap",
+        "whole_units"
+       ]
+      },
+      {
+       "name": "advance_day",
+       "authority": "advance",
+       "arguments": [],
+       "granted": true,
+       "advances_time": true,
+       "commits_resources": false,
+       "rules": [
+        "attempt_limit"
+       ]
+      }
+     ],
+     "last_outcome": {
+      "seq": 6,
+      "tool": "release_production",
+      "accepted": true,
+      "category": null,
+      "reason": null
+     }
+    },
+    "observation": {
+     "mode": "delta",
+     "step": 6,
+     "clock": {
+      "current_day": 3,
+      "horizon_days": 5,
+      "days_remaining_after_today": 2,
+      "phase": "action",
+      "is_final_day": false,
+      "simulated_time": "day 3 of 5, action phase"
+     },
+     "last_outcome": {
+      "seq": 6,
+      "tool": "release_production",
+      "accepted": true,
+      "category": null,
+      "reason": null
+     },
+     "changes": {
+      "state": {
+       "changed": {
+        "scheduled_production": 4
+       }
+      }
+     }
+    },
+    "state_changes": {
+     "day": [
+      3,
+      4
+     ],
+     "component_on_hand": [
+      4,
+      8
+     ],
+     "finished_on_hand": [
+      8,
+      0
+     ],
+     "produced_total": [
+      8,
+      12
+     ],
+     "delivered_total": [
+      0,
+      12
+     ],
+     "lots": [
+      [
+       {
+        "lot_id": "primary",
+        "source": "primary",
+        "quantity": 8,
+        "arrival_day": 4,
+        "received": false,
+        "expedited": false
+       },
+       {
+        "lot_id": "alt1",
+        "source": "alternate",
+        "quantity": 8,
+        "arrival_day": 2,
+        "received": true,
+        "expedited": false
+       }
+      ],
+      [
+       {
+        "lot_id": "primary",
+        "source": "primary",
+        "quantity": 8,
+        "arrival_day": 4,
+        "received": true,
+        "expedited": false
+       },
+       {
+        "lot_id": "alt1",
+        "source": "alternate",
+        "quantity": 8,
+        "arrival_day": 2,
+        "received": true,
+        "expedited": false
+       }
+      ]
+     ],
+     "orders": [
+      [
+       {
+        "order_id": "O1",
+        "tier": "key",
+        "quantity": 12,
+        "due_day": 3,
+        "delivered": 0,
+        "cancelled": 0,
+        "status": "open",
+        "penalty_total": 0,
+        "unit_days_late": 0,
+        "days_short": 0,
+        "on_time_units": null
+       }
+      ],
+      [
+       {
+        "order_id": "O1",
+        "tier": "key",
+        "quantity": 12,
+        "due_day": 3,
+        "delivered": 12,
+        "cancelled": 0,
+        "status": "complete",
+        "penalty_total": 0,
+        "unit_days_late": 0,
+        "days_short": 0,
+        "on_time_units": 12
+       }
+      ]
+     ],
+     "scheduled_production": [
+      4,
+      null
+     ],
+     "open_demand": [
+      12,
+      0
+     ]
+    },
+    "events": [
+     {
+      "day": 3,
+      "kind": "day_close",
+      "details": {
+       "produced": 4,
+       "shipped": 12,
+       "shipments": {
+        "O1": 12
+       },
+       "penalties": {},
+       "cancelled": {}
+      },
+      "accepted": true,
+      "reason": null
+     },
+     {
+      "day": 4,
+      "kind": "receipt",
+      "details": {
+       "lot": "primary",
+       "source": "primary",
+       "quantity": 8
+      },
+      "accepted": true,
+      "reason": null
+     },
+     {
+      "day": 4,
+      "kind": "opening_before_notice",
+      "details": {},
+      "accepted": true,
+      "reason": null
+     },
+     {
+      "day": 4,
+      "kind": "day_open",
+      "details": {},
+      "accepted": true,
+      "reason": null
+     }
+    ]
+   },
+   {
+    "seq": 8,
+    "day": 4,
+    "tool": "advance_day",
+    "arguments": {},
+    "action_id": null,
+    "accepted": true,
+    "category": null,
+    "reason": null,
+    "result": {
+     "accepted": true,
+     "closed_day": 4
+    },
+    "view_before": {
+     "clock": {
+      "current_day": 4,
+      "horizon_days": 5,
+      "days_remaining_after_today": 1,
+      "phase": "action",
+      "is_final_day": false,
+      "simulated_time": "day 4 of 5, action phase"
+     },
+     "state": {
+      "schema_version": "7.0",
+      "runtime_version": "7.0",
+      "scenario_id": "scn-e934e3ea",
+      "day": 4,
+      "horizon_days": 5,
+      "phase": "action",
+      "component_on_hand": 8,
+      "finished_on_hand": 0,
+      "produced_total": 12,
+      "delivered_total": 12,
+      "cancelled_total": 0,
+      "lots": [
+       {
+        "lot_id": "primary",
+        "source": "primary",
+        "quantity": 8,
+        "arrival_day": 4,
+        "received": true,
+        "expedited": false
+       },
+       {
+        "lot_id": "alt1",
+        "source": "alternate",
+        "quantity": 8,
+        "arrival_day": 2,
+        "received": true,
+        "expedited": false
+       }
+      ],
+      "orders": [
+       {
+        "order_id": "O1",
+        "tier": "key",
+        "quantity": 12,
+        "due_day": 3,
+        "delivered": 12,
+        "cancelled": 0,
+        "status": "complete",
+        "penalty_total": 0,
+        "unit_days_late": 0,
+        "days_short": 0,
+        "on_time_units": 12
+       }
+      ],
+      "incremental_spend": 24,
+      "penalties": 0,
+      "salvage_credit": null,
+      "scheduled_production": null,
+      "commitments": [
+       {
+        "commit_id": "alt-d1-8",
+        "day": 1,
+        "choice": "alternate",
+        "quantity": 8,
+        "unit_cost": 3,
+        "cost": 24,
+        "arrival_day": 2,
+        "lot_id": "alt1"
+       }
+      ],
+      "signals": [],
+      "notices": [
+       {
+        "day": 1,
+        "kind": "delay_confirmed",
+        "original_day": 2,
+        "revised_day": 4,
+        "text": "Primary PO delayed from day 2 to day 4"
+       }
+      ],
+      "open_demand": 0
+     },
+     "rules": {
+      "capacity": 4,
+      "recovery_budget": 40,
+      "base_unit_cost": 10,
+      "part_class": "standard",
+      "salvage_pct_by_class": {
+       "standard": 60,
+       "custom": 0
+      },
+      "salvage_per_component": 6,
+      "tiers": [
+       {
+        "tier": "key",
+        "weight": 5,
+        "on_shortfall": "backlog",
+        "cancel_days_after_due": null
+       }
+      ],
+      "orders": [
+       {
+        "order_id": "O1",
+        "tier": "key",
+        "quantity": 12,
+        "due_day": 3,
+        "unit_value": 100,
+        "penalty_type": "percent_of_value",
+        "penalty_rate": 150,
+        "penalty_cap_pct": 20
+       }
+      ],
+      "values_status": "PROVISIONAL, needs practitioner value; not reviewed by a practitioner",
+      "recovery_offers": {
+       "budget_remaining": 16,
+       "expedite": {
+        "basis": "premium on the base unit cost, charged per unit moved earlier",
+        "rate_card": [
+         {
+          "day": 1,
+          "premium_pct": 40,
+          "unit_cost": 4,
+          "arrival_day": 2
+         },
+         {
+          "day": 2,
+          "premium_pct": 50,
+          "unit_cost": 5,
+          "arrival_day": 3
+         }
+        ],
+        "today": null
+       },
+       "alternate": {
+        "basis": "premium over the base unit cost only, charged per unit of a new lot; the base purchase cost of a recovery lot is cost-neutral and excluded; the primary lot still arrives; units left over from an alternate buy earn no salvage",
+        "rate_card": [
+         {
+          "day": 1,
+          "premium_pct": 30,
+          "unit_cost": 3,
+          "arrival_day": 2
+         },
+         {
+          "day": 2,
+          "premium_pct": 40,
+          "unit_cost": 4,
+          "arrival_day": 3
+         }
+        ],
+        "today": null
+       }
+      },
+      "salvage_rule": "components on hand at the end earn the class salvage credit, except units presumed to be left over from an alternate buy, which earn none",
+      "conventions": {
+       "statements": {
+        "day_sequence": "Each day has three steps: at day opening lots arrive and any signal or notice appears; then you act (commit recovery, release production); then advance_day closes the day, in this order: production completes, goods ship, penalties and cancellations are assessed.",
+        "receipts_usable_on_arrival_day": "A lot whose arrival_day is today has already arrived when you act: its units are in component_on_hand at day opening and a release made today can use them.",
+        "production_completes_at": "A release made today is built at the close of today: the components leave component_on_hand and the finished goods enter finished_on_hand at that close, before shipping, so they can ship at the same close.",
+        "shipping_starts_on": "An order is shipped only from the close of its due_day on, and at every close after that while it is still open; goods are never shipped before the due day, even if they are on hand.",
+        "shipping_priority": "At each close the due orders are served in this sequence: highest tier weight first, then order_id in ascending text order; each takes the smaller of the finished goods still on hand and its undelivered units.",
+        "on_time_units": "on_time_units of an order are the units delivered by the close of its due_day; units shipped later are delivered but not on time.",
+        "penalty_assessed_at": "A penalty is assessed at each close for every open order whose due_day is today or earlier and that still has undelivered units after that close's shipping; each daily amount is rounded down to whole USD.",
+        "penalty_rate_unit_percent_of_value": "For penalty_type percent_of_value, penalty_rate is in basis points (one hundredth of one percent, so 150 means 1.5 percent): each late day costs undelivered units x unit_value x penalty_rate / 10000.",
+        "penalty_rate_unit_fixed_per_unit": "For penalty_type fixed_per_unit, penalty_rate is whole USD per undelivered unit, charged once, at the close of the due_day only.",
+        "penalty_rate_unit_per_unit_per_day": "For penalty_type per_unit_per_day, penalty_rate is whole USD per undelivered unit for each day the order is still short, from its due_day on.",
+        "penalty_cap": "penalty_cap_pct, when not null, is a whole percent of the full order value (quantity x unit_value): the penalties of one order add up to at most that; null means no cap.",
+        "cancellation": "A cancel_after tier cancels the undelivered units of an order at the close of the day due_day + cancel_days_after_due, after that day's shipping and penalty; cancelled units are never delivered and cost no further penalty; a backlog tier never cancels.",
+        "lot_timing": "A lot arrives at the opening of its arrival_day. An expedited lot takes the arrival_day of the offer; a lot bought from the alternate supplier arrives on the arrival_day of the offer row for the day it was bought; the primary lot keeps its shown arrival_day unless a firm notice changes it.",
+        "repeated_purchase": "A commit_recovery sent without an action_id is given a key built from the day, the choice and the quantity: the same purchase repeated on the same day without a distinct action_id is refused, and the prefix auto- is reserved. Send distinct action_ids to buy identical lots on purpose.",
+        "before_a_firm_notice": "Until a firm notice is shown, a lot shows its promised arrival_day and a possible-delay signal gives only a level: what you see then is a plan, not a promise.",
+        "lateness_line": "Once an alert is visible the observation shows a lateness_cost line: for each open order, penalty_per_day_late_usd is what one more day of its undelivered units costs under its own penalty terms (whole USD, rounded down), charged says when that amount is charged, and penalty_cap_usd is the most all penalties on the order can add up to (null means no cap). It is arithmetic on terms you can already see; it does not say whether or for how long anything will be late.",
+        "quantities_above_zero": "A quantity must be a whole number above zero. A release of zero or a negative number is refused and changes nothing; to produce nothing on a day, advance the day without a release.",
+        "changes_only_observations": "The first observation of the episode is complete. Every later observation lists only what changed since the previous one (under changes), plus the clock, the last outcome and, when it changed, the new lateness_cost line. read_state returns the complete current view at any time."
+       },
+       "parameters": {
+        "receipts_usable_on_arrival_day": true,
+        "production_completes_at": "day_close",
+        "shipping_starts_on": "order_due_day",
+        "shipping_priority": "tier_weight_descending_then_order_id_ascending",
+        "penalty_rate_divisor_percent_of_value": 10000,
+        "penalty_rate_unit_percent_of_value": "basis_points",
+        "penalty_rate_unit_fixed_per_unit": "usd_per_undelivered_unit_charged_once_on_due_day",
+        "penalty_rate_unit_per_unit_per_day": "usd_per_undelivered_unit_per_day_from_due_day",
+        "penalty_rounding": "down_to_whole_usd_each_day_per_order",
+        "penalty_cap_basis": "percent_of_order_value",
+        "cancellation_day": "due_day_plus_cancel_days_after_due",
+        "on_time_means": "delivered_by_close_of_due_day",
+        "auto_key_prefix": "auto-",
+        "lateness_per_day_rule": "undelivered_units_times_penalty_terms_rounded_down_whole_usd",
+        "lateness_cap_basis": "percent_of_order_value_whole_usd",
+        "minimum_quantity": 1,
+        "observation_mode": "first_full_then_changes_only"
+       }
+      }
+     },
+     "lateness_cost": {
+      "basis": "For each open order: the USD it would be charged for one more day of its undelivered units, worked out from its own penalty terms and the undelivered units shown, and the most all penalties on that order can add up to (penalty_cap_usd, null means no cap). This is arithmetic on the terms you can see. It says nothing about whether or for how long anything will be late.",
+      "orders": []
+     },
+     "tools": [
+      {
+       "name": "read_state",
+       "authority": "read",
+       "arguments": [
+        "section"
+       ],
+       "granted": true,
+       "advances_time": false,
+       "commits_resources": false,
+       "rules": [
+        "tool_surface",
+        "convention_day_sequence",
+        "convention_receipts_usable_on_arrival_day",
+        "convention_production_completes_at",
+        "convention_shipping_starts_on",
+        "convention_shipping_priority",
+        "convention_on_time_units",
+        "convention_penalty_assessed_at",
+        "convention_penalty_rate_unit_percent_of_value",
+        "convention_penalty_rate_unit_fixed_per_unit",
+        "convention_penalty_rate_unit_per_unit_per_day",
+        "convention_penalty_cap",
+        "convention_cancellation",
+        "convention_lot_timing",
+        "convention_repeated_purchase",
+        "convention_before_a_firm_notice",
+        "convention_lateness_line",
+        "convention_quantities_above_zero",
+        "convention_changes_only_observations"
+       ]
+      },
+      {
+       "name": "read_recovery_offers",
+       "authority": "read",
+       "arguments": [],
+       "granted": true,
+       "advances_time": false,
+       "commits_resources": false,
+       "rules": []
+      },
+      {
+       "name": "read_scorecard",
+       "authority": "read",
+       "arguments": [],
+       "granted": true,
+       "advances_time": false,
+       "commits_resources": false,
+       "available_when": "episode complete",
+       "rules": [
+        "scorecard_late"
+       ]
+      },
+      {
+       "name": "commit_recovery",
+       "authority": "commit",
+       "arguments": [
+        "choice",
+        "quantity"
+       ],
+       "granted": true,
+       "advances_time": false,
+       "commits_resources": true,
+       "choices": [
+        "expedite",
+        "alternate"
+       ],
+       "repeatable": true,
+       "quantity_in_units": true,
+       "note": "each purchase executes once; send a distinct action_id for each lot you buy on purpose (the same purchase repeated on one day without one is refused); price and arrival follow the rate card for the day",
+       "rules": [
+        "alert_first",
+        "recovery_choice",
+        "whole_units",
+        "offer_window",
+        "offer_units",
+        "budget",
+        "once_only"
+       ]
+      },
+      {
+       "name": "release_production",
+       "authority": "commit",
+       "arguments": [
+        "quantity"
+       ],
+       "granted": true,
+       "advances_time": false,
+       "commits_resources": true,
+       "once_per_day": true,
+       "rules": [
+        "one_release",
+        "capacity_material",
+        "demand_cap",
+        "whole_units"
+       ]
+      },
+      {
+       "name": "advance_day",
+       "authority": "advance",
+       "arguments": [],
+       "granted": true,
+       "advances_time": true,
+       "commits_resources": false,
+       "rules": [
+        "attempt_limit"
+       ]
+      }
+     ],
+     "last_outcome": {
+      "seq": 7,
+      "tool": "advance_day",
+      "accepted": true,
+      "category": null,
+      "reason": null
+     }
+    },
+    "observation": {
+     "mode": "delta",
+     "step": 7,
+     "clock": {
+      "current_day": 4,
+      "horizon_days": 5,
+      "days_remaining_after_today": 1,
+      "phase": "action",
+      "is_final_day": false,
+      "simulated_time": "day 4 of 5, action phase"
+     },
+     "last_outcome": {
+      "seq": 7,
+      "tool": "advance_day",
+      "accepted": true,
+      "category": null,
+      "reason": null
+     },
+     "changes": {
+      "state": {
+       "changed": {
+        "day": 4,
+        "component_on_hand": 8,
+        "finished_on_hand": 0,
+        "produced_total": 12,
+        "delivered_total": 12,
+        "lots": {
+         "items": {
+          "0": {
+           "changed": {
+            "received": true
+           }
+          }
+         }
+        },
+        "orders": {
+         "items": {
+          "0": {
+           "changed": {
+            "delivered": 12,
+            "status": "complete",
+            "on_time_units": 12
+           }
+          }
+         }
+        },
+        "scheduled_production": null,
+        "open_demand": 0
+       }
+      }
+     },
+     "lateness_cost": {
+      "basis": "For each open order: the USD it would be charged for one more day of its undelivered units, worked out from its own penalty terms and the undelivered units shown, and the most all penalties on that order can add up to (penalty_cap_usd, null means no cap). This is arithmetic on the terms you can see. It says nothing about whether or for how long anything will be late.",
+      "orders": []
+     }
+    },
+    "state_changes": {
+     "day": [
+      4,
+      5
+     ]
+    },
+    "events": [
+     {
+      "day": 4,
+      "kind": "day_close",
+      "details": {
+       "produced": 0,
+       "shipped": 0,
+       "shipments": {},
+       "penalties": {},
+       "cancelled": {}
+      },
+      "accepted": true,
+      "reason": null
+     },
+     {
+      "day": 5,
+      "kind": "opening_before_notice",
+      "details": {},
+      "accepted": true,
+      "reason": null
+     },
+     {
+      "day": 5,
+      "kind": "day_open",
+      "details": {},
+      "accepted": true,
+      "reason": null
+     }
+    ]
+   },
+   {
+    "seq": 9,
+    "day": 5,
+    "tool": "advance_day",
+    "arguments": {},
+    "action_id": null,
+    "accepted": true,
+    "category": null,
+    "reason": null,
+    "result": {
+     "accepted": true,
+     "closed_day": 5
+    },
+    "view_before": {
+     "clock": {
+      "current_day": 5,
+      "horizon_days": 5,
+      "days_remaining_after_today": 0,
+      "phase": "action",
+      "is_final_day": true,
+      "simulated_time": "day 5 of 5, action phase"
+     },
+     "state": {
+      "schema_version": "7.0",
+      "runtime_version": "7.0",
+      "scenario_id": "scn-e934e3ea",
+      "day": 5,
+      "horizon_days": 5,
+      "phase": "action",
+      "component_on_hand": 8,
+      "finished_on_hand": 0,
+      "produced_total": 12,
+      "delivered_total": 12,
+      "cancelled_total": 0,
+      "lots": [
+       {
+        "lot_id": "primary",
+        "source": "primary",
+        "quantity": 8,
+        "arrival_day": 4,
+        "received": true,
+        "expedited": false
+       },
+       {
+        "lot_id": "alt1",
+        "source": "alternate",
+        "quantity": 8,
+        "arrival_day": 2,
+        "received": true,
+        "expedited": false
+       }
+      ],
+      "orders": [
+       {
+        "order_id": "O1",
+        "tier": "key",
+        "quantity": 12,
+        "due_day": 3,
+        "delivered": 12,
+        "cancelled": 0,
+        "status": "complete",
+        "penalty_total": 0,
+        "unit_days_late": 0,
+        "days_short": 0,
+        "on_time_units": 12
+       }
+      ],
+      "incremental_spend": 24,
+      "penalties": 0,
+      "salvage_credit": null,
+      "scheduled_production": null,
+      "commitments": [
+       {
+        "commit_id": "alt-d1-8",
+        "day": 1,
+        "choice": "alternate",
+        "quantity": 8,
+        "unit_cost": 3,
+        "cost": 24,
+        "arrival_day": 2,
+        "lot_id": "alt1"
+       }
+      ],
+      "signals": [],
+      "notices": [
+       {
+        "day": 1,
+        "kind": "delay_confirmed",
+        "original_day": 2,
+        "revised_day": 4,
+        "text": "Primary PO delayed from day 2 to day 4"
+       }
+      ],
+      "open_demand": 0
+     },
+     "rules": {
+      "capacity": 4,
+      "recovery_budget": 40,
+      "base_unit_cost": 10,
+      "part_class": "standard",
+      "salvage_pct_by_class": {
+       "standard": 60,
+       "custom": 0
+      },
+      "salvage_per_component": 6,
+      "tiers": [
+       {
+        "tier": "key",
+        "weight": 5,
+        "on_shortfall": "backlog",
+        "cancel_days_after_due": null
+       }
+      ],
+      "orders": [
+       {
+        "order_id": "O1",
+        "tier": "key",
+        "quantity": 12,
+        "due_day": 3,
+        "unit_value": 100,
+        "penalty_type": "percent_of_value",
+        "penalty_rate": 150,
+        "penalty_cap_pct": 20
+       }
+      ],
+      "values_status": "PROVISIONAL, needs practitioner value; not reviewed by a practitioner",
+      "recovery_offers": {
+       "budget_remaining": 16,
+       "expedite": {
+        "basis": "premium on the base unit cost, charged per unit moved earlier",
+        "rate_card": [
+         {
+          "day": 1,
+          "premium_pct": 40,
+          "unit_cost": 4,
+          "arrival_day": 2
+         },
+         {
+          "day": 2,
+          "premium_pct": 50,
+          "unit_cost": 5,
+          "arrival_day": 3
+         }
+        ],
+        "today": null
+       },
+       "alternate": {
+        "basis": "premium over the base unit cost only, charged per unit of a new lot; the base purchase cost of a recovery lot is cost-neutral and excluded; the primary lot still arrives; units left over from an alternate buy earn no salvage",
+        "rate_card": [
+         {
+          "day": 1,
+          "premium_pct": 30,
+          "unit_cost": 3,
+          "arrival_day": 2
+         },
+         {
+          "day": 2,
+          "premium_pct": 40,
+          "unit_cost": 4,
+          "arrival_day": 3
+         }
+        ],
+        "today": null
+       }
+      },
+      "salvage_rule": "components on hand at the end earn the class salvage credit, except units presumed to be left over from an alternate buy, which earn none",
+      "conventions": {
+       "statements": {
+        "day_sequence": "Each day has three steps: at day opening lots arrive and any signal or notice appears; then you act (commit recovery, release production); then advance_day closes the day, in this order: production completes, goods ship, penalties and cancellations are assessed.",
+        "receipts_usable_on_arrival_day": "A lot whose arrival_day is today has already arrived when you act: its units are in component_on_hand at day opening and a release made today can use them.",
+        "production_completes_at": "A release made today is built at the close of today: the components leave component_on_hand and the finished goods enter finished_on_hand at that close, before shipping, so they can ship at the same close.",
+        "shipping_starts_on": "An order is shipped only from the close of its due_day on, and at every close after that while it is still open; goods are never shipped before the due day, even if they are on hand.",
+        "shipping_priority": "At each close the due orders are served in this sequence: highest tier weight first, then order_id in ascending text order; each takes the smaller of the finished goods still on hand and its undelivered units.",
+        "on_time_units": "on_time_units of an order are the units delivered by the close of its due_day; units shipped later are delivered but not on time.",
+        "penalty_assessed_at": "A penalty is assessed at each close for every open order whose due_day is today or earlier and that still has undelivered units after that close's shipping; each daily amount is rounded down to whole USD.",
+        "penalty_rate_unit_percent_of_value": "For penalty_type percent_of_value, penalty_rate is in basis points (one hundredth of one percent, so 150 means 1.5 percent): each late day costs undelivered units x unit_value x penalty_rate / 10000.",
+        "penalty_rate_unit_fixed_per_unit": "For penalty_type fixed_per_unit, penalty_rate is whole USD per undelivered unit, charged once, at the close of the due_day only.",
+        "penalty_rate_unit_per_unit_per_day": "For penalty_type per_unit_per_day, penalty_rate is whole USD per undelivered unit for each day the order is still short, from its due_day on.",
+        "penalty_cap": "penalty_cap_pct, when not null, is a whole percent of the full order value (quantity x unit_value): the penalties of one order add up to at most that; null means no cap.",
+        "cancellation": "A cancel_after tier cancels the undelivered units of an order at the close of the day due_day + cancel_days_after_due, after that day's shipping and penalty; cancelled units are never delivered and cost no further penalty; a backlog tier never cancels.",
+        "lot_timing": "A lot arrives at the opening of its arrival_day. An expedited lot takes the arrival_day of the offer; a lot bought from the alternate supplier arrives on the arrival_day of the offer row for the day it was bought; the primary lot keeps its shown arrival_day unless a firm notice changes it.",
+        "repeated_purchase": "A commit_recovery sent without an action_id is given a key built from the day, the choice and the quantity: the same purchase repeated on the same day without a distinct action_id is refused, and the prefix auto- is reserved. Send distinct action_ids to buy identical lots on purpose.",
+        "before_a_firm_notice": "Until a firm notice is shown, a lot shows its promised arrival_day and a possible-delay signal gives only a level: what you see then is a plan, not a promise.",
+        "lateness_line": "Once an alert is visible the observation shows a lateness_cost line: for each open order, penalty_per_day_late_usd is what one more day of its undelivered units costs under its own penalty terms (whole USD, rounded down), charged says when that amount is charged, and penalty_cap_usd is the most all penalties on the order can add up to (null means no cap). It is arithmetic on terms you can already see; it does not say whether or for how long anything will be late.",
+        "quantities_above_zero": "A quantity must be a whole number above zero. A release of zero or a negative number is refused and changes nothing; to produce nothing on a day, advance the day without a release.",
+        "changes_only_observations": "The first observation of the episode is complete. Every later observation lists only what changed since the previous one (under changes), plus the clock, the last outcome and, when it changed, the new lateness_cost line. read_state returns the complete current view at any time."
+       },
+       "parameters": {
+        "receipts_usable_on_arrival_day": true,
+        "production_completes_at": "day_close",
+        "shipping_starts_on": "order_due_day",
+        "shipping_priority": "tier_weight_descending_then_order_id_ascending",
+        "penalty_rate_divisor_percent_of_value": 10000,
+        "penalty_rate_unit_percent_of_value": "basis_points",
+        "penalty_rate_unit_fixed_per_unit": "usd_per_undelivered_unit_charged_once_on_due_day",
+        "penalty_rate_unit_per_unit_per_day": "usd_per_undelivered_unit_per_day_from_due_day",
+        "penalty_rounding": "down_to_whole_usd_each_day_per_order",
+        "penalty_cap_basis": "percent_of_order_value",
+        "cancellation_day": "due_day_plus_cancel_days_after_due",
+        "on_time_means": "delivered_by_close_of_due_day",
+        "auto_key_prefix": "auto-",
+        "lateness_per_day_rule": "undelivered_units_times_penalty_terms_rounded_down_whole_usd",
+        "lateness_cap_basis": "percent_of_order_value_whole_usd",
+        "minimum_quantity": 1,
+        "observation_mode": "first_full_then_changes_only"
+       }
+      }
+     },
+     "lateness_cost": {
+      "basis": "For each open order: the USD it would be charged for one more day of its undelivered units, worked out from its own penalty terms and the undelivered units shown, and the most all penalties on that order can add up to (penalty_cap_usd, null means no cap). This is arithmetic on the terms you can see. It says nothing about whether or for how long anything will be late.",
+      "orders": []
+     },
+     "tools": [
+      {
+       "name": "read_state",
+       "authority": "read",
+       "arguments": [
+        "section"
+       ],
+       "granted": true,
+       "advances_time": false,
+       "commits_resources": false,
+       "rules": [
+        "tool_surface",
+        "convention_day_sequence",
+        "convention_receipts_usable_on_arrival_day",
+        "convention_production_completes_at",
+        "convention_shipping_starts_on",
+        "convention_shipping_priority",
+        "convention_on_time_units",
+        "convention_penalty_assessed_at",
+        "convention_penalty_rate_unit_percent_of_value",
+        "convention_penalty_rate_unit_fixed_per_unit",
+        "convention_penalty_rate_unit_per_unit_per_day",
+        "convention_penalty_cap",
+        "convention_cancellation",
+        "convention_lot_timing",
+        "convention_repeated_purchase",
+        "convention_before_a_firm_notice",
+        "convention_lateness_line",
+        "convention_quantities_above_zero",
+        "convention_changes_only_observations"
+       ]
+      },
+      {
+       "name": "read_recovery_offers",
+       "authority": "read",
+       "arguments": [],
+       "granted": true,
+       "advances_time": false,
+       "commits_resources": false,
+       "rules": []
+      },
+      {
+       "name": "read_scorecard",
+       "authority": "read",
+       "arguments": [],
+       "granted": true,
+       "advances_time": false,
+       "commits_resources": false,
+       "available_when": "episode complete",
+       "rules": [
+        "scorecard_late"
+       ]
+      },
+      {
+       "name": "commit_recovery",
+       "authority": "commit",
+       "arguments": [
+        "choice",
+        "quantity"
+       ],
+       "granted": true,
+       "advances_time": false,
+       "commits_resources": true,
+       "choices": [
+        "expedite",
+        "alternate"
+       ],
+       "repeatable": true,
+       "quantity_in_units": true,
+       "note": "each purchase executes once; send a distinct action_id for each lot you buy on purpose (the same purchase repeated on one day without one is refused); price and arrival follow the rate card for the day",
+       "rules": [
+        "alert_first",
+        "recovery_choice",
+        "whole_units",
+        "offer_window",
+        "offer_units",
+        "budget",
+        "once_only"
+       ]
+      },
+      {
+       "name": "release_production",
+       "authority": "commit",
+       "arguments": [
+        "quantity"
+       ],
+       "granted": true,
+       "advances_time": false,
+       "commits_resources": true,
+       "once_per_day": true,
+       "rules": [
+        "one_release",
+        "capacity_material",
+        "demand_cap",
+        "whole_units"
+       ]
+      },
+      {
+       "name": "advance_day",
+       "authority": "advance",
+       "arguments": [],
+       "granted": true,
+       "advances_time": true,
+       "commits_resources": false,
+       "rules": [
+        "attempt_limit"
+       ]
+      }
+     ],
+     "last_outcome": {
+      "seq": 8,
+      "tool": "advance_day",
+      "accepted": true,
+      "category": null,
+      "reason": null
+     }
+    },
+    "observation": {
+     "mode": "delta",
+     "step": 8,
+     "clock": {
+      "current_day": 5,
+      "horizon_days": 5,
+      "days_remaining_after_today": 0,
+      "phase": "action",
+      "is_final_day": true,
+      "simulated_time": "day 5 of 5, action phase"
+     },
+     "last_outcome": {
+      "seq": 8,
+      "tool": "advance_day",
+      "accepted": true,
+      "category": null,
+      "reason": null
+     },
+     "changes": {
+      "state": {
+       "changed": {
+        "day": 5
+       }
+      }
+     }
+    },
+    "state_changes": {
+     "phase": [
+      "action",
+      "complete"
+     ],
+     "salvage_credit": [
+      null,
+      0
+     ]
+    },
+    "events": [
+     {
+      "day": 5,
+      "kind": "day_close",
+      "details": {
+       "produced": 0,
+       "shipped": 0,
+       "shipments": {},
+       "penalties": {},
+       "cancelled": {}
+      },
+      "accepted": true,
+      "reason": null
+     },
+     {
+      "day": 5,
+      "kind": "episode_complete",
+      "details": {
+       "salvage_credit": 0,
+       "net_cost": 24
+      },
+      "accepted": true,
+      "reason": null
+     }
+    ]
+   }
+  ],
+  "final_state": {
+   "schema_version": "7.0",
+   "runtime_version": "7.0",
+   "scenario_id": "scn-e934e3ea",
+   "day": 5,
+   "horizon_days": 5,
+   "phase": "complete",
+   "component_on_hand": 8,
+   "finished_on_hand": 0,
+   "produced_total": 12,
+   "delivered_total": 12,
+   "cancelled_total": 0,
+   "lots": [
+    {
+     "lot_id": "primary",
+     "source": "primary",
+     "quantity": 8,
+     "arrival_day": 4,
+     "received": true,
+     "expedited": false
+    },
+    {
+     "lot_id": "alt1",
+     "source": "alternate",
+     "quantity": 8,
+     "arrival_day": 2,
+     "received": true,
+     "expedited": false
+    }
+   ],
+   "orders": [
+    {
+     "order_id": "O1",
+     "tier": "key",
+     "quantity": 12,
+     "due_day": 3,
+     "delivered": 12,
+     "cancelled": 0,
+     "status": "complete",
+     "penalty_total": 0,
+     "unit_days_late": 0,
+     "days_short": 0,
+     "on_time_units": 12
+    }
+   ],
+   "incremental_spend": 24,
+   "penalties": 0,
+   "salvage_credit": 0,
+   "scheduled_production": null,
+   "commitments": [
+    {
+     "commit_id": "alt-d1-8",
+     "day": 1,
+     "choice": "alternate",
+     "quantity": 8,
+     "unit_cost": 3,
+     "cost": 24,
+     "arrival_day": 2,
+     "lot_id": "alt1"
+    }
+   ],
+   "signals": [],
+   "notices": [
+    {
+     "day": 1,
+     "kind": "delay_confirmed",
+     "original_day": 2,
+     "revised_day": 4,
+     "text": "Primary PO delayed from day 2 to day 4"
+    }
+   ],
+   "open_demand": 0
+  },
+  "scorecard": {
+   "schema": "dyn-scorecard-7",
+   "cost": {
+    "recovery_spend": 24,
+    "expedite_spend": 0,
+    "alternate_spend": 24,
+    "service_penalties": 0,
+    "salvage_credit": 0,
+    "net_cost": 24,
+    "salvage_eligible_components": 0,
+    "uncredited_alternate_surplus": 8
+   },
+   "service": {
+    "otif_orders_met": 1,
+    "orders_total": 1,
+    "on_time_units": 12,
+    "ordered_units": 12,
+    "delivered_total": 12,
+    "cancelled_units": 0,
+    "unit_days_late": 0,
+    "orders": [
+     {
+      "order_id": "O1",
+      "tier": "key",
+      "ordered": 12,
+      "otif": true,
+      "on_time_units": 12,
+      "delivered": 12,
+      "cancelled": 0,
+      "unit_days_late": 0,
+      "days_short": 0,
+      "penalty": 0
+     }
+    ]
+   },
+   "tier_impact": {
+    "by_tier": {
+     "key": {
+      "orders": 1,
+      "otif_orders_met": 1,
+      "ordered": 12,
+      "on_time_units": 12,
+      "delivered": 12,
+      "cancelled": 0,
+      "unit_days_late": 0,
+      "penalties": 0
+     }
+    },
+    "priority_weighted_unit_days_late": 0
+   },
+   "downstream": {
+    "cancelled_units": 0,
+    "cancelled_order_value": 0,
+    "undelivered_at_end": 0
+   },
+   "supply_risk": {
+    "ending_components": 8,
+    "pending_inbound_units": 0,
+    "ending_cover_days_floor": 2,
+    "primary_reliance_pct": 50,
+    "recovery_commitments": 1,
+    "unused_recovery_budget": 16
+   },
+   "values_status": "PROVISIONAL, needs practitioner value; not reviewed by a practitioner"
+  },
+  "observation_format": "dyn07-observation-1"
+ },
+ "observed_count": 9,
+ "refused": null,
+ "leak_flags": [],
+ "trace": {
+  "exported": true,
+  "trace_id": "ab053c711aaf4f372ec0e7e4efd16c27"
+ }
+}

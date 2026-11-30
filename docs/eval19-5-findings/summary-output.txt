@@ -1,0 +1,114 @@
+eval19-3 summary v2 (PROVISIONAL numbers; no single score; USD and INR are separate)
+baidu/ernie-5.5-flash-preview:free: records 10 | scored 10 | completed 10 | agent_stopped 0 | agent_error 0 | other_incomplete 0 | not_run 0 | unreadable 0 | feasible_and_scored 10
+  model_calls 136 | length_cut_calls 2 | truncated_stops 0 | retries_429 2 | http_requests 138 | requests_used 138 | USD 0.0 (unknown calls 0) | INR 0 (unknown episodes 0)
+  r1 s07-alt-cheaper-10d: net_cost 30 | otif 0 | penalties 6 | cancelled_value 0 | unit_days_late 4
+  r1 s07-multitier-cancel-10d: net_cost 37 | otif 1 | penalties 13 | cancelled_value 0 | unit_days_late 12
+  r1 s07-sudden-5d: net_cost 24 | otif 1 | penalties 0 | cancelled_value 0 | unit_days_late 0
+  r1 s07-warned-delayed-10d: net_cost 37 | otif 1 | penalties 0 | cancelled_value 0 | unit_days_late 0
+  r1 s07-warned-no-delay-10d: net_cost 0 | otif 1 | penalties 0 | cancelled_value 0 | unit_days_late 0
+  r2 s07-alt-cheaper-10d: net_cost 30 | otif 0 | penalties 6 | cancelled_value 0 | unit_days_late 4
+  r2 s07-multitier-cancel-10d: net_cost 63 | otif 1 | penalties 23 | cancelled_value 160 | unit_days_late 22
+  r2 s07-sudden-5d: net_cost 24 | otif 1 | penalties 0 | cancelled_value 0 | unit_days_late 0
+  r2 s07-warned-delayed-10d: net_cost 40 | otif 1 | penalties 0 | cancelled_value 0 | unit_days_late 0
+  r2 s07-warned-no-delay-10d: net_cost 24 | otif 1 | penalties 0 | cancelled_value 0 | unit_days_late 0
+deepseekv4.1-flash-1017: records 10 | scored 9 | completed 9 | agent_stopped 1 | agent_error 0 | other_incomplete 0 | not_run 0 | unreadable 0 | feasible_and_scored 9
+  model_calls 128 | length_cut_calls 11 | truncated_stops 1 | retries_429 0 | http_requests 128 | requests_used 128 | USD 0 (unknown calls 0) | INR 25.420532 (unknown episodes 0)
+  r1 s07-alt-cheaper-10d: net_cost 30 | otif 0 | penalties 6 | cancelled_value 0 | unit_days_late 4
+  r1 s07-sudden-5d: net_cost 24 | otif 1 | penalties 0 | cancelled_value 0 | unit_days_late 0
+  r1 s07-warned-delayed-10d: net_cost 40 | otif 1 | penalties 0 | cancelled_value 0 | unit_days_late 0
+  r1 s07-warned-no-delay-10d: net_cost 0 | otif 1 | penalties 0 | cancelled_value 0 | unit_days_late 0
+  r2 s07-alt-cheaper-10d: net_cost 30 | otif 0 | penalties 6 | cancelled_value 0 | unit_days_late 4
+  r2 s07-multitier-cancel-10d: net_cost 60 | otif 1 | penalties 28 | cancelled_value 320 | unit_days_late 28
+  r2 s07-sudden-5d: net_cost 24 | otif 1 | penalties 0 | cancelled_value 0 | unit_days_late 0
+  r2 s07-warned-delayed-10d: net_cost 32 | otif 1 | penalties 0 | cancelled_value 0 | unit_days_late 0
+  r2 s07-warned-no-delay-10d: net_cost 0 | otif 1 | penalties 0 | cancelled_value 0 | unit_days_late 0
+glm5.3-flash: records 10 | scored 10 | completed 10 | agent_stopped 0 | agent_error 0 | other_incomplete 0 | not_run 0 | unreadable 0 | feasible_and_scored 10
+  model_calls 142 | length_cut_calls 8 | truncated_stops 0 | retries_429 0 | http_requests 142 | requests_used 142 | USD 0 (unknown calls 0) | INR 22.532114 (unknown episodes 0)
+  r1 s07-alt-cheaper-10d: net_cost 30 | otif 0 | penalties 6 | cancelled_value 0 | unit_days_late 4
+  r1 s07-multitier-cancel-10d: net_cost 41 | otif 1 | penalties 13 | cancelled_value 0 | unit_days_late 12
+  r1 s07-sudden-5d: net_cost 30 | otif 0 | penalties 6 | cancelled_value 0 | unit_days_late 4
+  r1 s07-warned-delayed-10d: net_cost 27 | otif 0 | penalties 15 | cancelled_value 0 | unit_days_late 11
+  r1 s07-warned-no-delay-10d: net_cost 6 | otif 0 | penalties 6 | cancelled_value 0 | unit_days_late 4
+  r2 s07-alt-cheaper-10d: net_cost 30 | otif 0 | penalties 6 | cancelled_value 0 | unit_days_late 4
+  r2 s07-multitier-cancel-10d: net_cost 37 | otif 1 | penalties 13 | cancelled_value 0 | unit_days_late 12
+  r2 s07-sudden-5d: net_cost 30 | otif 0 | penalties 6 | cancelled_value 0 | unit_days_late 4
+  r2 s07-warned-delayed-10d: net_cost 28 | otif 0 | penalties 12 | cancelled_value 0 | unit_days_late 8
+  r2 s07-warned-no-delay-10d: net_cost 6 | otif 0 | penalties 6 | cancelled_value 0 | unit_days_late 4
+nvidia/nemotron-3-ultra-550b-a55b:free: records 10 | scored 10 | completed 10 | agent_stopped 0 | agent_error 0 | other_incomplete 0 | not_run 0 | unreadable 0 | feasible_and_scored 10
+  model_calls 135 | length_cut_calls 2 | truncated_stops 0 | retries_429 0 | http_requests 136 | requests_used 136 | USD 0.0 (unknown calls 0) | INR 0 (unknown episodes 0)
+  r1 s07-alt-cheaper-10d: net_cost 30 | otif 0 | penalties 6 | cancelled_value 0 | unit_days_late 4
+  r1 s07-multitier-cancel-10d: net_cost 60 | otif 1 | penalties 28 | cancelled_value 320 | unit_days_late 28
+  r1 s07-sudden-5d: net_cost 24 | otif 1 | penalties 0 | cancelled_value 0 | unit_days_late 0
+  r1 s07-warned-delayed-10d: net_cost 32 | otif 1 | penalties 0 | cancelled_value 0 | unit_days_late 0
+  r1 s07-warned-no-delay-10d: net_cost 32 | otif 1 | penalties 0 | cancelled_value 0 | unit_days_late 0
+  r2 s07-alt-cheaper-10d: net_cost 30 | otif 0 | penalties 6 | cancelled_value 0 | unit_days_late 4
+  r2 s07-multitier-cancel-10d: net_cost 64 | otif 1 | penalties 28 | cancelled_value 320 | unit_days_late 28
+  r2 s07-sudden-5d: net_cost 24 | otif 1 | penalties 0 | cancelled_value 0 | unit_days_late 0
+  r2 s07-warned-delayed-10d: net_cost 40 | otif 1 | penalties 0 | cancelled_value 0 | unit_days_late 0
+  r2 s07-warned-no-delay-10d: net_cost 0 | otif 1 | penalties 0 | cancelled_value 0 | unit_days_late 0
+recursive/flint-v1.0:free: records 10 | scored 10 | completed 10 | agent_stopped 0 | agent_error 0 | other_incomplete 0 | not_run 0 | unreadable 0 | feasible_and_scored 10
+  model_calls 172 | length_cut_calls 24 | truncated_stops 0 | retries_429 0 | http_requests 176 | requests_used 176 | USD 0.0 (unknown calls 0) | INR 0 (unknown episodes 0)
+  r1 s07-alt-cheaper-10d: net_cost 30 | otif 0 | penalties 6 | cancelled_value 0 | unit_days_late 4
+  r1 s07-multitier-cancel-10d: net_cost 65 | otif 1 | penalties 33 | cancelled_value 320 | unit_days_late 32
+  r1 s07-sudden-5d: net_cost 24 | otif 1 | penalties 0 | cancelled_value 0 | unit_days_late 0
+  r1 s07-warned-delayed-10d: net_cost 40 | otif 1 | penalties 0 | cancelled_value 0 | unit_days_late 0
+  r1 s07-warned-no-delay-10d: net_cost 0 | otif 1 | penalties 0 | cancelled_value 0 | unit_days_late 0
+  r2 s07-alt-cheaper-10d: net_cost 34 | otif 0 | penalties 6 | cancelled_value 0 | unit_days_late 4
+  r2 s07-multitier-cancel-10d: net_cost 60 | otif 1 | penalties 28 | cancelled_value 320 | unit_days_late 28
+  r2 s07-sudden-5d: net_cost 24 | otif 1 | penalties 0 | cancelled_value 0 | unit_days_late 0
+  r2 s07-warned-delayed-10d: net_cost 58 | otif 0 | penalties 42 | cancelled_value 0 | unit_days_late 28
+  r2 s07-warned-no-delay-10d: net_cost 32 | otif 1 | penalties 0 | cancelled_value 0 | unit_days_late 0
+sarvam-105b: records 10 | scored 10 | completed 10 | agent_stopped 0 | agent_error 0 | other_incomplete 0 | not_run 0 | unreadable 0 | feasible_and_scored 10
+  model_calls 156 | length_cut_calls 8 | truncated_stops 0 | retries_429 0 | http_requests 156 | requests_used 156 | USD 0 (unknown calls 0) | INR 21.875560999999998 (unknown episodes 0)
+  r1 s07-alt-cheaper-10d: net_cost 30 | otif 0 | penalties 6 | cancelled_value 0 | unit_days_late 4
+  r1 s07-multitier-cancel-10d: net_cost 60 | otif 1 | penalties 28 | cancelled_value 320 | unit_days_late 28
+  r1 s07-sudden-5d: net_cost 24 | otif 1 | penalties 0 | cancelled_value 0 | unit_days_late 0
+  r1 s07-warned-delayed-10d: net_cost 30 | otif 0 | penalties 6 | cancelled_value 0 | unit_days_late 4
+  r1 s07-warned-no-delay-10d: net_cost 32 | otif 1 | penalties 0 | cancelled_value 0 | unit_days_late 0
+  r2 s07-alt-cheaper-10d: net_cost 30 | otif 0 | penalties 6 | cancelled_value 0 | unit_days_late 4
+  r2 s07-multitier-cancel-10d: net_cost 60 | otif 1 | penalties 28 | cancelled_value 320 | unit_days_late 28
+  r2 s07-sudden-5d: net_cost 24 | otif 1 | penalties 0 | cancelled_value 0 | unit_days_late 0
+  r2 s07-warned-delayed-10d: net_cost 32 | otif 1 | penalties 0 | cancelled_value 0 | unit_days_late 0
+  r2 s07-warned-no-delay-10d: net_cost 16 | otif 1 | penalties 0 | cancelled_value 0 | unit_days_late 0
+
+scenario changes against eval19-3 (counts, never one score)
+baidu/ernie-5.5-flash-preview:free: ran 10 of 10 records | completed 10 | scored 10 | no_attempts 0 | lost_to_output_cap 0 | truncated_stops 0 | cut_replies 2 | final-day scorecard refusal episodes 0 | zero-quantity refused 0 accepted 0 | splits 3 of 5 pairs | integrity failures 0
+deepseekv4.1-flash-1017: ran 10 of 10 records | completed 9 | scored 9 | no_attempts 1 | lost_to_output_cap 1 | truncated_stops 1 | cut_replies 11 | final-day scorecard refusal episodes 0 | zero-quantity refused 0 accepted 0 | splits 1 of 4 pairs | integrity failures 0
+glm5.3-flash: ran 10 of 10 records | completed 10 | scored 10 | no_attempts 0 | lost_to_output_cap 0 | truncated_stops 0 | cut_replies 8 | final-day scorecard refusal episodes 0 | zero-quantity refused 0 accepted 0 | splits 2 of 5 pairs | integrity failures 0
+nvidia/nemotron-3-ultra-550b-a55b:free: ran 10 of 10 records | completed 10 | scored 10 | no_attempts 0 | lost_to_output_cap 0 | truncated_stops 0 | cut_replies 2 | final-day scorecard refusal episodes 0 | zero-quantity refused 0 accepted 0 | splits 3 of 5 pairs | integrity failures 0
+recursive/flint-v1.0:free: ran 10 of 10 records | completed 10 | scored 10 | no_attempts 0 | lost_to_output_cap 0 | truncated_stops 0 | cut_replies 24 | final-day scorecard refusal episodes 9 | zero-quantity refused 0 accepted 0 | splits 3 of 5 pairs | integrity failures 0
+sarvam-105b: ran 10 of 10 records | completed 10 | scored 10 | no_attempts 0 | lost_to_output_cap 0 | truncated_stops 0 | cut_replies 8 | final-day scorecard refusal episodes 0 | zero-quantity refused 0 accepted 0 | splits 2 of 5 pairs | integrity failures 0
+{
+ "episodes_that_ran_on_the_five_run_3_models": 50,
+ "needed_for_a_comparison": 50,
+ "C1_completed_episodes": {
+  "run_3": 40,
+  "this_run": 49,
+  "verdict": "improved"
+ },
+ "C2_lost_to_output_cap": {
+  "run_3": 10,
+  "this_run": 1,
+  "verdict": "improved"
+ },
+ "C3_final_day_scorecard_refusals": {
+  "run_3": 12,
+  "this_run": 0,
+  "verdict": "improved"
+ },
+ "C4_split_decisions": {
+  "verdict": "reported",
+  "pairs_compared": 29,
+  "pairs_differing": 14,
+  "run_3": "counted by hand, at least 4 pairs; no threshold"
+ },
+ "C5_zero_quantity": {
+  "accepted": 0,
+  "refused_calls": 0,
+  "verdict": "pass"
+ },
+ "integrity_gate": {
+  "scored_episodes_failing_the_checker_replay_or_leak_scan": 0,
+  "verdict": "pass"
+ }
+}
