@@ -1,0 +1,10 @@
+{
+ "episodes_run_now": 7,
+ "sarvam_inr_spent_total": 70.426331,
+ "requests": {
+  "openrouter": 453,
+  "sarvam": 430
+ },
+ "stopped": {},
+ "stops_lifted_at_start": []
+}
