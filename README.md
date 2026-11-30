@@ -11,11 +11,11 @@ The first implementation batch covers issues #2–#6: ten synthetic reference ca
 Run locally with Python 3.12:
 
 ```sh
-python -m pip install -e .
-python -m unittest discover -s tests -v
+python -m pip install -e ".[test]"
+python -m pytest tests -n 4 --dist loadfile -q
 ```
 
-For a source-only run with the pinned Pydantic dependency already installed, use `PYTHONPATH=src python -m unittest discover -s tests -v`.
+For a source-only run with the pinned Pydantic dependency already installed, use `PYTHONPATH=src python -m pytest tests -n 4 --dist loadfile -q`.
 
 See [execution evidence](evidence/README.md) for per-issue plans, raw results and real screenshots. CI configuration is included; its remote execution must be checked on the PR.
 

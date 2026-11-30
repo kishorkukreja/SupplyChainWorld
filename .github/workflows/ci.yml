@@ -11,7 +11,8 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install -e ".[test]"
       - run: python -m playwright install --with-deps chromium
-      - run: python -m unittest discover -s tests -v
+      # pytest with 4 workers; --dist loadfile keeps each test file on one worker (some files share module-level counters)
+      - run: python -m pytest tests -n 4 --dist loadfile -q
         env:
           PYTHONHASHSEED: '0'
           SCW_REQUIRE_BROWSER: '1'
