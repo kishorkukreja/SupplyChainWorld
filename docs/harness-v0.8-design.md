@@ -245,6 +245,41 @@ Tests: advisor prompt contains no field outside the visible view (no leak); call
 
 Build position: after the manager and hooks (stage 4), because "stuck" is easiest to define once hooks count refused attempts. It spends money, so its PR goes to Kish.
 
+### 5.21 Pi and Pi Durable: build on them, borrow from them, or neither
+
+Kish asked for research on Pi and Pi Durable first (2026-11-30). Findings from web pages read that day. The maker's repository page (github.com/earendil-works/pi) is the primary source. Third-party blog posts supply most of the detail, and I could not confirm several of their claims against the maker's own pages.
+
+**What Pi is.** A minimal, extensible agent harness by Mario Zechner and Earendil, MIT licensed, written in TypeScript on Node.js 22.19 or newer. Version 1.0 shipped on 2026-10-01 (a later version, 1.4.0, is reported by one blog, not confirmed). Packages: a multi-provider model API, an agent runtime with tool calling and state, a coding agent CLI, and a terminal UI. Defaults are four tools (read, write, edit, bash), a very short system prompt, extensions, skills, prompt templates, session files with branching, and a manual compaction command. It can be used as a CLI, in print or JSON mode, over RPC, or as a TypeScript library. It deliberately has no sub-agents and no plan mode. Reported (third party): MCP is now built in, reached through a JavaScript "codemode" sandbox, which is the same idea as our code mode in section 6.
+
+**What Pi Durable is.** A separate package in the same repository, released with Pi 1.0 and described by the makers and by third parties as experimental. As third-party posts describe it:
+
+- Every model request, tool call and compaction is a saved task, and a checkpoint is written before the harness moves on. After a crash a new process opens the same storage and resumes.
+- A model request cut off by a crash is sent again (and may be charged again). A tool call is not repeated by default. The harness records the intent before running the tool, and after a crash the model is told the call "was interrupted and may have partially run". A tool marked safe to replay is rerun. The posts call the default at-most-once and the safe setting at-least-once. They say there is no end-to-end exactly-once guarantee for outside side effects.
+- A submission id gives exactly-once acceptance of a request, not exactly-once effects.
+- Hook decisions can be saved so a hook that reruns after a crash gives the same answer.
+- Storage: memory, SQLite, JSONL, and a Cloudflare adapter. By default SQLite may lose the newest commit on power loss. One process owns each store, and there is no cross-process locking.
+- No sandbox is built in, and Pi itself says it has no permission system and runs with the user's permissions.
+
+**Cautions on the evidence.**
+
+- The maker's README for the durable package that I fetched describes only in-memory storage and record contracts. It does not mention checkpoints, replay, crash resume or the storage backends that the blog posts describe. The posts may describe a newer version or a different document. Check the package source and its design docs before trusting any guarantee.
+- Pi's provider list in the maker README is only "OpenAI, Anthropic, Google, etc." Two blogs list OpenRouter and OpenAI-compatible endpoints. Not verified.
+- At runtime Pi still pulls model catalog data from pi.dev. The offline build exists but is not the default.
+
+**Fit with our rules.**
+
+- Our world, runner, checker and replay are Python. Pi is TypeScript. Adopting Pi as the runtime means a second language and a bridge into the runner, and the checker must still see every action in our record format.
+- Our money rules live in Python adapters (`llm_adapter` with the free-only guard, `sarvam_adapter` with reserve-before-send and the INR cap). Pi's own provider layer would bypass those guards. We would have to route all model calls through our adapters, which removes most of what Pi gives us.
+- Pi's default tools, especially bash with no sandbox, are the leak risk from section 7. They would only run inside the sealed sandbox.
+- Pi Durable is a library for crash-safe sessions in a general agent. Our need is narrower: a run must resume without repeating a commitment, and replay must reproduce the state exactly.
+
+**Recommendation.**
+
+1. **Do not adopt Pi or Pi Durable as the v0.8 runtime.** Build the harness in Python beside the existing runner, so the money guards, the checker and replay stay as they are.
+2. **Borrow the durable design for 5.16.** It maps well onto our own rule that each commitment executes at most once: write the intent before the call, never repeat a committed call after a crash, and tell the model a call "was interrupted" instead of silently rerunning it. Resend a model request that was cut off by a crash, and count its cost. Save hook decisions. Use a request id so resubmitting returns the first answer. The checkpoint after every simulated day (5.16) stays the unit. Add a test with a kill at every step (property test over crash points).
+3. **Pi as a comparison arm, later.** Running the stock Pi harness on our world, inside the Harbor sandbox with model calls routed through our adapters, would show how an off-the-shelf minimal harness scores against ours. That is an extra arm, not a dependency of v0.8, and it needs the sandbox from stage 9 first.
+4. **Revisit Pi Durable when it leaves experimental status** and its guarantees can be checked against the source.
+
 ## 6. Code mode and programmatic tool calling
 
 Kish asked for this explicitly. There are three ways a model can use tools, and they should be three settings of one switch, `loop_mode`.
