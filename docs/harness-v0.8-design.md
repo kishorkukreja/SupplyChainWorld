@@ -356,7 +356,9 @@ Kish asked for one forecasting tool (he named Timestral, TimeGPT and NeuralForec
 | TimeGPT | Nixtla | not public | Hosted service | No. Needs network and an API key. | Paid plans after a trial (the pricing and free-credit pages disagree). No accuracy figures given. Breaks the offline default and the "no other paid model calls" rule in `CLAUDE.md` unless Kish approves. |
 | NeuralForecast | Nixtla | library | Open source (my understanding, not checked in this research) | Yes | Not covered by the pages I read. As I understand it, it trains neural models (N-HiTS, TFT and others) on your own history rather than forecasting zero-shot. S01 has almost no history, so it fits S02 to S04 better. |
 
-**Recommendation.**
+**Decision (Kish, 2026-11-30): offer both Chronos-2 and Timestral**, as two interchangeable forecaster back ends behind one tool, chosen by a switch (`forecaster` = none, chronos2, timestral, baselines only). Same inputs, same output shape (median plus quantiles), so they can be compared head to head against each other and against the plain baselines. Reading the Timestral LICENSE stays a precondition before its weights are used.
+
+**Original recommendation (before the decision).**
 
 1. First choice **Chronos-2** (Apache 2.0, runs on CPU, no key, extra inputs supported). Second choice **Timestral** small or medium for comparison, only after its LICENSE is read: the revenue clause reaches fine-tuned derivatives, and nothing I read says whether its outputs may be used in training data for other models.
 2. Skip TimesFM and Moirai for anything that may become shared or training data (non-commercial weights).
@@ -395,6 +397,7 @@ Kish asked for one forecasting tool (he named Timestral, TimeGPT and NeuralForec
 | `subagents` | off, on |
 | `workspace` | off, on |
 | `domain_tools` | off, calculators, calculators plus advisors |
+| `forecaster` | none, baselines only, chronos2, timestral |
 | `limits` | values fixed in the plan |
 | infrastructure (checkpoint, tracing, permissions, error table) | on or off, and must not change what the model sees (tested) |
 
@@ -503,7 +506,7 @@ Each stage is its own issue and its own PR to `main`, with a merge risk rating p
 | 4 | Manager and decision list. Plan. Skills. First arms to run: baseline, plus state record, plus manager, plus hooks, plus skills, plus calculators. | The paper's core idea, tested against the bare loop. | Mocked end to end per arm; plan file hashed before any call. | Medium to high (model-call adapters and spending are sensitive; a plan with live calls goes to Kish). |
 | 5 | Memory, compaction, reflection switches. Mechanism only. | Needed for long scenarios, little expected effect on S01. | Property tests on summaries; no-leak. | Low to medium. |
 | 6 | Durable day-level checkpoints, per-episode limits, error table. | Runs take hours, so resume matters. | Kill-and-resume property. | Medium (run records and replay are sensitive). |
-| 7 | What-if on a copy of the visible state. Solver (OR-Tools, HiGHS) as a reference policy, then as an advisor. Forecast advisor (Chronos-2 first) with plain baselines, mostly for S02 to S04. | Answers the three-way question in 8.3. | Solver input is visible-only; feasibility property. | Medium to high (dependency change goes to Kish). |
+| 7 | What-if on a copy of the visible state. Solver (OR-Tools, HiGHS) as a reference policy, then as an advisor. Forecast advisor (Chronos-2 and Timestral behind one tool) with plain baselines, mostly for S02 to S04. | Answers the three-way question in 8.3. | Solver input is visible-only; feasibility property. | Medium to high (dependency change goes to Kish). |
 | 8 | Code mode and `multi_json`, in a restricted sandbox. | Biggest change in how the model works, biggest new risk. | Escape fuzz; equivalence property; replay. | High until sandbox tests exist (goes to Kish). |
 | 9 | Workspace tools in a Harbor sandbox, sub-agents. | Needs the sandbox from stage 8. | Escape fuzz; no-leak. | High (goes to Kish). |
 | 10 | Surrogate worlds from the decision list, each with its own checker. | Cheap practice and training track. Separate from the benchmark. | Independence of checkers; held-out split. | Medium. |
@@ -517,7 +520,7 @@ A further point on S01 versus longer scenarios. If S01 shows no gain from the ma
 
 1. ~~Which checker is the fixed reference?~~ Settled 2026-11-30: v0.7 is the baseline, so the v0.7 world and its checker (`dynamic_verifier_v7`) are the reference.
 2. ~~Is a solver allowed in a benchmark arm?~~ Kish wants OR-Tools and HiGHS as tools where a task is an optimization. Plan: advisor arm plus a reference policy, always labelled, never the headline.
-3. ~~Dependencies.~~ OR-Tools and HiGHS agreed in principle. Each dependency PR still goes to Kish. New question: is Chronos-2 the forecaster to start with (8.8), with Timestral as the comparison?
+3. ~~Dependencies.~~ OR-Tools and HiGHS agreed in principle. Each dependency PR still goes to Kish. Forecasting: Kish chose both Chronos-2 and Timestral (8.8).
 4. **Cross-episode memory.** My recommendation is none in any benchmark arm. Confirm.
 5. **Sandbox timing.** Code mode and workspace tools both need the sandbox. Should the Harbor setup (already queued after eval19-3) include this sandbox, or stay separate?
 6. **Scope of the first build.** My recommendation is stages 1 to 3, then a pre-registered stage 4 run. Confirm or change.
