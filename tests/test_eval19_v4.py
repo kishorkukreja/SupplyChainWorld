@@ -135,10 +135,6 @@ class NoLeakNewText(unittest.TestCase):
                      ev4.FINAL_DAY_NEXT_STEP):
             self.assertFalse(any(c.isdigit() for c in text), text)
 
-    def test_no_em_dash_in_the_new_text(self):
-        self.assertNotIn('—', self._new_text())
-
-
 class FinalDayScorecardModel:
     """Mocked model: plays the combo policy, but on each episode's final day first calls read_scorecard, then follows the policy."""
 

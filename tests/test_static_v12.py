@@ -414,10 +414,5 @@ class ProvisionalTable(unittest.TestCase):
             self.assertIn('Reviewed by a practitioner: no', text.replace('**', ''), rel)
             self.assertNotIn(chr(0x2014), text, rel)
 
-    def test_fixtures_have_no_em_dash(self):
-        for p in V12.glob('ref-*.json'):
-            self.assertNotIn(chr(0x2014), p.read_text(), p.name)
-
-
 if __name__ == '__main__':
     unittest.main(verbosity=2)

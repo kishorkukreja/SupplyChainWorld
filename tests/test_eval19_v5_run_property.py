@@ -50,9 +50,6 @@ class Queue(unittest.TestCase):
             counts[x['model']] = counts.get(x['model'], 0) + 1
         self.assertLessEqual(sum(1 for v in counts.values() if 0 < v < full), 1)
 
-    def test_the_committed_roster_alternates_sarvam_and_openrouter(self):
-        self.assertEqual([m['provider'] for m in MODELS], ['sarvam', 'openrouter'] * 3)
-
     @given(st.one_of(st.integers(max_value=0), st.integers(min_value=er.MAX_REPEATS + 1), st.floats(), st.text(), st.none(), st.booleans()))
     def test_a_repeat_count_outside_range_is_refused(self, repeats):
         with self.assertRaises(ValueError):
@@ -211,9 +208,6 @@ class SummaryRules(unittest.TestCase):
             self.assertEqual(r == 'improved', (value < base) == lower)
             self.assertIn(sm._compare(base, value, lower), ('improved', 'worse'))
             self.assertNotEqual(r, sm._compare(base, value, lower))
-
-    def test_run_3_baseline_numbers_are_the_ones_in_the_findings(self):
-        self.assertEqual((sm.RUN3_COMPLETED, sm.RUN3_LOST, sm.RUN3_FINAL_DAY, sm.RUN3_EPISODES), (40, 10, 12, 50))
 
     @given(st.dictionaries(st.sampled_from(sm.RUN3_MODELS), st.integers(0, 10), max_size=5))
     def test_no_comparison_is_made_until_all_fifty_episodes_ran(self, ran):

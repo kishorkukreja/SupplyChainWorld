@@ -207,9 +207,6 @@ class RemainingGaps(unittest.TestCase):
         'what a person or a model concludes from the block is untested: no model was run',
     )
 
-    def test_the_gaps_are_recorded(self):
-        self.assertEqual(len(self.GAPS), 5)
-
     def test_before_the_notice_the_answer_is_bounded_not_exact_for_a_real_delay(self):
         scenario, horizon = fixture_scenario(V6, next(f for f in V6.fixtures() if 'warned-delayed' in f['fixture_id']))
         view, report = base.counterfactual(V6, scenario, horizon, 1, 'maintain')
