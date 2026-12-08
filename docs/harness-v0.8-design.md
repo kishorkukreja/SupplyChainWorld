@@ -674,7 +674,7 @@ Each stage is its own issue and its own PR to `main`, with a merge risk rating p
 | 6 | Durable day-level checkpoints (borrowing the Pi Durable design, 5.21), per-episode limits, error table. | Runs take hours, so resume matters. | Kill-and-resume property. | Medium (run records and replay are sensitive). |
 | 7 | What-if on a copy of the visible state. Solver (OR-Tools, HiGHS) as a reference policy, then as an advisor. Forecast advisor (Chronos-2 and Timestral behind one tool) with plain baselines, mostly for S02 to S04. | Answers the three-way question in 8.3. | Solver input is visible-only; feasibility property. | Medium to high (dependency change goes to Kish). |
 | 8 | Code mode and `multi_json`, in a restricted sandbox. | Biggest change in how the model works, biggest new risk. | Escape fuzz; equivalence property; replay. | High until sandbox tests exist (goes to Kish). |
-| 9 | Workspace tools in a Harbor sandbox, sub-agents, and the stock Pi comparison arm (5.21). | Needs the sandbox from stage 8. | Escape fuzz; no-leak. | High (goes to Kish). |
+| 9 | Workspace tools in a Harbor sandbox, sub-agents, and the existing-harness comparison arms (5.21, 5.22). | Needs the sandbox from stage 8. | Escape fuzz; no-leak. | High (goes to Kish). |
 | 10 | Surrogate worlds from the decision list, each with its own checker. | Cheap practice and training track. Separate from the benchmark. | Independence of checkers; held-out split. | Medium. |
 | 11 | Comparison runs: bare loop versus chosen arms, same models, same checker, pre-registered. | The actual result. | Pre-registered plan committed first. | High until Kish agrees (spending). |
 | 12 | Meta-Harness optimization loop (9.6): trace folder and proposer view, fixture pools, promotion test, mocked loop, then one live capped run. | Automatic tuning only makes sense once arms and held-out sets exist. | Promotion false-positive property; no-leak proposer view; cap property; write-outside-allowed-list fuzz. | High until Kish agrees (spending, a model editing agent-visible code). |
@@ -697,9 +697,10 @@ GitHub epic #70 holds the harness issues. Four epics now sit side by side: S01 h
 | 6 | #62 |
 | 7 | #63 (what-if), #72 (solvers), #73 (forecasting) |
 | 8 | #64 (needs the sandbox #83 in the Harbor epic) |
-| 9 | #65 (workspace tools and sub-agents), #74 (stock Pi arm); both need #83 |
+| 9 | #65 (workspace tools and sub-agents), #74 (existing-harness arms: stock Pi, DeepSeek Harness); both need #83 |
 | 10 | #66 |
 | 11 | #67 (the first arm comparison runs right after stage 4) |
+| 12 | #100 (Meta-Harness optimization loop) |
 | checks | #68 |
 | parked | #69 (S02 to S04, until Kish starts the next scenario epic) |
 
