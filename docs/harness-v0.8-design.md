@@ -4,6 +4,7 @@ Status: DESIGN ONLY. No code, no model call, no spending. Written 2026-11-30 for
 
 Decisions from Kish, 2026-11-30 (thread): the v0.7 loop is the baseline and its checker is the reference (answers open question 1). OR-Tools and HiGHS are wanted as solver tools wherever a task is an optimization (answers questions 2 and 3: advisor arm yes; the solver-alone reference policy stays as in 8.3). A forecasting tool is wanted too; the model research is in 8.8.
 Forecasting back ends agreed: moving average, ETS, STL, Chronos-2 and Timestral (8.8). Advisor mode agreed in principle (5.20). Pi and Pi Durable (5.21): not adopted as the runtime; the durable design is borrowed for checkpoints; stock Pi is a later comparison arm.
+Added 2026-12-08 at the request of Kish: a Meta-Harness optimization loop with held-out sets and per-round cost caps (9.6), and the build-or-adopt answer (5.22): keep v0.7 as the base, run existing harnesses such as DeepSeek Harness and stock Pi as comparison arms.
 
 Sources: the brainstorm in the project thread, a summary of the paper "Language Model Harnesses can be Compositional Generalizers" (arXiv 2611.28298) that Kish attached, and the repository as of 2026-11-30 (`vision.md`, `CLAUDE.md`, `docs/eval19-v5-plan.md`, `src/supplychainworld/agent_runner_v7.py`, `llm_adapter_v2.py`). I read the paper only through that summary, not the full text. I read the code but did not run it for this document.
 
@@ -281,6 +282,34 @@ Kish asked for research on Pi and Pi Durable first (2026-11-30). Findings from w
 3. **Pi as a comparison arm, later.** Running the stock Pi harness on our world, inside the Harbor sandbox with model calls routed through our adapters, would show how an off-the-shelf minimal harness scores against ours. That is an extra arm, not a dependency of v0.8, and it needs the sandbox from stage 9 first.
 4. **Revisit Pi Durable when it leaves experimental status** and its guarantees can be checked against the source.
 
+### 5.22 Build our own harness, or start from an existing one
+
+Kish asked (2026-12-08) whether to build our own harness or start from an existing one such as DeepSeek's. Short answer: keep our own v0.7 loop as the base, and run existing harnesses as comparison arms.
+
+**Why our own loop stays the base.**
+
+1. The tools, the checker, replay and the leak scan are ours and are in Python. An outside harness would have to call our six tools through a bridge, and every action would still have to reach our record format so the independent checker sees it.
+2. The measurement rule in section 4 needs us to control every byte the model sees. "All switches off equals v0.7" is only testable if we own the prompt, the tool format and the history window. An outside harness adds its own system prompt, its own tool wording, its own context handling and its own retries. A score from it would be "model plus an unknown set of switches", and we could not say which part moved the result.
+3. Our money rules live in our adapters (`llm_adapter` free-only guard, `sarvam_adapter` reserve-before-send and the INR cap). An outside harness's own model layer would bypass them. All its model calls would have to go through our adapters.
+4. Most outside harnesses are built for coding. Their default tools (bash, file edit, web search) are the leak risk in section 7.
+
+**What an existing harness is good for.** Two things. First, ideas to borrow (Pi Durable's checkpoint design in 5.21 is the example). Second, a comparison arm: run the stock harness on our world with our six tools plugged in, our adapters for model calls, its own file and shell tools off, inside the Harbor sandbox, and judge it with the same checker. That shows how an off-the-shelf harness scores against ours on the same fixtures and models. It is an extra arm, never the baseline and never a dependency.
+
+**What I could find on DeepSeek Harness** (web pages read 2026-12-08; one tutorial is the main source, so treat this as unverified and check the maker's repository before relying on any of it):
+
+- Maker and licence: DeepSeek AI, MIT licence, described as open source. A tutorial FAQ says it launched as a developer preview in August 2026; news pages tie it to the DeepSeek V4 Pro launch. The dates have not been checked against the maker's own page.
+- Shape: Node.js, installed as an npm package. "Everything is a plugin": models, tools, interfaces and even the agent loop can be swapped. A browser UI, a Python SDK for scripts, and a headless mode are mentioned. Built-in tools include file read, search and edit, a shell, web search, a code mode and sub-agents.
+- Models: DeepSeek by default. The tutorial reports other providers added through settings, including any OpenAI-compatible endpoint. Whether our adapters can sit in that position is something to test, not assume.
+- Maturity: the maker's own FAQ says compatibility-breaking changes are expected. The tutorial author reports that the agent sometimes stopped mid-task, that plugin setup was hard, and that the documentation was thin.
+- Not covered by anything I read: how it handles context, memory, hooks, sandboxing and permissions, durable resume, or an evaluation mode.
+- Likely coupling to DeepSeek models. If so it is a fair arm mainly for the DeepSeek model in our list (`deepseekv4.1-flash-1017` through Sarvam). That is my inference, not a finding.
+
+**Recommendation.**
+
+1. Keep v0.7 as the base and build the switches in Python beside it.
+2. Widen the existing stock-Pi issue (#74) into "existing-harness comparison arms": stock Pi first, DeepSeek Harness second, others later if wanted. Each needs the sandbox from stage 9 and a bridge that exposes our six tools. Each arm gets its own pre-registered plan and its own cost cap.
+3. Before the DeepSeek arm, spend a short session reading the maker's repository for the things the tutorial skipped (context handling, hooks, sandbox, headless mode, how a model provider is replaced). If it cannot route model calls through our adapters, it does not run.
+
 ## 6. Code mode and programmatic tool calling
 
 Kish asked for this explicitly. There are three ways a model can use tools, and they should be three settings of one switch, `loop_mode`.
@@ -466,6 +495,7 @@ Kish asked for one forecasting tool (he named Timestral, TimeGPT and NeuralForec
 | `domain_tools` | off, calculators, calculators plus advisors |
 | `forecaster` | none, moving_average, ets, stl, chronos2, timestral |
 | `limits` | values fixed in the plan |
+| `harness_config` | v0.7 default, or a named champion from the optimization loop (9.6), hashed |
 | infrastructure (checkpoint, tracing, permissions, error table) | on or off, and must not change what the model sees (tested) |
 
 All names are working labels.
@@ -496,6 +526,75 @@ Two repeats per fixture, five fixtures, is 10 episodes per model per arm. That i
 ### 9.5 The checker
 
 Settled by Kish on 2026-11-30: the v0.7 loop is the baseline, so the reference world is S01 v0.7 and the reference checker is `dynamic_verifier_v7`, which the baseline run uses.
+
+### 9.6 Automatic harness improvement (the Meta-Harness loop)
+
+Kish asked (2026-12-08) to fold in a Meta-Harness style optimization loop. This section designs it. It is design only. Nothing here is built, run or priced.
+
+**What the paper says.** "Meta-Harness" (Lee, Nair, Zhang, Lee, Khattab, Finn, arXiv 2603.28052, 2026) is an outer loop that improves a harness automatically. A coding agent (the "proposer", Claude Code with Opus 4.6 in all their experiments) reads a growing folder that holds every earlier candidate's source code, scores and execution traces, and writes a new candidate harness. Each candidate is run on a search set, and the loop keeps a frontier of candidates by score and context cost. Reported results (the authors' numbers, which I read through a page summary, not the full text; the last few thousand characters were cut off and I could not check the appendices): on online text classification the best harness beat a strong hand-built baseline by 7.7 points with about a quarter of the context, and on a terminal-tasks benchmark it ranked near the top for two models. In their ablation, giving the proposer full traces did far better than giving it scores only or scores plus a summary (median search accuracy about 50 against about 35). The paper reports no significance tests or variance across seeds in the text I read, and it admits that on one benchmark the search tasks and the final tasks were the same, so those gains are less clean than the held-out ones. I have not reproduced any of it, and none of it says the loop will work on supply chain tasks.
+
+**The loop for us.** Kish's five steps, with guards for the paper's weak points:
+
+1. **Run and evaluate** the current champion harness (at first, the bare v0.7 loop) on the search set. The checker `dynamic_verifier_v7` scores it, never the proposer and never the harness.
+2. **Collect artifacts** for the proposer: the checker's results, the run files, and agent traces, after the leak scan. The proposer sees search-set material only.
+3. **Propose.** A separate proposer model reads the artifacts and proposes changes to the harness: prompts, tool definitions, hook settings, skills text, switch settings, and harness code. It works on a scratch copy and returns a candidate as a diff.
+4. **Apply and test** the candidate on the search set over several trials, so one lucky run does not decide anything.
+5. **Promote only if the improvement is statistically significant** on a separate promotion set the proposer never saw (below). Then repeat from step 1 with the promoted champion.
+
+**What the proposer may and may not change.**
+
+- It may edit only files on an allowed list: `harness_*` modules, prompt and skill text, tool descriptions, switch settings. Writes outside the list are refused and counted.
+- It may never touch the world, the fixtures, the scenario map, the checker (`dynamic_verifier_v7` and the AST independence test), the adapters and their money guards, the tests, or any plan file. A candidate that changes any of those is rejected without being run.
+- A candidate must still pass: all-switches-off equals v0.7, the no-leak tests, the verifier independence test, and replay. A candidate that fails any of these is not scored.
+- Blocked attempts and harness failures stay counted separately from checker results, as in 9.4. A candidate that scores better by ending episodes early, hiding invalid actions or dropping hard cases shows up in those counts and is rejected on them.
+- No candidate is merged automatically. Promotion inside the loop only means "this is the champion for the next round". Putting a candidate into `main` is an ordinary PR with a merge risk rating, and Kish reviews the diff.
+
+**Held-out sets, so the loop does not overfit the S01 cases it tunes on.** Five S01 fixtures are too few to split and too few to trust. The plan is three separate pools:
+
+| Pool | Used for | Who sees it |
+|---|---|---|
+| Search set | Proposer feedback (scores, traces) | Proposer and loop |
+| Promotion set | The significance test that decides promotion | Loop only. The proposer is told "promoted" or "not promoted", nothing else. |
+| Sealed final set | One report at the end of the loop, for the final champion only | Nobody until the loop ends. Each look is logged. |
+
+- The pools are made from new fixtures generated from the S01 world with a recorded seed, in different families (different supplier mixes, delay patterns, demand levels, order books), added beside the old ones. The existing five eval19 fixtures stay untouched as the reference set and are not used for tuning.
+- Held-out kinds, in order of how much they tell us: new fixtures of the same scenario; the surrogate practice worlds from section 10 (cheap, different decisions); a different model than the one tuned on (the paper did this too); and later S02 to S04, which is the real out-of-scenario test and does not exist yet. Until S02 to S04 exist, a gain that only shows on S01 fixtures is reported as exactly that.
+- The proposer still learns something from "promoted or not" each round, one bit at a time. Cap the number of rounds so that leak stays small, and report the number of rounds with every result.
+- Audit each candidate diff for fixture ids, fixture-specific numbers and supplier names, as the paper did with regex checks. Any hit rejects the candidate. Keep a no-leak test for the proposer's view, as for every new view.
+- Sealed or private evaluation data stays out of anything a model can see (CLAUDE.md). The proposer is a model, so this applies to it in full.
+
+**Promotion rule (all numbers PROVISIONAL, set in the plan before any call).**
+
+- Compare the candidate against the current champion on the promotion set, same fixtures, same models, same seeds, paired by fixture and trial.
+- One primary metric, named in the plan beforehand (for example on-time orders, or net cost, not a blend). Other checker metrics are guard rails: no worse than the champion beyond a stated tolerance, and no rise in invalid actions, leaks, replay failures or episodes lost to harness errors.
+- Trials: enough repeats that the test has power. Two repeats on five fixtures, as in eval19-5, cannot show a small gain (9.3). The plan states the number of fixtures and repeats and how that was chosen.
+- Test: a paired permutation or bootstrap test on per-episode differences, one-sided, with a correction for the number of candidates tried so far (many candidates tested against the same set will produce a winner by luck). Also measure the noise first by running the champion against itself on the promotion set, and require the candidate's gain to exceed that noise.
+- If the test is not clearly met, the candidate is not promoted. "Not enough evidence" is a normal result.
+- Results are reported as "model plus these switches plus this tuned configuration", with the tuned configuration hashed. A harness tuned on one model is also reported on the held-out models, and a drop there is shown, not hidden.
+
+**Cost caps per round.** The proposer is the new cost. The paper's own estimate is about 10 million tokens of context per iteration for the proposer, and it used a frontier coding agent. Our rules limit what we can use: OpenRouter free models only at a USD 0 ceiling, Sarvam only through its adapter with a hard cap of INR 10000 per run, and no other paid model calls. So a Claude-class proposer through an API is not allowed under today's rules. Options for the proposer, for Kish to choose in the plan: a free OpenRouter model, a Sarvam model, or a Claude Code session started by Kish for each round (the cost is Kish's own plan, not an API call, and each candidate then arrives as a PR, which fits the one-PR-per-issue rule). Caps, all PROVISIONAL and inside the INR 10000 run cap:
+
+| Cap | Proposed starting value | What happens when hit |
+|---|---|---|
+| One candidate evaluation (all trials, search set) | INR 300 | The evaluation stops and the candidate is marked "not scored". |
+| One round (proposer plus all evaluations plus promotion test) | INR 1000 | The round stops, the champion stays, the loop logs why. |
+| The whole loop | INR 3000 | The loop stops. The sealed final set runs only if its own share of the cap remains. |
+| Rounds | 5 | Stop. |
+| Proposer context per round | stated in the plan | The proposer's reads are cut off at the limit. |
+
+- Reserve before send, as `sarvam_adapter` already does. The cap includes the proposer's calls, the evaluation calls and the sealed-set run. Estimate each round from a mocked dry run first and put the worst case in the plan before any call.
+- OpenRouter spend stays USD 0. USD and INR are never added together.
+- A rate-limited free model makes a round slow, not expensive. Set a time cap too, so a stalled round does not hold the loop.
+- Stop early after two rounds in a row with no promotion.
+
+**Order of work.** The loop needs things that do not exist yet, so it comes late: the switch method and arm comparisons (stages 1 to 4 and 11), per-run traces in a form a proposer can read, a pool of generated fixtures, and the promotion statistics. Suggested sub-steps: (a) trace folder and proposer view with its no-leak test; (b) fixture pools and the promotion test, run with a mocked proposer and synthetic noise; (c) the whole loop with a mocked proposer and mocked models, end to end; (d) one live, pre-registered, capped run. Only (d) spends money, and it goes to Kish.
+
+**Tests for the loop.**
+
+- Property: the promotion test promotes a candidate identical to the champion no more often than its stated false positive rate (simulate with synthetic noise, fixed seed). It always rejects a candidate that fails a guard rail. Caps are never exceeded under any sequence of costs. The proposer's view never contains promotion-set or sealed-set data. Replay of a recorded loop (with recorded proposer outputs) reproduces the same promotions.
+- Fuzz: candidates that write outside the allowed list, edit the checker or tests, include fixture ids, are malformed diffs, or crash on load are rejected cleanly with state unchanged. Proposer outputs that are huge, empty, or try to read held-out paths.
+- End to end: a whole mocked loop through the real runner, checker and replay, including a rejected candidate, a promoted one, a cap stop and a resume after a kill.
+- Browser: if the loop gets a report page, a Playwright test that what a person sees (rounds, candidates, p-values, spend against caps) matches the loop's record.
 
 ## 10. Surrogate practice worlds and training data
 
@@ -578,6 +677,7 @@ Each stage is its own issue and its own PR to `main`, with a merge risk rating p
 | 9 | Workspace tools in a Harbor sandbox, sub-agents, and the stock Pi comparison arm (5.21). | Needs the sandbox from stage 8. | Escape fuzz; no-leak. | High (goes to Kish). |
 | 10 | Surrogate worlds from the decision list, each with its own checker. | Cheap practice and training track. Separate from the benchmark. | Independence of checkers; held-out split. | Medium. |
 | 11 | Comparison runs: bare loop versus chosen arms, same models, same checker, pre-registered. | The actual result. | Pre-registered plan committed first. | High until Kish agrees (spending). |
+| 12 | Meta-Harness optimization loop (9.6): trace folder and proposer view, fixture pools, promotion test, mocked loop, then one live capped run. | Automatic tuning only makes sense once arms and held-out sets exist. | Promotion false-positive property; no-leak proposer view; cap property; write-outside-allowed-list fuzz. | High until Kish agrees (spending, a model editing agent-visible code). |
 
 Stages 1 to 3 are the cheapest, give the most reliable base, and carry the least measurement risk. Stage 4 is the first real test of the paper's idea. Stages 8 and 9 are last because they carry the most leak risk.
 
@@ -615,10 +715,15 @@ Naming (decided by Kish, 2026-11-30): harness version numbers and S01 world vers
 6. **Scope of the first build.** My recommendation is stages 1 to 3, then a pre-registered stage 4 run. Confirm or change.
 7. **Repeat count for harness arms.** Two repeats is thin for small effects. How much Sarvam budget is acceptable per arm? (INR 10000 is the current hard cap per run.)
 
+8. **Proposer model for the optimization loop (9.6).** Our rules rule out a paid Claude-class API proposer. Choose: a free OpenRouter model, a Sarvam model, or a Claude Code session you start each round. My recommendation is the Claude Code session for the first live run, since it fits one PR per candidate and spends no API money, with the caps in 9.6 applying to the evaluation calls.
+9. **Pools for the loop.** Confirm that new generated S01 fixture families (not the five eval19 fixtures) are the search, promotion and sealed pools, and that a gain seen only on S01 is reported as such until S02 to S04 exist.
+10. **Existing-harness arms (5.22).** Confirm the order: stock Pi first, DeepSeek Harness second, after a short read of its repository.
+
 ## 14. Limits of this document
 
 - It is a design, not a result. Nothing was built, run or measured for it.
 - I read the paper only through the summary Kish attached. Its claims (2 to 64 times longer tasks, a 26.9 percent average improvement, about half the inference tokens) are the authors' reported results as summarized, and the summary itself notes the comparison tests training inside one harness, not the effect of a harness alone. We have not reproduced any of it.
+- The Meta-Harness paper (9.6) and the DeepSeek Harness description (5.22) come from web pages read on 2026-12-08 through a page-reading tool, not from the paper's appendices or the makers' repositories. DeepSeek Harness rests mainly on one tutorial. Treat both as unverified until read at source.
 - My description of today's loop comes from reading the repository on 2026-11-30. Stage 1 verifies it.
 - All numbers (windows, retry limits, caps, costs, call counts) are PROVISIONAL, needs practitioner value. Practitioner review so far is owner review, not independent.
 - Merge risk for this PR: see the PR description.
