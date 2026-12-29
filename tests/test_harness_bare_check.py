@@ -28,14 +28,15 @@ import harness_bare_reference as ref_script  # noqa: E402
 
 CHECK = ROOT / 'evidence' / 'harness-bare-check'
 REF = plan_script.reference_rows()
+PI = [dict(r, zero_quantity_accepted=0) for r in REF]          # the reference played as Pi rows: every Pi row states its zero-quantity count
 FEW = settings(max_examples=6, deadline=None)
-GOOD = {'plan': {'committed': True, 'hash_matches': True, 'allowance_inr': 200, 'probe_first': True},
+GOOD = {'plan': {'committed': True, 'hash_matches': True, 'bound_matches': True, 'expected_sarvam_inr': 76.0, 'allowance_inr': 200, 'probe_first': True},
         'prices': {'confirmation_present': True, 'table_hash_matches': True, 'confirmed_age_days': 1.0},
         'ledger': {'opens': True, 'in_sync_with_origin_main': True, 'stop_events': 0, 'clean_worktree': True, 'remaining_inr': 9839.5},
         'keys': {'SARVAM_API_KEY': True, 'OPENROUTER_API_KEY': True}, 'run': {'other_run_active': False, 'owner_go_present': True},
         'pi': {'version': '1.12.0', 'pinned_version': '1.12.0'}}
 PROBE_OK = {'accepted_actions': 10, 'refused_by_shim': 0, 'leaks': 0, 'feasible': True, 'replay': True, 'provider_stopped': False,
-            'cut_replies': 0, 'translated': 0, 'spent_inr': 1.3}
+            'cut_replies': 0, 'translated': 0, 'spent_inr': 1.3, 'harness_error': False, 'completed': True}
 
 
 class Queue(unittest.TestCase):
@@ -111,23 +112,23 @@ def shifted(rows, factor):
 
 class DecideProperties(unittest.TestCase):
     def test_the_reference_against_itself_is_consistent(self):
-        res = bc.decide(REF, REF)
+        res = bc.decide(REF, PI)
         self.assertEqual(res['verdict'], 'consistent', res)
         self.assertGreaterEqual(res['cells'], bc.MIN_CELLS)
 
     @settings(max_examples=25, deadline=None)
     @given(st.integers(min_value=0, max_value=10 ** 6))
     def test_row_order_does_not_change_the_result(self, seed):
-        pi = list(REF)
+        pi = list(PI)
         random.Random(seed).shuffle(pi)
         ref = list(REF)
         random.Random(seed + 1).shuffle(ref)
-        self.assertEqual(bc.decide(ref, pi), bc.decide(REF, REF))
+        self.assertEqual(bc.decide(ref, pi), bc.decide(REF, PI))
 
     @settings(max_examples=25, deadline=None)
     @given(st.integers(min_value=0, max_value=59), st.sampled_from(['feasible', 'replay', 'leaks', 'zero']))
     def test_an_integrity_failure_is_always_invalid(self, index, fault):
-        pi = copy.deepcopy(REF)
+        pi = copy.deepcopy(PI)
         scored = [r for r in pi if r['scored']]
         r = scored[index % len(scored)]
         if fault == 'feasible':
@@ -143,7 +144,7 @@ class DecideProperties(unittest.TestCase):
         self.assertTrue(res['reasons'])
 
     def test_more_than_the_limit_of_harness_losses_is_invalid_and_the_limit_itself_is_not(self):
-        pi = copy.deepcopy(REF)
+        pi = copy.deepcopy(PI)
         for r in pi[:bc.HARNESS_LOSS_LIMIT]:
             r['harness_loss'] = True
         self.assertNotEqual(bc.decide(REF, pi)['verdict'], 'invalid')
@@ -151,18 +152,18 @@ class DecideProperties(unittest.TestCase):
         self.assertEqual(bc.decide(REF, pi)['verdict'], 'invalid')
 
     def test_too_few_cells_is_incomplete_not_consistent(self):
-        res = bc.decide(REF, [r for r in REF if r['model'] == 'sarvam-105b'])
+        res = bc.decide(REF, [r for r in PI if r['model'] == 'sarvam-105b'])
         self.assertEqual(res['verdict'], 'incomplete')
 
     @FEW
     @given(st.floats(min_value=2.0, max_value=6.0))
     def test_a_large_cost_shift_is_flagged(self, factor):
-        res = bc.decide(REF, shifted(REF, factor))
+        res = bc.decide(REF, shifted(PI, factor))
         self.assertEqual(res['verdict'], 'flagged', res)
         self.assertTrue(any(line.startswith('net_cost') for line in res['reasons']))
 
     def test_losing_many_episodes_is_flagged_by_the_completion_screen(self):
-        pi = copy.deepcopy(REF)
+        pi = copy.deepcopy(PI)
         for r in pi[:15]:
             r['completed'], r['scored'], r['metrics'] = False, False, None
         res = bc.decide(REF, pi)
@@ -173,18 +174,18 @@ class DecideProperties(unittest.TestCase):
         ref = copy.deepcopy(REF)
         for r in ref[:15]:
             r['completed'], r['scored'], r['metrics'] = False, False, None
-        res = bc.decide(ref, REF)
+        res = bc.decide(ref, PI)
         self.assertFalse(any(line.startswith('completed episodes') for line in res['reasons']))
 
     def test_restricting_to_models_ignores_the_others(self):
         sar = [m['id'] for m in bc.MODELS if m['provider'] == 'sarvam']
-        pi = [r for r in REF if r['model'] in sar]
+        pi = [r for r in PI if r['model'] in sar]
         self.assertEqual(bc.decide(REF, pi, models=sar)['models'], sar)
 
     def test_the_rule_never_reads_pi_data_to_set_its_scales(self):
         a = bc.reference_scales(REF)
         self.assertTrue(all(v >= 1.0 for v in a.values()))
-        pi = shifted(REF, 1.0)                                              # every scored net cost up by exactly 5
+        pi = shifted(PI, 1.0)                                              # every scored net cost up by exactly 5
         res = bc.decide(REF, pi)
         cells = {}
         for r in REF:
@@ -219,7 +220,7 @@ class DecideFuzz(unittest.TestCase):
     @given(st.sampled_from(['metrics', 'invalid_actions', 'completed', 'fixture_id', 'repeat', 'scored']),
            st.sampled_from([None, float('nan'), float('inf'), -5, 'x', True]))
     def test_one_corrupt_field_in_one_row_is_rejected_cleanly(self, field, bad):
-        pi = copy.deepcopy(REF)
+        pi = copy.deepcopy(PI)
         scored = next(r for r in pi if r['scored'])
         scored[field] = bad
         try:
@@ -229,7 +230,7 @@ class DecideFuzz(unittest.TestCase):
             pass
 
     def test_a_missing_field_is_rejected(self):
-        pi = copy.deepcopy(REF)
+        pi = copy.deepcopy(PI)
         del pi[0]['feasible']
         with self.assertRaises(bc.BareCheckError):
             bc.decide(REF, pi)
@@ -515,3 +516,163 @@ class DryRunEndToEnd(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class RunLevelBudget(unittest.TestCase):
+    """The allowance belongs to the run, not to each episode (found by the reviewer: a fresh shim per episode reset the cap)."""
+
+    @FEW
+    @given(allowance=st.floats(min_value=0.01, max_value=10000, allow_nan=False), start=st.floats(min_value=0, max_value=9000, allow_nan=False),
+           spent=st.lists(st.floats(min_value=0, max_value=500, allow_nan=False), max_size=8))
+    def test_what_the_episodes_may_spend_never_adds_up_past_the_allowance(self, allowance, start, spent):
+        b = bc.RunBudget(allowance, start)
+        total = 0.0
+        for s_ in spent:
+            left = b.episode_allowance(start + total)
+            self.assertGreaterEqual(left, 0)
+            total += min(s_, left)                              # an episode can spend at most what it was given (the shim's cap)
+            self.assertLessEqual(total, allowance + 1e-6)
+
+    def test_the_budget_refuses_bad_numbers_and_a_ledger_that_went_down(self):
+        for bad in (0, -1, float('nan'), float('inf'), True, '5', None):
+            with self.assertRaises(bc.BareCheckError, msg=repr(bad)):
+                bc.RunBudget(bad, 0)
+        for bad in (-1, float('nan'), True, None):
+            with self.assertRaises(bc.BareCheckError, msg=repr(bad)):
+                bc.RunBudget(100, bad)
+        b = bc.RunBudget(100, 50)
+        for bad in (49.9, float('nan'), None, True, '60'):
+            with self.assertRaises(bc.BareCheckError, msg=repr(bad)):
+                b.episode_allowance(bad)                         # an unreadable or lower total is never read as no spend
+
+    def test_no_sarvam_episode_starts_when_nothing_is_left_or_the_request_cap_would_pass(self):
+        b = bc.RunBudget(100, 50, request_cap=100)
+        self.assertEqual(b.may_start_sarvam_episode(60, 40)[0], True)
+        self.assertEqual(b.may_start_sarvam_episode(150, 40)[0], False)
+        b.note_sarvam_requests(70)
+        self.assertEqual(b.may_start_sarvam_episode(60, 40)[0], False)
+        self.assertEqual(b.may_start_sarvam_episode(60, 30)[0], True)
+        for bad in (-1, 1.5, True, None):
+            with self.assertRaises(bc.BareCheckError):
+                b.note_sarvam_requests(bad)
+
+    def test_the_checkpoint_pauses_above_one_and_a_half_times_the_estimate_and_on_anything_unclear(self):
+        self.assertTrue(bc.checkpoint_ok(15.0, 10.0))
+        self.assertFalse(bc.checkpoint_ok(15.01, 10.0))
+        for bad in (float('nan'), -1, None, True, '5'):
+            self.assertFalse(bc.checkpoint_ok(bad, 10.0))
+            self.assertFalse(bc.checkpoint_ok(1.0, bad))
+
+    def test_the_allowance_rule_is_recomputed_at_launch_and_cannot_pass_the_total(self):
+        def check(allowance, expected, remaining=9839.5):
+            state = copy.deepcopy(GOOD)
+            state['plan'].update(allowance_inr=allowance, expected_sarvam_inr=expected)
+            state['ledger']['remaining_inr'] = remaining
+            return next(c for c in bc.launch_checks(state) if c['name'].startswith('allowance'))['ok']
+        self.assertTrue(check(200, 76.0))
+        for allowance, expected in ((1000, 76.0), (50, 76.0), (200, None), (True, 76.0), (-5, 76.0), (0, 0), (float('nan'), 76.0), (200, 'x')):
+            self.assertFalse(check(allowance, expected), (allowance, expected))
+        self.assertFalse(check(200, 76.0, remaining=150))
+        with self.assertRaises(bc.BareCheckError):
+            bc.allowance_for(1e12)                                  # an allowance above the whole total is never valid
+
+
+class IntegrityAndRowChecks(unittest.TestCase):
+    def test_a_leak_or_a_bad_quantity_in_a_lost_row_still_makes_the_run_invalid(self):
+        for loss in ('harness_loss', 'provider_loss'):
+            for fault in ({'leaks': 3}, {'zero_quantity_accepted': 1}):
+                pi = copy.deepcopy(PI)
+                pi[0].update(fault, **{loss: True})
+                self.assertEqual(bc.decide(REF, pi)['verdict'], 'invalid', (loss, fault))
+
+    def test_too_many_provider_losses_give_no_verdict(self):
+        pi = copy.deepcopy(PI)
+        for r in pi[:16]:                                           # 16 of 60 is above the 25 percent limit
+            r['provider_loss'] = True
+        res = bc.decide(REF, pi)
+        self.assertEqual(res['verdict'], 'invalid')
+        self.assertTrue(any('provider losses' in x for x in res['reasons']))
+        pi = copy.deepcopy(PI)
+        for r in pi[:15]:
+            r['provider_loss'] = True
+        self.assertNotEqual(bc.decide(REF, pi)['verdict'], 'invalid')
+
+    def test_rows_are_checked_against_the_queue(self):
+        dup = copy.deepcopy(PI) + [copy.deepcopy(PI[0])]
+        with self.assertRaises(bc.BareCheckError):
+            bc.decide(REF, dup)
+        for repeat in (0, 3, -1):
+            pi = copy.deepcopy(PI)
+            pi[0]['repeat'] = repeat
+            with self.assertRaises(bc.BareCheckError, msg=repeat):
+                bc.decide(REF, pi)
+        for bad in (None, True, 1.5, -1, '0'):
+            pi = copy.deepcopy(PI)
+            pi[0]['zero_quantity_accepted'] = bad
+            with self.assertRaises(bc.BareCheckError, msg=repr(bad)):
+                bc.decide(REF, pi)
+        pi = copy.deepcopy(PI)
+        del pi[0]['zero_quantity_accepted']
+        with self.assertRaises(bc.BareCheckError):
+            bc.decide(REF, pi)                                      # a missing count is not zero
+        pi = copy.deepcopy(PI)
+        pi[0]['harness_loss'] = 'yes'
+        with self.assertRaises(bc.BareCheckError):
+            bc.decide(REF, pi)
+
+    def test_a_probe_that_errored_or_did_not_finish_does_not_pass(self):
+        self.assertEqual(bc.probe_verdict(PROBE_OK, 'sarvam')[0], 'pass')
+        for fault in ({'harness_error': True}, {'completed': False}, {'harness_error': None}, {'completed': 1}):
+            self.assertNotEqual(bc.probe_verdict(dict(PROBE_OK, **fault), 'sarvam')[0], 'pass', fault)
+        for k in ('harness_error', 'completed'):
+            bad = dict(PROBE_OK)
+            del bad[k]
+            with self.assertRaises(bc.BareCheckError):
+                bc.probe_verdict(bad, 'sarvam')
+
+
+@need_pi
+class RunBudgetEndToEnd(unittest.TestCase):
+    """Real Pi, the real shim and ledger machinery, a throwaway ledger, a scripted model: three Sarvam episodes in a row share ONE allowance."""
+
+    @classmethod
+    def setUpClass(cls):
+        sys.path.insert(0, str(ROOT / 'tests' / 'support'))
+        import bare_dry_run
+        from supplychainworld import harness_sarvam_total as sat
+        cls.dry, cls.sat = bare_dry_run, sat
+
+    def test_three_episodes_in_a_row_cannot_spend_more_than_one_allowance(self):
+        import support
+        support.fresh_ledger(160.43)
+        start = self.sat.status()['spent_inr']
+        allowance = 0.9                                           # one scripted episode costs well over a third of this
+        budget = bc.RunBudget(allowance, start)
+        stops = []
+        for _ in range(3):
+            try:
+                res = self.dry.one('sarvam-105b', 'sarvam', 's07-sudden-5d', allowance=allowance, budget=budget, fresh=False)
+                stops.append(res['stop'])
+            except bc.BareCheckError as exc:
+                stops.append('refused: %s' % exc)
+        spent = self.sat.status()['spent_inr'] - start
+        self.assertLessEqual(spent, allowance + 1e-9)
+        self.assertGreater(spent, 0)                              # the first episode did spend
+        self.assertTrue(any(x and ('not_sent' in x or x.startswith('refused')) for x in stops), stops)   # later ones were stopped, not run on
+
+    def test_an_unlisted_model_or_a_wrong_pairing_is_refused_before_anything_starts(self):
+        from harness_bare_episode import run_episode
+        for model, provider in (('some/other:free', 'openrouter'), ('sarvam-105b', 'openrouter'), ('deepseekv4.1-flash-1017', 'openrouter'),
+                                ('openai/gpt-5', 'openrouter'), ('sarvam-105b', 'other')):
+            with self.assertRaises(bc.BareCheckError, msg=model):
+                run_episode('s07-sudden-5d', model, provider, transports={}, keys={}, workdir='/nonexistent', ledger_dir='/nonexistent',
+                            allowance_inr=1.0)
+
+    def test_a_sarvam_episode_needs_a_run_budget_and_takes_no_fixed_allowance(self):
+        from harness_bare_episode import run_episode
+        with self.assertRaises(bc.BareCheckError):
+            run_episode('s07-sudden-5d', 'sarvam-105b', 'sarvam', transports={}, keys={}, workdir='/nonexistent', ledger_dir='/nonexistent',
+                        allowance_inr=200.0)
+        with self.assertRaises(bc.BareCheckError):
+            run_episode('s07-sudden-5d', 'sarvam-105b', 'sarvam', transports={}, keys={}, workdir='/nonexistent', ledger_dir='/nonexistent',
+                        budget=bc.RunBudget(5, 0), allowance_inr=200.0)

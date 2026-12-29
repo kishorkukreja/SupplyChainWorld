@@ -14,9 +14,12 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'src'))
 
 from supplychainworld import harness_bare_check as bc  # noqa: E402
+from supplychainworld import harness_bare_gate as gate  # noqa: E402
+from supplychainworld import harness_sarvam_total as sat  # noqa: E402
 from supplychainworld import sarvam_adapter as sa  # noqa: E402
 
 CHECK = ROOT / 'evidence' / 'harness-bare-check'
+BOUND_FILES = gate.BOUND_FILES
 REFERENCE, DRY_RUN, PLAN = CHECK / 'eval19_5_reference.json', CHECK / 'dry_run.json', CHECK / 'plan.json'
 
 
@@ -99,7 +102,8 @@ def build():
     ref = reference_rows()
     est = estimate()
     return bc.build_plan(expected_sarvam_inr=est['expected_sarvam_inr_probes_plus_full'], estimate=est, reference_sha256=sha(REFERENCE),
-                         dry_run_sha256=sha(DRY_RUN), limits=limits(ref))
+                         dry_run_sha256=sha(DRY_RUN), limits=limits(ref),
+                         rule_files_sha256={f: sha(ROOT / f) for f in BOUND_FILES}, price_table_sha256=sat.price_table_hash())
 
 
 def main():

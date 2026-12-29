@@ -18,6 +18,7 @@ sys.path.insert(0, str(ROOT / 'scripts'))
 import support  # noqa: E402,F401
 import harness_bare_episode as be  # noqa: E402
 from supplychainworld import harness_bare_check as bc  # noqa: E402
+from supplychainworld import harness_sarvam_total as sat  # noqa: E402
 from supplychainworld import world_mcp_v7 as w  # noqa: E402
 from supplychainworld.agent_runner_v7 import ObservableRunnerV7, scripted_policy_v7  # noqa: E402
 from supplychainworld.dynamic_demo_v7 import factory  # noqa: E402
@@ -64,13 +65,17 @@ def scripted_edge(calls, *, as_text=False):
     return edge
 
 
-def one(model, provider, fixture_id, *, as_text=False, translation=None, allowance=1500.0, request_cap=None):
+def one(model, provider, fixture_id, *, as_text=False, translation=None, allowance=1500.0, request_cap=None, budget=None, fresh=True):
     fixture = w.fixture_by_id(fixture_id)
     calls = scripted_calls(fixture)
-    support.fresh_ledger(160.43)                                    # a throwaway copy of the starting balance, never the real ledger
+    if fresh:
+        support.fresh_ledger(160.43)                                # a throwaway copy of the starting balance, never the real ledger
+    if provider == 'sarvam' and budget is None:
+        budget = bc.RunBudget(allowance, sat.status()['spent_inr'])
     with tempfile.TemporaryDirectory() as root, tempfile.TemporaryDirectory() as ledger:
         res = be.run_episode(fixture_id, model, provider, transports={provider: scripted_edge(calls, as_text=as_text)},
-                             keys={provider: 'mock-key-held-by-python'}, workdir=root, ledger_dir=ledger, allowance_inr=allowance,
+                             keys={provider: 'mock-key-held-by-python'}, workdir=root, ledger_dir=ledger,
+                             allowance_inr=None if provider == 'sarvam' else allowance, budget=budget if provider == 'sarvam' else None,
                              translation=translation, request_cap=request_cap)
     res['scripted_calls'] = len(calls)
     return res
