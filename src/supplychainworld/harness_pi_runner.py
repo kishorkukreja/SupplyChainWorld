@@ -74,7 +74,7 @@ class PiRpcSession:
         self.session_dir.mkdir(parents=True, exist_ok=True)
         write_agent_dir(self.agent_dir, base_url=base_url, model_id=model_id,
                         mcp_command=mcp_command or sys.executable, mcp_args=mcp_args, mcp_env=mcp_env, api_key=api_key)
-        prompt, _ = hc.load_bare_inputs()
+        prompt, _ = hc.load_bare_inputs(hc.validate_switches(switches)['tool_set'])
         self.system_prompt = prompt
         self.resume = resume
         self.extra_env = dict(extra_env or {})
