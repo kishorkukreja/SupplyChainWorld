@@ -50,6 +50,8 @@ def make(models=None, edge_or=None, edge_sa=None, **kw):
     plan = hm.Plan(models or [{'id': FREE, 'provider': 'openrouter'}] + [{'id': m, 'provider': 'sarvam'} for m in SARVAM],
                    **{k: v for k, v in kw.items() if k in ('cap_inr', 'max_requests', 'max_output_tokens', 'length_policy', 'max_retries')})
     eo, es = edge_or or Edge(), edge_sa or Edge()
+    if not kw.get('keep_ledger'):
+        support.fresh_ledger()                   # each shim built here starts from a new empty project ledger
     ledger = kw.get('ledger_dir')
     if ledger is None:
         tmp = tempfile.TemporaryDirectory()
@@ -290,8 +292,8 @@ class Caps(unittest.TestCase):
             shim, _, es = make(ledger_dir=d, cap_inr=0.01)
             post(shim, SARVAM[0])
             spent = shim.spend.spent_inr
-            shim._lockfile.close()
-            again, _, es2 = make(ledger_dir=d, cap_inr=0.01)
+            shim.close()
+            again, _, es2 = make(ledger_dir=d, cap_inr=0.01, keep_ledger=True)
             self.assertAlmostEqual(again.spend.spent_inr, spent)
 
 
@@ -402,6 +404,7 @@ class SarvamBilling(unittest.TestCase):
         self.assertEqual(self.spend_after(429), 0)
 
     def test_repeated_uncertain_4xx_cannot_run_past_the_cap_and_the_charge_survives_a_restart(self):
+        support.fresh_ledger()
         with tempfile.TemporaryDirectory() as ledger:
             def build():
                 plan = hm.Plan([{'id': SARVAM[0], 'provider': 'sarvam'}], cap_inr=50)
@@ -413,7 +416,7 @@ class SarvamBilling(unittest.TestCase):
                 sent += status != 402 and shim.spend.spent_inr <= 50
             self.assertLessEqual(shim.spend.spent_inr, 50)
             before = shim.spend.spent_inr
-            shim._lockfile.close()
+            shim.close()
             again = build()
             self.assertEqual(again.spend.spent_inr, before)
 

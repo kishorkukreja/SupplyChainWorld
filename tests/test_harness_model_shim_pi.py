@@ -22,6 +22,7 @@ class PiThroughTheShim(unittest.TestCase):
                        usage={'prompt_tokens': 20, 'completion_tokens': 3}),
                  reply(content='done', usage={'prompt_tokens': 30, 'completion_tokens': 2})]
         edge = Edge(lambda req, n: steps[min(n, 2) - 1])
+        support.fresh_ledger()
         plan = hm.Plan([{'id': model, 'provider': provider}])
         with tempfile.TemporaryDirectory() as root, tempfile.TemporaryDirectory() as ledger:
             shim = hm.ModelShim(plan, {provider: edge}, keys={provider: 'real-key-held-by-python'}, min_interval=0,
@@ -74,6 +75,7 @@ class NoOtherNetworkCallThroughTheShim(unittest.TestCase):
         canary = Canary()
         try:
             edge = Edge(lambda req, n: reply(content='done', usage={'prompt_tokens': 5, 'completion_tokens': 1}))
+            support.fresh_ledger()
             plan = hm.Plan([{'id': 'sarvam-105b', 'provider': 'sarvam'}])
             with tempfile.TemporaryDirectory() as root, tempfile.TemporaryDirectory() as ledger:
                 shim = hm.ModelShim(plan, {'sarvam': edge}, keys={'sarvam': 'k-held-by-python'}, min_interval=0,

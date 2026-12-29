@@ -14,3 +14,4 @@ tests/regressions/pending/
 .coverage
 .coverage.*
 node_modules/
+config/sarvam_total_ledger.jsonl.lock

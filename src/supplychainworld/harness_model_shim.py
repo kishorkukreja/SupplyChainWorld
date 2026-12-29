@@ -7,7 +7,7 @@ builds the shim, and only for the providers the plan names.
 The money rules are enforced by the EXISTING guards, not by new copies of them:
 * OpenRouter models are admitted only through `llm_adapter.AdapterConfig` (ids ending in ':free', USD 0 ceiling).
 * Sarvam models are admitted only through `sarvam_adapter.SarvamConfig` (price-table ids) and every call goes through
-  `SarvamTransport` (reserve the worst case before sending, hard cap INR 10000, restart-safe ledger).
+  `SarvamTransport` (reserve the worst case before sending, hard cap INR 10000 IN TOTAL across all runs, one committed project ledger: `harness_sarvam_total`).
 * Both providers sit behind `eval19.Guard` (request cap, per-model breaker, throttle, private-marker scan).
 * Calls go through `llm_adapter.chat_request` (bounded retries, error classes). Length-aware handling uses
   `llm_adapter_v2.LengthPolicy`, `is_cut_reply` and `LENGTH_NUDGE`: a cut reply is retried at a larger output cap, never
@@ -30,6 +30,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from . import eval19 as ev
 from . import llm_adapter as la
 from . import llm_adapter_v2 as lv2
+from . import harness_sarvam_total as sat
 from . import sarvam_adapter as sa
 
 PROVIDERS = ('openrouter', 'sarvam')
@@ -135,7 +136,7 @@ class BillingSafeTransport:
 
 class ModelShim:
     def __init__(self, plan, transports=None, *, keys=None, ledger_dir=None, sleep=time.sleep, clock=time.monotonic,
-                 min_interval=ev.MIN_INTERVAL_SECONDS):
+                 min_interval=ev.MIN_INTERVAL_SECONDS, sarvam_remote_ref=None):
         self.plan, self._keys = plan, dict(keys or {})
         self._sleep, self._clock = sleep, clock
         transports = dict(transports or {})
@@ -151,7 +152,18 @@ class ModelShim:
             except OSError as exc:
                 raise RuntimeError('another shim already uses this ledger directory') from exc
         self._has_transport = {p: transports.get(p) is not None for p in PROVIDERS}
-        self.spend = sa.SarvamSpend(plan.cap_inr, f'{ledger_dir}/sarvam_ledger.jsonl' if ledger_dir else None)
+        self._total_lock = None
+        if 'sarvam' in plan.models.values():
+            # INR 10000 is a TOTAL across all runs: the one committed project ledger, never a per-run file. Anything wrong
+            # with it raises LedgerRefused and the shim does not start.
+            self._total_lock = sat.lock_total_ledger()
+            try:
+                self.spend = sat.open_total_spend(plan.cap_inr, remote_ref=sarvam_remote_ref)
+            except Exception:
+                self._total_lock.close()
+                raise
+        else:
+            self.spend = sa.SarvamSpend(plan.cap_inr)
         self.guards = {}
         for provider in PROVIDERS:
             base = transports.get(provider) or no_transport
@@ -169,6 +181,12 @@ class ModelShim:
         self.stopped = {}                       # provider -> reason
         self.counts = {p: {'requests': 0, 'refused': 0, 'cut_replies': 0, 'translated': 0} for p in PROVIDERS}
         self.usd_reported = 0.0                 # OpenRouter only, as reported; the rule is that it stays 0
+
+    def close(self):
+        """Release the file locks (a restart, or the end of a run). The ledgers stay as written."""
+        for lock in (self._lockfile, self._total_lock):
+            if lock is not None and not lock.closed:
+                lock.close()
 
     # ---- accounting views (separate currencies, never added)
     def accounting(self):
