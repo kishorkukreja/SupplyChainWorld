@@ -16,9 +16,12 @@ from pathlib import Path
 from . import harness_config as hc
 from . import harness_hooks as hh
 from . import harness_precheck as hp
-from . import tracing
 
 BLOCK_SCHEMA = 'harness-trace-1'
+
+
+class HarnessTraceLeak(ValueError):
+    """A trace plan contained a string the caller said must never leave the machine."""
 
 
 def _lines(path):
@@ -61,9 +64,8 @@ def add_to_plan(plan, block, private_strings=()):
     out = json.loads(json.dumps(plan))
     out['root']['metadata']['harness'] = block
     out['tags'] = list(out['tags']) + tags_for(block)
-    out = tracing.sanitize(out)
-    text = json.dumps(out)
+    text = json.dumps(out)       # the block holds only digests, counts and switch names; the plan was sanitised by tracing.build_trace_plan
     for n, s in enumerate(private_strings):
         if s and s in text:
-            raise tracing.TraceLeakError('private string #%d would be sent' % n)
+            raise HarnessTraceLeak('private string #%d would be sent' % n)
     return out

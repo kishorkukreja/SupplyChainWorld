@@ -376,7 +376,7 @@ class TraceFields(unittest.TestCase):
         self.assertEqual(out['root']['metadata']['k'], 'v')
         self.assertIn('sw:permissions=read_only', out['tags'])
         self.assertEqual(plan['tags'], ['a'])                                     # the input is not changed
-        with self.assertRaises(tracing.TraceLeakError):
+        with self.assertRaises(ht.HarnessTraceLeak):
             ht.add_to_plan(plan, block, private_strings=(block['config_sha256'][:12],))
 
     def test_tracing_stays_off_by_default_and_the_block_never_holds_a_key(self):

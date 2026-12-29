@@ -179,3 +179,26 @@ Switch `output_shaping` (v0.7, trimmed) is now runnable. It sits in a new server
 
 Traceability: `tests/test_world_shaped.py` (only a whole-view read differs and only by the conventions; transcript equal; no fact out of reach; state record still equals the view; no private text; size; fuzz of `shape_reply` on any tool, arguments and text, idempotent; every switch pair against the server check; the runner refuses a disagreeing server; a whole episode through real Pi, the independent checker and replay).
 Gaps: the saving is one block of one read; the model-visible tool descriptions (which repeat the conventions) are unchanged, so most of the per-request weight is untouched until the tool-text arm exists. A real model's use of `read_state` is not measured. No real model call was made.
+
+## Issue #76: hooks, permissions and trace fields (stage 3, second PR)
+
+**What it adds, all off by default.** Switches `hooks_after`, `hooks_day_end`, `hooks_error` (each off or on) and a new switch `permissions` (`all`, `read_commit`, `read_only`). New files: `harness_hooks.py` (pure rules), `world_mcp_hooked.py` (the world server with them), `harness_trace.py` (the harness block for a run record or trace plan). `harness_config.py` and `harness_pi_runner.py` change slightly: the permission mode feeds the hash, the pinned tool list and Pi's flags, and the runner starts Pi with the flags the configuration holds.
+
+**Reuse and Node.** Pi's own extension hooks are TypeScript files that run inside the Pi process. They cannot see the world's journal or idempotency keys, so the three hooks are Python in the world server. Permissions use stock Pi's own `--exclude-tools` (the tool is never declared to the model) plus a typed refusal in the world server as a second layer. **This PR adds no Node code and no third-party package.**
+
+**Hooks (fixed code, no model).** After an action: one line per call that reached the world in `hook_events.jsonl` (tool, action id, hash of the arguments, accepted, reason, day, hash of the visible view). End of day: one summary line when a day closes (counts, budget from the shared state shape). Drift from a plan is written as "not measurable: no plan is set", because no plan exists before stage 4. On an error: a read that raises is tried once more; an action that raises is never repeated and stops the server for further calls, so a half-applied action is not followed by more. Only the exception type is written, never its text. A restart replays the journal, so the file is rebuilt to the same lines.
+
+**Permissions.** `read` = the three read tools and the calculators, `commit` = `commit_recovery` and `release_production`, `advance` = `advance_day`. A tool that is not granted is not listed, Pi does not declare it, and a call that reaches the server anyway gets a typed refusal (`refused_by: permissions`) and changes nothing. An unknown tool name has no authority and is never granted.
+
+**Trace fields.** `harness_block` holds the switch settings, the configuration hash, hook decision counts, blocked attempts, permission refusals and the hashes of the context packages and model requests already logged by `PackageLog`. `add_to_plan` puts it on a trace plan from `tracing` (version 1, untouched). The Langfuse export of version 1 sends only a fixed list of metadata keys, so only the tags (switch settings and a short hash) leave the machine, and only with `SCW_LANGFUSE=1`.
+
+**Tests (tests/test_harness_hooks.py).** Property: replies are identical with the hooks on or off; the hook file is a function of the journal (restart, torn, planted, empty or missing file); one after line per journaled call and one summary per closed day; an ungranted tool never changes the world, in any mode. Fuzz: unknown tool names, hostile arguments and garbage JSON-RPC lines. Error hook against a failing world. No-leak scan of every hook line and bounded line length. Configuration (hash, tools and flag change together; arguments must match the switches). Through stock Pi: the excluded tool is not declared, a call to it changes nothing, a whole episode with all hooks on is accepted by the independent checker and replay, and the request bodies sent to the model are the same with the hooks on or off. Seven mutations were tried (all granted, unknown tool granted, no rebuild at start, action retried, exception text written, flag dropped, day end on a refused advance); six are caught and the seventh is an equivalent mutant (a refused advance cannot change the day).
+
+**Gaps, stated plainly.**
+- `drift` is not measured until a plan exists (stage 4).
+- The error hook stops the server after a failed action; recovery is a restart from the journal. It does not repair state.
+- A tool whose behaviour changes while its description stays the same is still not detected (as in #110).
+- The after-action hook does not "update the state record": the state record is built by the context builder from the world's views (#58), and a hook that changed it would change what the model sees. The hook logs only.
+- Container isolation is left out (sandbox work); permissions here are for tools, not for the machine.
+- Trimmed output (#75) is not combined with this server; that is refused by name.
+- No real model call was made. Business numbers stay PROVISIONAL, needs practitioner value.
