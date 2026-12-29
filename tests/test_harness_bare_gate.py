@@ -118,6 +118,30 @@ class BoundHashes(unittest.TestCase):
         self.assertFalse(checks['one run at a time'])
 
 
+class ThePlanIsTheOneOnMain(unittest.TestCase):
+    def test_a_plan_that_differs_from_origin_main_by_content_is_not_committed(self):
+        real = PLAN_TEXT = gate.PLAN.read_text()
+        for shown, ok in ((PLAN_TEXT, True), (PLAN_TEXT.replace('200', '8000', 1), False), ('', False)):
+            fake = subprocess.CompletedProcess([], 0, stdout=shown, stderr='')
+            with mock.patch.object(gate, '_git', return_value=fake):
+                self.assertEqual(gate._plan_equals_main(), ok)
+        with mock.patch.object(gate, '_git', return_value=subprocess.CompletedProcess([], 128, stdout='', stderr='no such ref')):
+            self.assertFalse(gate._plan_equals_main())              # origin/main not fetched: not committed, never assumed
+        self.assertEqual(real, PLAN_TEXT)
+
+    def test_the_files_that_enforce_the_money_and_key_rules_are_bound(self):
+        for f in ('sarvam_adapter.py', 'llm_adapter.py', 'eval19.py', 'harness_pi_runner.py', 'harness_config.py', 'harness_model_shim.py',
+                  'harness_bare_gate.py', 'harness_sarvam_total.py'):
+            self.assertIn('src/supplychainworld/' + f, gate.BOUND_FILES)
+
+    def test_the_plan_records_the_ledger_total_it_was_made_from_and_the_allowance_constant_holds(self):
+        sp = PLAN['spend']
+        self.assertAlmostEqual(sp['ledger_total_at_plan_inr'], 160.43, places=1)
+        self.assertLessEqual(sp['allowance_inr'], bc.MAX_RUN_ALLOWANCE_INR)
+        from supplychainworld import harness_sarvam_total as sat
+        self.assertGreaterEqual(sat.committed_total_spent(), sp['ledger_total_at_plan_inr'])
+
+
 class PriceTableHash(unittest.TestCase):
     def test_the_hash_is_stable_and_changes_with_any_price_or_the_tax_factor(self):
         from supplychainworld import harness_sarvam_total as sat, sarvam_adapter as sa

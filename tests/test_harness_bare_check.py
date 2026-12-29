@@ -30,9 +30,11 @@ CHECK = ROOT / 'evidence' / 'harness-bare-check'
 REF = plan_script.reference_rows()
 PI = [dict(r, zero_quantity_accepted=0) for r in REF]          # the reference played as Pi rows: every Pi row states its zero-quantity count
 FEW = settings(max_examples=6, deadline=None)
-GOOD = {'plan': {'committed': True, 'hash_matches': True, 'bound_matches': True, 'expected_sarvam_inr': 76.0, 'allowance_inr': 200, 'probe_first': True},
+GOOD = {'plan': {'committed': True, 'hash_matches': True, 'bound_matches': True, 'expected_sarvam_inr': 76.0, 'allowance_inr': 200,
+                   'ledger_total_at_plan_inr': 160.43, 'probe_first': True},
         'prices': {'confirmation_present': True, 'table_hash_matches': True, 'confirmed_age_days': 1.0},
-        'ledger': {'opens': True, 'in_sync_with_origin_main': True, 'stop_events': 0, 'clean_worktree': True, 'remaining_inr': 9839.5},
+        'ledger': {'opens': True, 'in_sync_with_origin_main': True, 'stop_events': 0, 'clean_worktree': True, 'remaining_inr': 9839.5,
+                   'spent_inr': 160.5},
         'keys': {'SARVAM_API_KEY': True, 'OPENROUTER_API_KEY': True}, 'run': {'other_run_active': False, 'owner_go_present': True},
         'pi': {'version': '1.12.0', 'pinned_version': '1.12.0'}}
 PROBE_OK = {'accepted_actions': 10, 'refused_by_shim': 0, 'leaks': 0, 'feasible': True, 'replay': True, 'provider_stopped': False,
@@ -303,7 +305,7 @@ class Statistics(unittest.TestCase):
 
 
 class Allowance(unittest.TestCase):
-    @given(st.floats(min_value=0, max_value=3000, allow_nan=False))
+    @given(st.floats(min_value=0, max_value=100, allow_nan=False))
     def test_the_allowance_covers_the_factor_and_is_a_multiple_of_the_step(self, expected):
         a = bc.allowance_for(expected)
         self.assertGreaterEqual(a, expected * bc.ALLOWANCE_FACTOR - 1e-9)
@@ -575,6 +577,38 @@ class RunLevelBudget(unittest.TestCase):
         self.assertFalse(check(200, 76.0, remaining=150))
         with self.assertRaises(bc.BareCheckError):
             bc.allowance_for(1e12)                                  # an allowance above the whole total is never valid
+        with self.assertRaises(bc.BareCheckError):
+            bc.allowance_for(150)                                   # above the INR 200 constant in code: a plan cannot raise it
+
+    def test_the_launch_check_needs_some_of_the_run_allowance_left_and_a_ledger_that_never_went_down(self):
+        def check(spent, at_plan=160.43):
+            state = copy.deepcopy(GOOD)
+            state['plan']['ledger_total_at_plan_inr'] = at_plan
+            state['ledger']['spent_inr'] = spent
+            return next(c for c in bc.launch_checks(state) if c['name'].startswith('allowance'))['ok']
+        self.assertTrue(check(160.43))
+        self.assertTrue(check(160.43 + 199.99))
+        self.assertFalse(check(160.43 + 200))                       # the run's allowance is used up
+        self.assertFalse(check(160.43 + 500))
+        self.assertFalse(check(100.0))                              # the ledger holds less than the plan recorded: unreadable, not zero
+        self.assertFalse(check(None))
+        self.assertFalse(check(160.43, at_plan=None))
+
+    def test_a_restart_forgives_nothing_because_the_start_is_in_the_plan(self):
+        plan = {'spend': {'allowance_inr': 200, 'ledger_total_at_plan_inr': 160.43}}
+        plan['plan_sha256'] = bc.plan_hash(plan)
+        first = bc.RunBudget.from_plan(plan)
+        self.assertAlmostEqual(first.episode_allowance(160.43), 200)
+        # a driver is killed after 1.86 INR was reserved in the ledger; the restarted driver builds a new budget from the same plan
+        restarted = bc.RunBudget.from_plan(plan)
+        self.assertAlmostEqual(restarted.episode_allowance(160.43 + 1.86), 200 - 1.86)
+        self.assertAlmostEqual(restarted.episode_allowance(160.43 + 200), 0)
+        for broken in ({}, {'spend': {}}, {'spend': {'allowance_inr': 200}}, None, 'x'):
+            with self.assertRaises(bc.BareCheckError):
+                bc.RunBudget.from_plan(broken)
+        tampered = {'spend': {'allowance_inr': 8000, 'ledger_total_at_plan_inr': 160.43}, 'plan_sha256': plan['plan_sha256']}
+        with self.assertRaises(bc.BareCheckError):
+            bc.RunBudget.from_plan(tampered)                        # a plan edited without its hash recomputed
 
 
 class IntegrityAndRowChecks(unittest.TestCase):
