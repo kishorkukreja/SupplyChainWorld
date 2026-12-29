@@ -56,7 +56,7 @@ SWITCHES = {
 
 
 # Non-default settings that are built and runnable. Everything else still raises NotBuiltYet.
-BUILT = {('tool_set', 'v0.8'), ('extra_mcp_servers', 'on')}
+BUILT = {('tool_set', 'v0.8'), ('extra_mcp_servers', 'on'), ('state_record', 'on'), ('context_package', 'v0.8_package')}
 
 
 class NotBuiltYet(ValueError):
