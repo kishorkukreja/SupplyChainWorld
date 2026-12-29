@@ -1,0 +1,2 @@
+{"basis": "baseline_recorded: settled total of evidence/eval19-5/results/sarvam_spend.jsonl (436 calls)", "completion_tokens": null, "cost_inr": 70.42633058, "id": null, "kind": "settle", "model": "eval19-5 (all Sarvam models)", "prompt_tokens": null, "seq": 1}
+{"basis": "baseline_ESTIMATE: no ledger in the repository; the notes say about INR 86, rounded up. PROVISIONAL, replace with the real figure if the ledger is found", "completion_tokens": null, "cost_inr": 90.0, "id": null, "kind": "settle", "model": "eval19-3 (all Sarvam models)", "prompt_tokens": null, "seq": 2}
