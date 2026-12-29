@@ -352,13 +352,17 @@ class ShimServer:
     (Pi sends its configured apiKey that way), a Host of this server, and no Origin header (a browser always sends one on a
     cross-site request; Pi does not). The token is random per server, never logged, and never part of a run record."""
 
-    def __init__(self, shim, port=0, token=None, expected_tools=None):
+    def __init__(self, shim, port=0, token=None, expected_tools=None, request_hook=None):
         owner = self
         self.token = token or secrets.token_urlsafe(24)
         # expected_tools: {tool name: (description, input schema)}. When given, a request whose tool list differs from it in any
         # way is refused before any model sees it, the run is marked invalid, and every later request is refused too.
         self.expected_tools = expected_tools
+        # request_hook(raw bytes) -> list of problems, called on every model request (the context package log and leak scan).
+        # Any problem refuses the request, marks the run invalid and refuses every later request, like the tool list check.
+        self.request_hook = request_hook
         self.violations = []
+        self._check_lock = threading.Lock()
 
         class Handler(BaseHTTPRequestHandler):
             timeout = 30          # a client that promises more bytes than it sends cannot hold a thread for ever
@@ -403,7 +407,7 @@ class ShimServer:
                 if n < 0 or n > MAX_REQUEST_BYTES:
                     return self._send(413, {'error': {'message': 'request too large; not sent', 'code': 413}})
                 raw = self.rfile.read(n)
-                if owner.expected_tools is not None:
+                if owner.expected_tools is not None or owner.request_hook is not None:
                     problems = owner._tool_problems(raw)
                     if problems:
                         return self._send(409, {'error': {'message': 'tool list does not match the plan; not sent', 'code': 409}})
@@ -431,14 +435,25 @@ class ShimServer:
         return 'http://127.0.0.1:%d/v1' % self._httpd.server_address[1]
 
     def _tool_problems(self, raw):
+        with self._check_lock:                      # one check at a time, so a clean request cannot slip past a leaking one
+            return self._tool_problems_locked(raw)
+
+    def _tool_problems_locked(self, raw):
         from . import harness_mcp
         if self.violations:                         # fail closed: after one mismatch nothing more is sent
             return list(self.violations)
-        try:
-            tools = json.loads(raw).get('tools')
-        except (ValueError, AttributeError):
-            tools = None
-        problems = harness_mcp.request_tool_problems(self.expected_tools, tools if tools is not None else [])
+        problems = []
+        if self.expected_tools is not None:
+            try:
+                tools = json.loads(raw).get('tools')
+            except (ValueError, AttributeError):
+                tools = None
+            problems = harness_mcp.request_tool_problems(self.expected_tools, tools if tools is not None else [])
+        if not problems and self.request_hook is not None:
+            try:
+                problems = list(self.request_hook(raw))
+            except Exception as exc:           # a hook that fails is a problem, never a pass
+                problems = ['request hook failed: %s' % type(exc).__name__]
         if problems:
             self.violations.extend(problems)
         return problems
