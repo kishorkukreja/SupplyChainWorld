@@ -1,0 +1,44 @@
+# Harness stage 1: stock Pi skeleton (issue #57)
+
+Design: `docs/harness-v0.8-design.md`, section 5.21. All world numbers are PROVISIONAL, needs practitioner value. No model call was made; the model is a local stand-in server. Nothing here says anything about model ability.
+
+## What exists
+
+| Part | File |
+|---|---|
+| Pi pinned to 1.12.0 with lockfile (Node 22.19 or newer, install scripts off) | `harness/pi/package.json`, `package-lock.json` |
+| Pi bare: switches, flags, settings, config hash, v0.7 reference as data | `src/supplychainworld/harness_config.py` |
+| Python runner that drives `pi --mode rpc`, one process per session, run record with config hash | `harness_pi_runner.py` |
+| Stand-in model server (OpenAI protocol, scripted) | `harness_standin.py` |
+| Frozen prompt and six tool definitions, written from the v0.7 sources | `harness/pi/bare/`, `scripts/generate_harness_bare.py` |
+| Test-only MCP server (not the S01 world; that is #101) | `tests/support/mcp_stub.py` |
+
+Pi bare = our v0.7 system prompt, the six world tools over MCP with direct exposure, no extension, skill, prompt template, theme, context file or built-in tool, `--offline`, no compaction, no project trust. Pi adds only a model line and a working-directory line to the prompt (tested).
+
+## Findings about stock Pi 1.12.0 (checked on this build)
+
+1. **Pi's MCP client does not pass its tool call id to the server.** The design assumed the world could key idempotency on Pi's tool call id. Through MCP it cannot. #101 needs another key: the world's own `action_id` on commits (already in the v0.7 schema), or a small first-party Pi extension that adds the id. Decision for #101.
+2. **After a kill, a tool call with no stored result comes back as "No result provided".** Pi neither repeats it nor says whether it ran. A careful model asks again, so the world must be safe against a repeat (action_id). The kill test covers this: every commitment applied exactly once under random kills.
+3. Tool names the model sees are `mcp__world__<name>`, not the bare v0.7 names. The prefix is in the config hash.
+4. The v0.7 tool schemas reject unknown fields, so only `commit_recovery` carries `action_id`.
+5. Nothing reached a canary proxy during a bare session (no other network call from Pi). Checked for the bare session only.
+
+## Not done here (other issues)
+
+World as MCP server with idempotency (#101), model shim with free-only guard and INR cap (#102), Pi MCP config for the world with plan-only servers (#103). Every non-default switch raises `NotBuiltYet`.
+
+## Traceability (#57, revised acceptance)
+
+| Criterion | Tests |
+|---|---|
+| Pi pinned with version and lockfile | `test_harness_config.Pinning.test_pi_is_pinned_exactly_in_package_and_lockfile` |
+| Pi bare defined; config hash recorded in every run | `test_harness_config.ConfigHash` (property), `test_harness_pi_runtime.BareEndToEnd.test_a_whole_bare_session` (record), `test_the_config_hash_does_not_depend_on_the_machine` |
+| Switch list as data, all off by default, others refused | `test_harness_config.SwitchProperties` (property, fuzz), `BareEndToEnd.test_a_non_default_switch_cannot_start_a_session` |
+| Today's v0.7 loop described and pinned | `test_harness_config.V07Reference`, `Pinning.test_the_bare_inputs_equal_the_v07_sources` |
+| Kill-and-resume leaves each action applied once | `test_harness_pi_runtime.KillAndResume` (property, Hypothesis, real SIGKILL) |
+| Checker unchanged, imports no harness or simulator code | `test_harness_config.Independence`; existing AST tests untouched |
+| `harness_*` naming | `Independence.test_the_harness_modules_import_no_v07_loop_or_world_code` |
+| Malformed model replies | `test_harness_pi_runtime.FuzzModelReplies` |
+| No credential reaches the child, no outside network call | `BareEndToEnd.test_a_whole_bare_session` |
+
+Gaps: the old criterion "with all switches off the prompts and recorded run equal v0.7" is replaced by the revised plan (Pi bare is the baseline; a bridge arm compares to v0.7 later). The kill test uses the stub, not the real world, until #101. Browser tests: no page changed.

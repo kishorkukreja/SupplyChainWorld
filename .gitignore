@@ -13,3 +13,4 @@ test-output/
 tests/regressions/pending/
 .coverage
 .coverage.*
+node_modules/

@@ -1,0 +1,167 @@
+"""Harness configuration for the stock Pi runtime (stage 1, issue #57). Pi bare, the switch list and the config hash.
+
+"Pi bare" is stock Pi (`@earendil-works/pi-coding-agent`, pinned) with every optional part switched off: our fixed system
+prompt, the six world tools over MCP, no extension, skill, prompt template, context file or built-in tool, no network
+at startup, no compaction. It is the new baseline (design doc section 5.21). The v0.7 loop is the historical reference
+and is described in `V07_REFERENCE` so a test can pin it; nothing here imports v0.7 loop code.
+
+The switch list is data. Every switch is off by default and only the default is runnable in stage 1; asking for any other
+setting raises `NotBuiltYet`, so no arm can claim a part that does not exist. The config hash covers what changes what
+the model sees or does: the Pi version, the lockfile, the flags, the settings, the MCP entry, the system prompt, and the
+tool names, descriptions and schemas. It leaves out machine details (temp paths, the stand-in port).
+
+All business numbers in the world are PROVISIONAL, needs practitioner value. Nothing here says anything about model ability.
+"""
+import hashlib
+import json
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+PI_DIR = ROOT / 'harness' / 'pi'
+BARE_DIR = PI_DIR / 'bare'
+
+PI_PACKAGE = '@earendil-works/pi-coding-agent'
+PI_VERSION = '1.12.0'
+NODE_MIN = '22.19.0'
+MCP_SERVER_NAME = 'world'
+CONFIG_SCHEMA = 'harness-config-1'
+
+NOT_BUILT_YET = 'this switch setting is not built yet; only the default (off) is runnable in stage 1'
+
+# name -> (default, other settings named in the design doc 9.1). All names are working labels.
+SWITCHES = {
+    'loop_mode': ('single_json', ('multi_json', 'code')),
+    'tool_set': ('v0.7', ('v0.8',)),
+    'output_shaping': ('v0.7', ('trimmed',)),
+    'context_package': ('v0.7_prompt', ('v0.8_package',)),
+    'state_record': ('off', ('on',)),
+    'manager': ('off', ('on',)),
+    'plan': ('off', ('start_only', 'start_plus_weekly')),
+    'skills': ('off', ('on',)),
+    'hooks_before': ('off', ('on',)),
+    'repair_retries': ('off', ('0', '1', '2')),
+    'hooks_after': ('off', ('on',)),
+    'hooks_day_end': ('off', ('on',)),
+    'hooks_error': ('off', ('on',)),
+    'history': ('full', ('last_n', 'summary')),
+    'notes': ('off', ('on',)),
+    'reflection': ('off', ('on',)),
+    'subagents': ('off', ('on',)),
+    'advisor': ('off', ('on_request', 'on_request_or_stuck')),
+    'workspace': ('off', ('on',)),
+    'domain_tools': ('off', ('calculators', 'calculators_plus_advisors')),
+    'forecaster': ('none', ('moving_average', 'ets', 'stl', 'chronos2', 'timestral')),
+}
+
+
+class NotBuiltYet(ValueError):
+    pass
+
+
+def switch_defaults():
+    return {name: default for name, (default, _) in SWITCHES.items()}
+
+
+def validate_switches(switches):
+    """Return the full switch dict. An unknown name or value is a ValueError; a known non-default value is NotBuiltYet."""
+    out = switch_defaults()
+    for name, value in dict(switches or {}).items():
+        if name not in SWITCHES:
+            raise ValueError('unknown switch %r' % (name,))
+        default, others = SWITCHES[name]
+        if value == default:
+            continue
+        if value not in others:
+            raise ValueError('switch %r has no setting %r' % (name, value))
+        raise NotBuiltYet('%s: %s=%s' % (NOT_BUILT_YET, name, value))
+    return out
+
+
+# What the v0.7 loop does today, written down from the code and pinned by tests/test_harness_pi_baseline.py.
+# Nothing in the harness imports the v0.7 loop; the test imports it only to compare.
+V07_REFERENCE = {
+    'runner': 'agent_runner_v7.ObservableRunnerV7',
+    'adapter': 'llm_adapter_v2 (length-aware) over eval19_v5.AgentV5',
+    'tools': ['read_state', 'read_recovery_offers', 'read_scorecard', 'commit_recovery', 'release_production', 'advance_day'],
+    'calls_per_turn': 1,
+    'memory_window_exchanges': 8,
+    'max_nudges_for_non_tool_replies': 2,
+    'nudge_text': 'Reply with exactly one tool call and no prose.',
+    'max_attempts_per_day': 12,
+    'max_total_attempts': 500,
+    'observation_mode': 'first full view, then changes only; read_state returns the complete view',
+    'system_prompt': 'eval19_v5.S01_SYSTEM_PROMPT_V5',
+    'checker': 'dynamic_verifier_v7',
+}
+
+
+def sha256_text(text):
+    return hashlib.sha256(text.encode('utf-8')).hexdigest()
+
+
+def sha256_file(path):
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def canonical(obj):
+    return json.dumps(obj, sort_keys=True, separators=(',', ':'), ensure_ascii=True)
+
+
+def load_bare_inputs():
+    """The frozen prompt text and tool list (written by scripts/generate_harness_bare.py)."""
+    prompt = (BARE_DIR / 'system_prompt.txt').read_text(encoding='utf-8')
+    tools = json.loads((BARE_DIR / 'world_tools.json').read_text(encoding='utf-8'))
+    return prompt, tools
+
+
+# Pi settings.json for Pi bare. Written to the agent directory of each run.
+BARE_SETTINGS = {
+    'defaultThinkingLevel': 'off',
+    'defaultTools': [],                       # no built-in read, bash, edit or write
+    'compaction': {'enabled': False},         # history switch = full
+    'retry': {'enabled': True, 'maxRetries': 3, 'baseDelayMs': 2000, 'maxAgentDelayMs': 60000,
+              'provider': {'maxRetries': 0}},
+    'defaultProjectTrust': 'never',
+    'quietStartup': True,
+    'images': {'blockImages': True},
+    'cacheWarming': 'off',
+    'packages': [], 'extensions': [], 'skills': [],
+}
+
+# Flags that switch Pi's own extras off. `--system-prompt` and the paths are added by the runner.
+BARE_FLAGS = [
+    '--mode', 'rpc', '--offline',
+    '--no-extensions', '-e', 'builtin:mcp',
+    '--no-builtin-tools', '--no-skills', '--no-prompt-templates', '--no-themes',
+    '--no-context-files', '--no-approve', '--thinking', 'off',
+]
+
+
+def bare_mcp_entry():
+    """The one MCP server Pi bare may start. `command` and `args` are filled by the runner; exposure is direct so the six
+    tools are in the request itself, not behind code mode."""
+    return {'exposure': 'direct', 'description': 'The supply chain plant world: six tools.'}
+
+
+def build_config(switches=None, *, lockfile=None):
+    """The hash-bearing configuration of one arm. Only machine-independent facts go in."""
+    sw = validate_switches(switches)
+    prompt, tools = load_bare_inputs()
+    lock = Path(lockfile) if lockfile else PI_DIR / 'package-lock.json'
+    return {
+        'schema': CONFIG_SCHEMA,
+        'arm': 'pi_bare' if sw == switch_defaults() else 'pi_custom',
+        'runtime': {'package': PI_PACKAGE, 'version': PI_VERSION, 'lockfile_sha256': sha256_file(lock),
+                    'node_min': NODE_MIN},
+        'flags': list(BARE_FLAGS),
+        'settings': BARE_SETTINGS,
+        'mcp': {'server': MCP_SERVER_NAME, **bare_mcp_entry()},
+        'tool_name_prefix': 'mcp__%s__' % MCP_SERVER_NAME,   # Pi shows the model mcp__world__read_state, not read_state
+        'system_prompt_sha256': sha256_text(prompt),
+        'tools': [{'name': t['name'], 'description': t['description'], 'inputSchema': t['inputSchema']} for t in tools],
+        'switches': sw,
+    }
+
+
+def config_hash(config):
+    return sha256_text(canonical(config))

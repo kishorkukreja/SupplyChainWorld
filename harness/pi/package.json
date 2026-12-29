@@ -1,0 +1,8 @@
+{
+  "name": "scw-harness-pi",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Pinned stock Pi runtime for the SupplyChainWorld harness (stage 1, issue #57)",
+  "engines": { "node": ">=22.19.0" },
+  "dependencies": { "@earendil-works/pi-coding-agent": "1.12.0" }
+}
