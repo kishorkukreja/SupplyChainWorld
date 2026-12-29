@@ -14,6 +14,7 @@ from unittest import mock
 from hypothesis import given, settings, strategies as st
 
 import support  # noqa: F401
+sys.path.insert(0, str(Path(__file__).resolve().parent / 'support'))
 from provider_standin import ProviderStandin
 from supplychainworld import harness_bare_check as bc
 from supplychainworld import harness_bare_gate as gate
