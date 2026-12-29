@@ -13,6 +13,7 @@ import json
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 from hypothesis import HealthCheck, given, settings, strategies as st
@@ -20,6 +21,7 @@ from hypothesis import HealthCheck, given, settings, strategies as st
 import support  # noqa: F401
 from supplychainworld import harness_config as hc
 from supplychainworld import harness_context as hx
+from supplychainworld import harness_domain as hd
 from supplychainworld import harness_hooks as hh
 from supplychainworld import harness_pi_runner as pr
 from supplychainworld import harness_standin as hs
@@ -44,6 +46,11 @@ HIDDEN = ('true_delay', 'hidden', 'answer_key', 'sealed', 'seed')
 
 def mk(d=None, **kw):
     return wk.HookedWorldSession(FIXTURE, d or tempfile.mkdtemp(), **kw)
+
+
+def errors_of(d):
+    p = Path(d) / hh.ERRORS_FILE
+    return p.read_text() if p.exists() else ''
 
 
 def events_of(d):
@@ -163,7 +170,7 @@ class PermissionsAreEnforcedInCode(unittest.TestCase):
     @given(st.sampled_from(['read_commit', 'read_only']), st.lists(sensible_calls(), min_size=1, max_size=30))
     def test_an_ungranted_tool_is_refused_and_changes_nothing(self, mode, seq):
         d = tempfile.mkdtemp()
-        s, ref = mk(d, granted=mode), mk(granted='all')
+        s, ref = mk(d, granted=mode), mk(granted=mode)          # the reference is the same mode and never makes the refused calls
         for tool, args in seq:
             reply = s.call(tool, dict(args))
             if hh.is_granted(tool, mode):
@@ -171,16 +178,9 @@ class PermissionsAreEnforcedInCode(unittest.TestCase):
             else:
                 r = json.loads(reply)
                 self.assertEqual((r['accepted'], r['refused_by']), (False, 'permissions'))
-        self.assertEqual(s.episode()['transcript'], self._same_calls(mode, seq))
+        self.assertEqual(s.episode()['transcript'], ref.episode()['transcript'])
         self.assertEqual(len((Path(d) / hh.REFUSALS_FILE).read_text().splitlines()) if (Path(d) / hh.REFUSALS_FILE).exists() else 0,
                          s.permission_refusals)
-
-    def _same_calls(self, mode, seq):
-        ref = mk(granted='all')
-        for tool, args in seq:
-            if hh.is_granted(tool, mode):
-                ref.call(tool, dict(args))
-        return ref.episode()['transcript']
 
     @FAST
     @given(st.text(max_size=60), st.one_of(st.none(), st.integers(), st.text(max_size=20), st.lists(st.integers(), max_size=3),
@@ -244,7 +244,7 @@ class TheErrorHookIsAFixedRule(unittest.TestCase):
         s = self.failing(d, {'read_state'}, 1)
         self.assertTrue(json.loads(s.call('read_state', {})))
         self.assertFalse(s.halted)
-        ev = [json.loads(x) for x in events_of(d).splitlines() if '"error"' in x]
+        ev = [json.loads(x) for x in errors_of(d).splitlines()]
         self.assertEqual([(e['tool'], e['action']) for e in ev], [('read_state', 'retry_once')])
 
     def test_a_read_that_fails_twice_stops_the_server_with_a_typed_reply(self):
@@ -280,7 +280,7 @@ class TheErrorHookIsAFixedRule(unittest.TestCase):
         s = self.failing(d, {'read_state', 'advance_day'}, 5)
         s.call('read_state', {})
         s.call('advance_day', {})
-        text = events_of(d)
+        text = errors_of(d) + events_of(d)
         self.assertIn('RuntimeError', text)
         self.assertNotIn(self.SECRET, text)
         self.assertNotIn(self.SECRET, s.call('read_state', {}))
@@ -295,12 +295,117 @@ class TheErrorHookIsAFixedRule(unittest.TestCase):
             s.call('read_state', {})
 
 
+class ReviewFindings(unittest.TestCase):
+    """Problems a fresh reviewer found in the first version, each pinned."""
+
+    def test_a_hook_file_that_cannot_be_written_never_reaches_the_call_or_doubles_an_attempt(self):
+        d = tempfile.mkdtemp()
+        s = mk(d, **HOOKS)
+        real = open
+
+        def failing(path, *a, **k):
+            if 'hook_events' in str(path) and 'a' in (a[0] if a else k.get('mode', 'r')):
+                raise OSError('disk full')
+            return real(path, *a, **k)
+        with mock.patch('builtins.open', failing):
+            for tool, args in (('read_state', {}), ('release_production', {'quantity': 1, 'action_id': 'a1'}), ('advance_day', {})):
+                self.assertTrue(json.loads(s.call(tool, args)))
+        self.assertFalse(s.halted)
+        self.assertGreaterEqual(s.hook_write_failures, 1)
+        ref = mk(granted='all')
+        for tool, args in (('read_state', {}), ('release_production', {'quantity': 1, 'action_id': 'a1'}), ('advance_day', {})):
+            ref.call(tool, args)
+        self.assertEqual(s.episode()['transcript'], ref.episode()['transcript'])
+        again = mk(d, **HOOKS)                                                  # the journal and the world agree after a restart
+        self.assertEqual(again.episode()['transcript'], s.episode()['transcript'])
+        self.assertEqual(events_of(d).count('\n'), len(events_of(d).splitlines()))       # and the file is whole again
+
+    def test_a_read_that_reached_the_world_before_failing_is_not_retried(self):
+        d = tempfile.mkdtemp()
+        s = mk(d, **HOOKS)
+        real = w.WorldSessionV8._apply
+        state = {'n': 0}
+
+        def apply_then_fail(self_, tool, arguments):
+            text = real(self_, tool, arguments)
+            if tool == 'read_state' and state['n'] == 0:
+                state['n'] += 1
+                raise RuntimeError('after the runner')
+            return text
+        with mock.patch.object(w.WorldSessionV8, '_apply', apply_then_fail):
+            r = json.loads(s.call('read_state', {}))
+        self.assertEqual(r['refused_by'], 'error_hook')
+        self.assertTrue(s.halted)
+        self.assertEqual([json.loads(x)['action'] for x in errors_of(d).splitlines()], ['halted'])
+
+    def test_error_lines_survive_a_restart(self):
+        d = tempfile.mkdtemp()
+        s = TheErrorHookIsAFixedRule().failing(d, {'read_state'}, 1)
+        s.call('read_state', {})
+        before = errors_of(d)
+        self.assertTrue(before)
+        mk(d, **HOOKS)
+        self.assertEqual(errors_of(d), before)
+
+    def test_the_final_day_gets_its_summary(self):
+        d = tempfile.mkdtemp()
+        s = mk(d, **HOOKS)
+        for _ in range(FIXTURE['horizon_days']):
+            s.call('advance_day', {})
+        days = [json.loads(x) for x in events_of(d).splitlines() if '"day_end"' in x]
+        self.assertEqual([x['day_closed'] for x in days], list(range(1, FIXTURE['horizon_days'] + 1)))
+
+    def test_the_transcript_says_what_was_granted(self):
+        for mode in ('all', 'read_commit', 'read_only'):
+            s = mk(granted=mode)
+            s.call('read_state', {})
+            self.assertEqual(sorted(s.episode()['transcript']['granted_authority']), sorted(hh.granted_authorities(mode)))
+        s = mk(granted='read_commit')
+        s.call('release_production', {'quantity': 1})
+        s.call('advance_day', {})                                                # refused by permissions
+        ep = s.episode()
+        r = verify_run(FIXTURE['scenario'], ep['history'], ep['transcript'], horizon_days=FIXTURE['horizon_days'], scorecard=ep['scorecard'])
+        self.assertTrue(r.feasible, r.codes())
+
+    def test_a_json_rpc_line_with_odd_shapes_gets_a_reply_or_is_skipped_and_the_server_lives(self):
+        lines = [{'method': 'tools/call', 'params': {'name': ['x']}, 'id': 1}, {'method': 'tools/call', 'params': [1], 'id': 2},
+                 {'method': 'tools/call', 'params': 'x', 'id': 3}, {'method': 'tools/call', 'params': 7, 'id': 4},
+                 {'method': 'tools/call', 'params': {'name': {'a': 1}, 'arguments': 3}, 'id': 5}, [1, 2], 'x', 5, None,
+                 {'method': 'tools/call', 'params': {'name': 'read_state', 'arguments': None}, 'id': 9}]
+        out = io.StringIO()
+        wk.serve(mk(granted='all'), 'v0.8', io.StringIO('\n'.join(json.dumps(x) for x in lines) + '\n'), out)
+        got = {json.loads(x).get('id') for x in out.getvalue().splitlines()}
+        self.assertIn(9, got)
+        self.assertFalse(hh.is_granted(['x'], 'all'))
+        self.assertIsNone(hh.authority_of({'a': 1}))
+
+    def test_a_calculator_name_is_unknown_when_the_calculators_are_off(self):
+        d = tempfile.mkdtemp()
+        s = mk(d, granted='all')
+        r = json.loads(s.call('calc_inventory', {}))
+        self.assertEqual(r['refused_by'], 'permissions')
+        self.assertEqual(s.episode()['transcript']['attempts'], [])
+        on = mk(granted='all', domain_tools=True)
+        self.assertTrue(json.loads(on.call('calc_moving_average', {'values': [1, 2, 3], 'window': 2}))['accepted'])
+
+    def test_the_refusal_file_is_capped_and_the_count_is_not(self):
+        d = tempfile.mkdtemp()
+        s = mk(d, granted='read_only')
+        with mock.patch.object(hh, 'MAX_REFUSAL_LINES', 3):
+            for _ in range(10):
+                s.call('advance_day', {})
+        self.assertEqual(len((Path(d) / hh.REFUSALS_FILE).read_text().splitlines()), 3)
+        self.assertEqual(s.permission_refusals, 10)
+
+
 class ConfigurationAndArguments(unittest.TestCase):
     def test_the_default_configuration_is_unchanged(self):
         base = hc.build_config({})
         self.assertEqual(base['flags'], hc.BARE_FLAGS)
         self.assertEqual(base['arm'], 'pi_bare')
-        self.assertEqual(base['switches']['permissions'], 'all')
+        self.assertNotIn('permissions', base['switches'])                    # left out at its default so earlier hashes stay valid
+        # the hash of the default arm on main before this issue (pinned regression: a change here changes every earlier comparison)
+        self.assertEqual(hc.config_hash(base), '21c04af7095c274c45c60d2b0c1627639e7b7fb36635d686dcaee81dfab082a4')
 
     def test_a_permission_mode_changes_the_hash_the_tools_and_the_flag_together(self):
         base, ro = hc.build_config({}), hc.build_config({'permissions': 'read_only'})
@@ -315,6 +420,7 @@ class ConfigurationAndArguments(unittest.TestCase):
         for n in hh_names():
             seen.add(hc.config_hash(hc.build_config({n: 'on'})))
         self.assertEqual(len(seen), 4)
+        self.assertNotEqual(hc.config_hash(hc.build_config({'permissions': 'read_commit'})), hc.config_hash(hc.build_config({})))
 
     def test_the_arguments_must_match_the_switches(self):
         sw = {'permissions': 'read_commit', 'hooks_after': 'on', 'hooks_error': 'on'}

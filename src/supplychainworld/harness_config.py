@@ -200,7 +200,8 @@ def build_config(switches=None, *, lockfile=None, extra_mcp=None):
         'tool_name_prefix': 'mcp__%s__' % MCP_SERVER_NAME,   # Pi shows the model mcp__world__read_state, not read_state
         'system_prompt_sha256': sha256_text(prompt),
         'tools': [{'name': t['name'], 'description': t['description'], 'inputSchema': t['inputSchema']} for t in tools],
-        'switches': sw,
+        # `permissions` is left out while it is at its default, so the configuration hash of every earlier arm is unchanged
+        'switches': {k: v for k, v in sw.items() if not (k == 'permissions' and v == 'all')},
     }
 
 

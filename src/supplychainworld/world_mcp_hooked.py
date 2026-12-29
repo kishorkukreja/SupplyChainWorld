@@ -12,6 +12,7 @@ import argparse
 import json
 import sys
 
+from . import harness_domain as hd
 from . import harness_hooks as hh
 from . import harness_precheck as hp
 from . import world_mcp_checked as checked
@@ -23,18 +24,21 @@ class HookedWorldSession(checked.CheckedWorldSession):
                  hooks_before=False, retries=hp.DEFAULT_LIMIT, domain_tools=False):
         # set first: the journal is replayed inside the parent's constructor and `_apply` reads these
         self.granted_mode = granted
-        hh.granted_authorities(granted)
         self.granted_set = set(hh.granted_authorities(granted))
+        self._granted_for_runner = tuple(sorted(self.granted_set))      # the runner's record and views must say what was granted from the first view on
         self.hooks_after, self.hooks_day_end, self.hooks_error = bool(hooks_after), bool(hooks_day_end), bool(hooks_error)
-        self._hook_events, self._day_calls, self._n_calls = [], [], 0
-        self._hook_file = hh.HookFile(out_dir) if (hooks_after or hooks_day_end or hooks_error) else None
+        self._hook_events, self._hook_queue, self._day_calls, self._n_calls = [], [], [], 0
+        self._started = 0                      # calls that reached the world's runner; the error hook never retries one of these
+        self._hook_file = hh.HookFile(out_dir) if (hooks_after or hooks_day_end) else None
         self._live = False
         self.halted = False
         self.permission_refusals = 0
+        self.hook_write_failures = 0
         self._dir = out_dir
         super().__init__(fixture, out_dir, hooks_before=hooks_before, retries=retries, domain_tools=domain_tools)
         if self._hook_file is not None:
             self._hook_file.rewrite(self._hook_events)       # the file is a function of the journal, whatever a crash left in it
+        self._hook_queue = []
         self._live = True
 
     def _day_now(self):
@@ -44,6 +48,9 @@ class HookedWorldSession(checked.CheckedWorldSession):
             return None
 
     def _apply(self, tool, arguments):
+        """Runs the call and COMPUTES the hook lines. It writes no file: the journal line is written after this returns, and a hook
+        file must never be written (or fail) before it."""
+        self._started += 1
         before = self._day_now()
         text = super()._apply(tool, arguments)
         if self.hooks_after or self.hooks_day_end:
@@ -52,40 +59,66 @@ class HookedWorldSession(checked.CheckedWorldSession):
             self._n_calls += 1
             self._day_calls.append(ev)
             if self.hooks_after:
-                self._emit(ev)
-            if self.hooks_day_end and tool == 'advance_day' and ev['accepted'] and ev['day_after'] != before:
-                self._emit(hh.day_end_event(self._n_calls, before, self._day_calls, view))
+                self._queue(ev)
+            if self.hooks_day_end and tool == 'advance_day' and ev['accepted'] and (ev['day_after'] != before or self._finished()):
+                self._queue(hh.day_end_event(self._n_calls, before, self._day_calls, view))
                 self._day_calls = []
         return text
 
-    def _emit(self, ev):
+    def _queue(self, ev):
         self._hook_events.append(ev)
+        self._hook_queue.append(ev)
+
+    def _flush(self):
+        """After the journal line: write the queued hook lines. A failed write is counted and never raised; the next start rebuilds."""
+        pending, self._hook_queue = self._hook_queue, []
         if self._live and self._hook_file is not None:
-            self._hook_file.append(ev)
+            for ev in pending:
+                if not self._hook_file.append(ev):
+                    self.hook_write_failures += 1
+                    break
+
+    def _record_error(self, tool, exc, action):
+        if not hh.append_line(self._dir, hh.ERRORS_FILE, hh.error_event(self._n_calls, tool, exc, action)):
+            self.hook_write_failures += 1
+
+    def _known(self, tool):
+        return isinstance(tool, str) and (tool in hh.AUTHORITY or (self.domain_tools and tool in hd.DOMAIN_TOOL_NAMES))
 
     def call(self, tool, arguments):
         if self.halted:
             return json.dumps({'accepted': False, 'refused_by': 'error_hook', 'reason': hh.ERROR_REPLY_HALT}, sort_keys=True)
-        if not hh.is_granted(tool, self.granted_mode):
+        if not self._known(tool) or not hh.is_granted(tool, self.granted_mode):
             self.permission_refusals += 1
-            hh.append_refusal(self._dir, tool, self.granted_mode)
+            hh.append_refusal(self._dir, tool, self.granted_mode, self.permission_refusals)
             return hh.refusal(tool, self.granted_mode)
         if not self.hooks_error:
-            return super().call(tool, arguments)
+            text = super().call(tool, arguments)
+            self._flush()
+            return text
+        started = self._started
         try:
-            return super().call(tool, arguments)
+            text = super().call(tool, arguments)
         except Exception as exc:          # noqa: BLE001 - the error hook's whole job is to catch what the world raised
-            reads = hh.authority_of(tool) == 'read'
-            self._emit(hh.error_event(self._n_calls, tool, exc, 'retry_once' if reads else 'halted'))
-            if reads:
+            # Retry a read only if the failure came before the call reached the world's runner. Once it has, the attempt is in the
+            # transcript and a second try would put it there twice; an action is never repeated.
+            retry = hh.authority_of(tool) == 'read' and self._started == started
+            self._record_error(tool, exc, 'retry_once' if retry else 'halted')
+            self._hook_queue = []
+            if retry:
                 try:
-                    return super().call(tool, arguments)
+                    text = super().call(tool, arguments)
                 except Exception as exc2:  # noqa: BLE001
-                    self._emit(hh.error_event(self._n_calls, tool, exc2, 'halted'))
+                    self._record_error(tool, exc2, 'halted')
+                    self._hook_queue = []
                     self.halted = True
                     return json.dumps({'accepted': False, 'refused_by': 'error_hook', 'reason': hh.ERROR_REPLY_RETRY}, sort_keys=True)
+                self._flush()
+                return text
             self.halted = True
             return json.dumps({'accepted': False, 'refused_by': 'error_hook', 'reason': hh.ERROR_REPLY_HALT}, sort_keys=True)
+        self._flush()
+        return text
 
 
 def listed_tools(session, tool_set):
@@ -111,7 +144,7 @@ def serve(session, tool_set='v0.8', stdin=None, stdout=None):
         try:
             msg = json.loads(line)
             method, mid = msg.get('method'), msg.get('id')
-        except (ValueError, AttributeError):
+        except (ValueError, AttributeError, RecursionError):
             continue
         if method == 'initialize':
             send({'jsonrpc': '2.0', 'id': mid, 'result': {
@@ -120,9 +153,10 @@ def serve(session, tool_set='v0.8', stdin=None, stdout=None):
         elif method == 'tools/list':
             send({'jsonrpc': '2.0', 'id': mid, 'result': {'tools': tools}})
         elif method == 'tools/call':
-            params = msg.get('params') or {}
+            params = msg.get('params')
+            params = params if isinstance(params, dict) else {}
             name = params.get('name')
-            if name not in known:
+            if not isinstance(name, str) or name not in known:
                 send({'jsonrpc': '2.0', 'id': mid, 'result': {'content': [{'type': 'text', 'text': json.dumps(
                     {'accepted': False, 'reason': 'unknown tool'})}], 'isError': True}})
                 continue

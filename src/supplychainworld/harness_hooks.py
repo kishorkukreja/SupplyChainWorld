@@ -19,6 +19,8 @@ AUTHORITY = {'read_state': 'read', 'read_recovery_offers': 'read', 'read_scoreca
 MODES = {'all': ('read', 'commit', 'advance'), 'read_commit': ('read', 'commit'), 'read_only': ('read',)}
 EVENTS_FILE = 'hook_events.jsonl'
 REFUSALS_FILE = 'permission_refusals.jsonl'
+ERRORS_FILE = 'hook_errors.jsonl'          # append-only: an error is evidence and is not a function of the journal, so no restart rewrites it
+MAX_REFUSAL_LINES = 1000
 ERROR_REPLY_RETRY = 'the call could not be completed; no change was made'
 ERROR_REPLY_HALT = 'the world server stopped after an internal error; restart it to continue from the journal'
 MAX_TEXT = 200
@@ -34,6 +36,8 @@ def sha256_text(text):
 
 def authority_of(tool):
     """The authority a tool needs, or None for a tool this harness does not know. The calculators only read the visible view."""
+    if not isinstance(tool, str):
+        return None
     if tool in AUTHORITY:
         return AUTHORITY[tool]
     from . import harness_domain
@@ -126,18 +130,34 @@ class HookFile:
         os.replace(tmp, self.path)
 
     def append(self, event):
+        """Best effort and never raises: the file is rebuilt from the journal at the next start, so a lost line comes back."""
         if self.path is None:
-            return
-        with open(self.path, 'a', encoding='utf-8') as f:
-            f.write(json.dumps(event, sort_keys=True) + '\n')
+            return True
+        try:
+            with open(self.path, 'a', encoding='utf-8') as f:
+                f.write(json.dumps(event, sort_keys=True) + '\n')
+                f.flush()
+                os.fsync(f.fileno())
+            return True
+        except OSError:
+            return False
+
+
+def append_line(directory, name, rec):
+    """Best effort: a failure to write a hook file must never reach the call. Returns False when the write failed."""
+    if directory is None:
+        return True
+    try:
+        with open(os.path.join(str(directory), name), 'a', encoding='utf-8') as f:
+            f.write(json.dumps(rec, sort_keys=True) + '\n')
             f.flush()
             os.fsync(f.fileno())
+        return True
+    except OSError:
+        return False
 
 
-def append_refusal(directory, tool, mode):
-    if directory is None:
-        return
-    with open(os.path.join(str(directory), REFUSALS_FILE), 'a', encoding='utf-8') as f:
-        f.write(json.dumps({'tool': str(tool)[:MAX_TEXT], 'mode': mode, 'authority': authority_of(tool)}, sort_keys=True) + '\n')
-        f.flush()
-        os.fsync(f.fileno())
+def append_refusal(directory, tool, mode, n):
+    """One line per refused call, capped so a hostile client cannot fill the disk; the count in memory is not capped."""
+    if n <= MAX_REFUSAL_LINES:
+        append_line(directory, REFUSALS_FILE, {'tool': str(tool)[:MAX_TEXT], 'mode': mode, 'authority': authority_of(tool)})
