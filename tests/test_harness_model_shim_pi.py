@@ -41,6 +41,8 @@ class PiThroughTheShim(unittest.TestCase):
                 events = s.prompt('Begin.')
                 self.assertNotIn(srv.token, json.dumps(s.run_record()))
                 self.assertNotIn(srv.token, '\n'.join(s.stderr_lines))
+                self.assertEqual((s.agent_dir / 'models.json').stat().st_mode & 0o777, 0o600)
+                self.assertEqual(s.agent_dir.stat().st_mode & 0o777, 0o700)
         return shim, edge, events
 
     def test_both_providers_through_real_pi(self):

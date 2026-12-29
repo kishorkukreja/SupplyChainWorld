@@ -44,7 +44,9 @@ def write_agent_dir(agent_dir, *, base_url, model_id, mcp_command, mcp_args, mcp
     server = {'command': mcp_command, 'args': list(mcp_args), **hc.bare_mcp_entry()}
     if mcp_env:
         server['env'] = dict(mcp_env)
+    agent_dir.chmod(0o700)
     (agent_dir / 'models.json').write_text(json.dumps(models, indent=2))
+    (agent_dir / 'models.json').chmod(0o600)        # it holds the per-run key
     (agent_dir / 'settings.json').write_text(json.dumps(settings, indent=2))
     (agent_dir / 'mcp.json').write_text(json.dumps({'mcpServers': {hc.MCP_SERVER_NAME: server}}, indent=2))
 

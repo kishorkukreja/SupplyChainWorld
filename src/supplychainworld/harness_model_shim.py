@@ -115,18 +115,22 @@ CLEARLY_NOT_BILLED = frozenset({400, 401, 403, 404, 405, 413, 415, 422, 429})
 
 
 class BillingSafeTransport:
-    """Sits under the frozen `SarvamTransport` (which stays as it is). A 4xx that is not clearly a pre-generation refusal is
-    reported upward as a 504, which the frozen transport already counts at the worst case. 402 passes through (credits
-    exhausted, handled by the frozen transport)."""
+    """Sits under the frozen `SarvamTransport` (which stays as it is). Only a status that is a real int and is 200, 402 or a
+    clear pre-generation refusal passes through unchanged. Everything else (another 4xx such as 408 or 499, a float, a bool,
+    a string, a malformed return) is reported upward as a 504, which the frozen transport counts at the worst case. 402 is
+    credits exhausted, handled by the frozen transport. A base that raises already keeps the worst case."""
 
     def __init__(self, base):
         self.base = base
 
     def __call__(self, request):
-        status, headers, raw = self.base(request)
-        if isinstance(status, int) and 400 <= status < 500 and status != 402 and status not in CLEARLY_NOT_BILLED:
-            return 504, headers, raw
-        return status, headers, raw
+        out = self.base(request)
+        if not (isinstance(out, tuple) and len(out) == 3):
+            return 504, {}, b'{}'
+        status, headers, raw = out
+        if type(status) is int and (status in (200, 402) or status in CLEARLY_NOT_BILLED or not 100 <= status < 600):
+            return status, headers, raw
+        return 504, headers, raw if isinstance(raw, bytes) else b'{}'
 
 
 class ModelShim:
@@ -346,6 +350,8 @@ class ShimServer:
                 self.wfile.write(data)
 
             def _allowed(self):
+                if len(self.headers.get_all('Host') or []) != 1 or len(self.headers.get_all('Authorization') or []) > 1:
+                    return self._send(400, {'error': {'message': 'duplicate or missing header; not sent', 'code': 400}}) and False
                 port = owner._httpd.server_address[1]
                 if self.headers.get('Host') not in ('127.0.0.1:%d' % port, 'localhost:%d' % port):
                     return self._send(403, {'error': {'message': 'host not allowed; not sent', 'code': 403}}) and False

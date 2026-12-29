@@ -417,6 +417,20 @@ class SarvamBilling(unittest.TestCase):
             again = build()
             self.assertEqual(again.spend.spent_inr, before)
 
+    def test_odd_statuses_and_returns_from_the_edge_are_charged_not_free(self):
+        for odd in [(408.0, {}, b'{}'), (499.0, {}, b'{}'), (True, {}, b'{}'), ('408', {}, b'{}'), (None, {}, b'{}'),
+                    (408, {}, 'text'), 'nope', None, (408,), (408, {}, b'{}', 1), (float('nan'), {}, b'{}')]:
+            shim, eo, es = make(edge_sa=Edge(lambda req, n, odd=odd: odd))
+            post(shim, SARVAM[0])
+            self.assertGreater(shim.spend.spent_inr, 0, odd)
+
+    @given(st.one_of(st.floats(allow_nan=True), st.integers(-5, 700), st.booleans(), st.none(), st.text(max_size=4)))
+    def test_any_status_value_is_free_only_if_it_is_a_clear_refusal(self, status):
+        shim, eo, es = make(edge_sa=Edge(lambda req, n: (status, {}, b'{}')))
+        post(shim, SARVAM[0])
+        free = type(status) is int and (status in hm.CLEARLY_NOT_BILLED or status == 402)
+        self.assertEqual(shim.spend.spent_inr == 0, free, status)
+
     def test_the_frozen_transport_is_unchanged(self):
         import hashlib
         src = Path(sa.__file__).read_bytes()
@@ -498,6 +512,19 @@ class CallerCheck(unittest.TestCase):
             self.request(a, origin='http://x')
             self.request(a, method='POST', path='/v1/chat/completions', body=b'{bad')
         self.assertNotIn(a.token, buf.getvalue())
+
+    def test_duplicate_host_or_authorization_headers_are_refused(self):
+        import socket
+        srv, eo, es = self.serve()
+        with srv:
+            port = srv._httpd.server_address[1]
+            for extra in ('Host: evil.example\r\n', 'Authorization: Bearer other\r\n'):
+                c = socket.create_connection(('127.0.0.1', port), timeout=10)
+                c.sendall(('GET /v1/models HTTP/1.1\r\nHost: 127.0.0.1:%d\r\nAuthorization: Bearer %s\r\n%sConnection: close\r\n\r\n'
+                           % (port, srv.token, extra)).encode())
+                head = c.recv(200)
+                c.close()
+                self.assertIn(b' 400 ', head.split(b'\r\n')[0])
 
     def test_a_chosen_token_is_used(self):
         shim, _, _ = make()
