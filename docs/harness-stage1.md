@@ -42,3 +42,23 @@ World as MCP server with idempotency (#101), model shim with free-only guard and
 | No credential reaches the child, no outside network call | `BareEndToEnd.test_a_whole_bare_session` |
 
 Gaps: the old criterion "with all switches off the prompts and recorded run equal v0.7" is replaced by the revised plan (Pi bare is the baseline; a bridge arm compares to v0.7 later). The kill test uses the stub, not the real world, until #101. Browser tests: no page changed.
+
+# Issue #102: the model shim (`harness_model_shim.py`)
+
+A local OpenAI-compatible service. Pi's only provider points at it (dummy key); the shim holds the real keys, in the Python process only. It has no network code: the caller passes the base transports (tests pass mocks). A live run needs Kish's go and a committed plan, and builds its transports outside this module.
+
+The money rules are the existing guards, reused: OpenRouter models only through `llm_adapter.AdapterConfig` (`:free` ids, USD 0), Sarvam models only through `sarvam_adapter.SarvamConfig` and `SarvamTransport` (reserve the worst case before sending, INR 10000 cap, restart-safe ledger), both behind `eval19.Guard` (request cap, breaker, private-marker scan) and `llm_adapter.chat_request` (bounded retries). A plan is built only through those guards, so a model that fails them cannot be in it. Anything unclear is refused and nothing is sent: unknown or missing model, malformed request, no transport, a stopped provider. Forwarded fields are a whitelist (Pi's `store`, `stream_options`, its key and the rest are dropped).
+
+Length-aware handling uses the v0.7 `LengthPolicy`: a cut reply is retried at a doubled output cap (never above the ceiling) with the cut nudge, each retry a counted and reserved call; when the budget ends the reply goes back with `finish_reason: length`. USD and INR are separate counters. A non-zero OpenRouter cost report stops that provider. A provider reporting more than the request allowed stops all later Sarvam calls (existing rule).
+
+Per-model JSON-in-text translation exists as an opt-in per plan entry (`translation: json_in_text`), exact-shape only, fuzzed. **It is not validated against any real model.** That check needs live calls and Kish's go, so it is not claimed here.
+
+| Criterion (#102) | Tests |
+|---|---|
+| Model not in the plan, or a call that would pass the cap, refused and nothing sent | `test_harness_model_shim.PlanGuards`, `Refusals`, `Caps.test_a_call_that_could_pass_the_cap_is_refused_and_not_sent` |
+| Every call, retry and repair counted; USD and INR never mixed | `Caps` (property on the INR cap, request cap counts retries, separate counters, non-zero USD stops) |
+| Length-aware behaviour kept | `LengthAware` |
+| Native tool calls through the shim, per model; translation tested before trusted | `test_harness_model_shim_pi` (real Pi, native calls, both providers); `Translation` (unit, fuzz). Per-real-model check: gap |
+| Node makes no other call with outbound blocked | canary-proxy check in `test_harness_pi_runtime.BareEndToEnd` (bare session); not repeated through the shim: gap |
+| Caps never exceeded under any cost sequence; fuzz; no credentials in logs | `Caps`, `Refusals`, `NoLeakOfCredentials` (found and fixed one leak: a provider error echoing the other provider's key) |
+| Mocked transport only | all of the above |

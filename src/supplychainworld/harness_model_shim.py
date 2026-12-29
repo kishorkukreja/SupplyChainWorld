@@ -220,7 +220,7 @@ class ModelShim:
                 return 200, self._shape(body, model, req)
 
     def _wrap_error(self, status, exc, key):
-        return {'error': {'message': la.redact_text(str(exc), (key,))[:300], 'type': 'shim_error', 'code': status}}
+        return {'error': {'message': la.redact_text(str(exc), tuple(self._keys.values()) + (key,))[:300], 'type': 'shim_error', 'code': status}}
 
     def _shape(self, body, model, req):
         """What Pi receives: only the fields it needs, redacted, with the model it asked for."""
