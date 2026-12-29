@@ -116,7 +116,7 @@ def gather(env=None):
             age = None
     state['prices'] = {'confirmation_present': bool(conf) and bool(conf.get('confirmed_by')),
                        'table_hash_matches': bool(conf) and conf.get('table_sha256') == sat.price_table_hash(), 'confirmed_age_days': age}
-    if getattr(sat, '_test_mode', False) or Path(sat.LEDGER_PATH).resolve() != (ROOT / 'config' / 'sarvam_total_ledger.jsonl').resolve():
+    if sat.using_test_ledger():
         state['ledger'] = {'opens': False, 'error': 'not the committed project ledger (a test ledger is never a launch ledger)'}
         state['run'] = {'other_run_active': True, 'owner_go_present': False}
         state['pi'] = {'version': None, 'pinned_version': hc.PI_VERSION}

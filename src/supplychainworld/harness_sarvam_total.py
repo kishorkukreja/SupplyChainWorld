@@ -234,6 +234,11 @@ def lock_total_ledger():
     return lockfile
 
 
+def using_test_ledger():
+    """True when the ledger in use is a test's throwaway rather than the committed project ledger. The launch gate never passes on one."""
+    return bool(_test_mode) or Path(LEDGER_PATH).resolve() != (Path(__file__).resolve().parents[2] / 'config' / 'sarvam_total_ledger.jsonl').resolve()
+
+
 def price_table_hash():
     """Hash of the pinned Sarvam price table and GST factor. A price re-read is confirmed against this hash (read only)."""
     body = json.dumps({'prices': {k: list(v) for k, v in sorted(sa.PRICES_INR_PER_M.items())}, 'gst': sa.GST_FACTOR}, sort_keys=True)
