@@ -186,6 +186,7 @@ class ModelShim:
 
     def close(self):
         """Release the file locks (a restart, or the end of a run). The ledgers stay as written."""
+        self.spend.close()                            # a closed shim holds no lock, so it must not spend any more
         for lock in (self._lockfile, self._total_lock):
             if lock is not None and not lock.closed:
                 lock.close()

@@ -30,6 +30,7 @@ ROOT = Path(__file__).resolve().parents[2]
 TOTAL_CAP_INR = sa.CAP_INR                      # 10000, across all runs
 LEDGER_PATH = ROOT / 'config' / 'sarvam_total_ledger.jsonl'
 DEFAULT_REMOTE_REF = 'origin/main'
+_FULL_REF = 'refs/remotes/'
 _test_mode = False            # set only by `override`; production never sets it (a test pins that)
 
 # Records the ledger must start with, byte for byte. Same shape `SarvamSpend` reads: a direct charge (kind settle, id null).
@@ -94,7 +95,8 @@ def check_remote(path=None, ref=DEFAULT_REMOTE_REF, cwd=None, fetch=True):
         if fetch:
             remote_name, _, branch = ref.partition('/')
             subprocess.run(['git', 'fetch', remote_name, branch], cwd=top, capture_output=True, text=True, timeout=120, check=True)
-        remote = subprocess.run(['git', 'show', '%s:%s' % (ref, rel)], cwd=top, capture_output=True, text=True, timeout=30,
+        full = ref if ref.startswith('refs/') else _FULL_REF + ref      # a local tag or branch named like the ref cannot shadow it
+        remote = subprocess.run(['git', 'show', '%s:%s' % (full, rel)], cwd=top, capture_output=True, text=True, timeout=30,
                                 check=True).stdout
     except (OSError, subprocess.SubprocessError, ValueError) as exc:
         raise LedgerRefused('cannot read the Sarvam ledger at %s: %s; refusing, not assuming zero' % (ref, exc.__class__.__name__)) from exc
@@ -106,7 +108,10 @@ def check_remote(path=None, ref=DEFAULT_REMOTE_REF, cwd=None, fetch=True):
 
 
 def _number(v, allow_zero=True):
-    return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) and (v >= 0 if allow_zero else v > 0)
+    try:
+        return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) and v < 1e9 and (v >= 0 if allow_zero else v > 0)
+    except OverflowError:
+        return False
 
 
 def validate_records(lines):
@@ -134,6 +139,38 @@ def validate_records(lines):
             raise LedgerRefused('the Sarvam ledger has a record of unknown kind; refusing')
 
 
+def _other_stop_events(lines):
+    return any(json.loads(ln).get('event') in sa.STOP_EVENTS and json.loads(ln).get('event') != 'cap_reached' for ln in lines)
+
+
+class GuardedSpend:
+    """Wraps the `SarvamSpend` of one shim. After `close()` (which also releases the file lock) it reserves nothing and
+    settles nothing, so a closed shim can never be a second writer on the ledger. A call that was in flight keeps its
+    reservation at the worst case, which is the safe direction."""
+
+    def __init__(self, inner):
+        self._inner, self.closed = inner, False
+
+    def __getattr__(self, name):
+        return getattr(self._inner, name)
+
+    def reserve(self, model, worst_inr):
+        return None if self.closed else self._inner.reserve(model, worst_inr)
+
+    def settle(self, *a, **k):
+        if self.closed:
+            raise LedgerRefused('this shim is closed; nothing is written to the Sarvam ledger')
+        return self._inner.settle(*a, **k)
+
+    def record(self, *a, **k):
+        if self.closed:
+            raise LedgerRefused('this shim is closed; nothing is written to the Sarvam ledger')
+        return self._inner.record(*a, **k)
+
+    def close(self):
+        self.closed = True
+
+
 class RefusingSpend:
     """The spend counter of a plan with no Sarvam model: nothing can ever be reserved."""
     cap_inr = 0.0
@@ -147,6 +184,9 @@ class RefusingSpend:
         raise LedgerRefused('no Sarvam spend can be settled for a plan without a Sarvam model')
 
     record = settle
+
+    def close(self):
+        pass
 
 
 def open_total_spend(allowance_inr, *, path=None, remote_ref=DEFAULT_REMOTE_REF):
@@ -165,18 +205,22 @@ def open_total_spend(allowance_inr, *, path=None, remote_ref=DEFAULT_REMOTE_REF)
     if not _test_mode and hashlib.sha256(''.join(x + '\n' for x in expected).encode()).hexdigest() != BASELINE_SHA256:
         raise LedgerRefused('the pinned baseline in this module was changed; refusing')
     validate_records(lines)
-    if remote_ref and not _test_mode:
+    if not _test_mode:
+        if remote_ref != DEFAULT_REMOTE_REF:       # no way to turn the check off or aim it elsewhere in production
+            raise LedgerRefused('the remote check is mandatory and fixed to %s' % DEFAULT_REMOTE_REF)
+        check_remote(LEDGER_PATH, remote_ref)
+    elif remote_ref and remote_ref != DEFAULT_REMOTE_REF:
         check_remote(LEDGER_PATH, remote_ref)
     try:
         start = sa.SarvamSpend(TOTAL_CAP_INR, str(LEDGER_PATH))
-    except (ValueError, KeyError, TypeError) as exc:
+    except (ValueError, KeyError, TypeError, OverflowError) as exc:
         raise LedgerRefused('the Sarvam ledger cannot be added up; refusing') from exc
     if start.spent_inr >= TOTAL_CAP_INR:
         raise LedgerRefused('the INR %s total is used up (spent %.2f)' % (TOTAL_CAP_INR, start.spent_inr))
     spend = sa.SarvamSpend(min(TOTAL_CAP_INR, start.spent_inr + allowance_inr), str(LEDGER_PATH))
-    if spend.exhausted == 'cap_reached':
-        spend.exhausted = None              # an earlier run used up ITS allowance; the total is checked above, and the other stop events stay
-    return spend
+    if spend.exhausted == 'cap_reached' and not _other_stop_events(lines):
+        spend.exhausted = None              # an earlier run used up ITS allowance; the total is checked above, other stops stay
+    return GuardedSpend(spend)
 
 
 def lock_total_ledger():

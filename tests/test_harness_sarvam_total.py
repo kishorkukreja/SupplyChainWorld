@@ -245,6 +245,61 @@ class ProductionBehaviour(unittest.TestCase):
         self.assertEqual(acc['run_allowance_inr'], 5)
 
 
+class SecondReviewFindings(unittest.TestCase):
+    def test_the_remote_check_cannot_be_disabled_or_redirected_in_production(self):
+        support.fresh_ledger(baseline_inr=0)
+        with strict():
+            for ref in (None, '', 'origin/other', 'x'):
+                with self.assertRaises(sat.LedgerRefused):
+                    sat.open_total_spend(10, remote_ref=ref)
+            plan = hm.Plan([{'id': SARVAM[0], 'provider': 'sarvam'}])
+            with tempfile.TemporaryDirectory() as d, self.assertRaises(sat.LedgerRefused):
+                hm.ModelShim(plan, {'sarvam': Edge()}, keys={'sarvam': 'k'}, min_interval=0, sleep=lambda s: None,
+                             ledger_dir=d, sarvam_remote_ref=None)
+
+    def test_a_closed_shim_cannot_reserve_or_settle_so_it_is_never_a_second_writer(self):
+        support.fresh_ledger()
+        first, _, _ = make(keep_ledger=True)
+        spend = first.spend
+        self.assertIsNotNone(spend.reserve('m', 0.01))
+        first.close()
+        second, _, _ = make(keep_ledger=True)
+        self.assertIsNone(spend.reserve('m', 0.01))
+        with self.assertRaises(sat.LedgerRefused):
+            spend.settle(None, 'm', 0.01, 'x')
+        self.assertEqual(post(first, SARVAM[0])[0], 402)
+        self.assertIsNotNone(second.spend.reserve('m', 0.01))
+        second.close()
+
+    def test_cap_reached_does_not_hide_an_earlier_credits_exhausted(self):
+        path = support.fresh_ledger(baseline_inr=160.43)
+        rec = lambda ev: json.dumps({'kind': 'settle', 'id': None, 'cost_inr': 0, 'event': ev})   # noqa: E731
+        path.write_text(path.read_text() + rec('credits_exhausted') + '\n' + rec('cap_reached') + '\n')
+        self.assertIsNotNone(sat.open_total_spend(10).exhausted)
+        path = support.fresh_ledger(baseline_inr=160.43)
+        path.write_text(path.read_text() + rec('cap_reached') + '\n')
+        self.assertIsNone(sat.open_total_spend(10).exhausted)
+
+    def test_a_huge_integer_refuses_cleanly(self):
+        path = support.fresh_ledger(baseline_inr=160.43)
+        path.write_text(path.read_text() + json.dumps({'kind': 'settle', 'id': None, 'cost_inr': 10 ** 400}) + '\n')
+        with self.assertRaises(sat.LedgerRefused):
+            sat.open_total_spend(10)
+
+    def test_a_local_tag_named_like_the_remote_branch_cannot_shadow_it(self):
+        git, work, ledger = RemoteCheck().repo()
+        ledger.write_text(ledger.read_text() + json.dumps({'kind': 'settle', 'id': None, 'cost_inr': 3000}) + '\n')
+        git('add', '.', cwd=work)
+        git('commit', '-m', 'spend', cwd=work)
+        git('push', 'origin', 'HEAD:main', cwd=work)
+        git('fetch', 'origin', cwd=work)
+        stale = ''
+        git('tag', 'origin/main', 'HEAD~1', cwd=work)              # a tag pointing at the older commit
+        ledger.write_text(stale)
+        with self.assertRaises(sat.LedgerRefused):
+            sat.check_remote(ledger, 'origin/main', fetch=False)
+
+
 class RunsInARow(unittest.TestCase):
     def run_once(self, baseline_calls=3, **kw):
         shim, eo, es = make(keep_ledger=True, **kw)
