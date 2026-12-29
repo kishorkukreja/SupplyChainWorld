@@ -19,6 +19,7 @@ import time
 from pathlib import Path
 
 from . import harness_config as hc
+from . import harness_mcp
 
 PROVIDER = 'shim'
 DUMMY_KEY = 'dummy-key-not-a-secret'
@@ -32,7 +33,7 @@ def node_version():
     return subprocess.run(['node', '--version'], capture_output=True, text=True, check=True).stdout.strip()
 
 
-def write_agent_dir(agent_dir, *, base_url, model_id, mcp_command, mcp_args, mcp_env=None, api_key=DUMMY_KEY):
+def write_agent_dir(agent_dir, *, base_url, model_id, mcp_command, mcp_args, mcp_env=None, api_key=DUMMY_KEY, extra_mcp=None):
     """Create the files Pi reads from its agent directory. Returns nothing; all content is derived from the config."""
     agent_dir = Path(agent_dir)
     agent_dir.mkdir(parents=True, exist_ok=True)
@@ -41,14 +42,12 @@ def write_agent_dir(agent_dir, *, base_url, model_id, mcp_command, mcp_args, mcp
                                                    'input': ['text'], 'contextWindow': 128000, 'maxTokens': 4096,
                                                    'cost': {'input': 0, 'output': 0, 'cacheRead': 0, 'cacheWrite': 0}}]}}}
     settings = dict(hc.BARE_SETTINGS, defaultProvider=PROVIDER, defaultModel=model_id)
-    server = {'command': mcp_command, 'args': list(mcp_args), **hc.bare_mcp_entry()}
-    if mcp_env:
-        server['env'] = dict(mcp_env)
+    servers = harness_mcp.mcp_json_servers(mcp_command, mcp_args, mcp_env, extra_mcp, hc.bare_mcp_entry())
     agent_dir.chmod(0o700)
     (agent_dir / 'models.json').write_text(json.dumps(models, indent=2))
     (agent_dir / 'models.json').chmod(0o600)        # it holds the per-run key
     (agent_dir / 'settings.json').write_text(json.dumps(settings, indent=2))
-    (agent_dir / 'mcp.json').write_text(json.dumps({'mcpServers': {hc.MCP_SERVER_NAME: server}}, indent=2))
+    (agent_dir / 'mcp.json').write_text(json.dumps({'mcpServers': servers}, indent=2))
 
 
 class PiError(RuntimeError):
@@ -60,10 +59,12 @@ class PiRpcSession:
 
     def __init__(self, *, base_url, model_id, workdir=None, mcp_command=None, mcp_args=(), mcp_env=None,
                  session_dir=None, resume=False, switches=None, timeout=60, extra_env=None,
-                 api_key=DUMMY_KEY):
+                 api_key=DUMMY_KEY, extra_mcp=None, guard=None):
         hc.validate_switches(switches)
-        self.config = hc.build_config(switches)
+        self.config = hc.build_config(switches, extra_mcp=extra_mcp)
         self.config_hash = hc.config_hash(self.config)
+        self.extra_mcp = harness_mcp.validate_extra_servers(extra_mcp) if extra_mcp else {}
+        self.guard = guard                  # the ShimServer that checks every model request's tool list, if any
         self.timeout = timeout
         self._own = workdir is None
         self.root = Path(workdir or tempfile.mkdtemp(prefix='scw-pi-'))
@@ -73,7 +74,7 @@ class PiRpcSession:
         self.cwd.mkdir(parents=True, exist_ok=True)
         self.session_dir.mkdir(parents=True, exist_ok=True)
         write_agent_dir(self.agent_dir, base_url=base_url, model_id=model_id,
-                        mcp_command=mcp_command or sys.executable, mcp_args=mcp_args, mcp_env=mcp_env, api_key=api_key)
+                        mcp_command=mcp_command or sys.executable, mcp_args=mcp_args, mcp_env=mcp_env, api_key=api_key, extra_mcp=extra_mcp)
         prompt, _ = hc.load_bare_inputs(hc.validate_switches(switches)['tool_set'])
         self.system_prompt = prompt
         self.resume = resume
@@ -82,6 +83,11 @@ class PiRpcSession:
         self._cv = threading.Condition()
         self._next_id = 0
         self.stderr_lines = []
+
+    def expected_request_tools(self):
+        """The tool set a ShimServer must be given (`expected_tools=`) so that a tool list that stops matching the pins
+        stops the run before the model sees it."""
+        return harness_mcp.expected_request_tools(self.config['tools'], self.extra_mcp)
 
     # ---- process
     def command_line(self):
@@ -196,6 +202,11 @@ class PiRpcSession:
     def run_record(self):
         """What the harness keeps about this Pi session. Every run carries the config hash and the full config."""
         pi_version = subprocess.run([pi_binary(), '--version'], capture_output=True, text=True).stdout.strip()
-        return {'schema': 'harness-run-1', 'config_hash': self.config_hash, 'config': self.config,
-                'pi_version_reported': pi_version, 'node_version': node_version(),
-                'tool_calls': self.tool_calls(), 'event_count': len(self.events)}
+        violations = list(getattr(self.guard, 'violations', []) or [])
+        rec = {'schema': 'harness-run-1', 'config_hash': self.config_hash, 'config': self.config,
+               'pi_version_reported': pi_version, 'node_version': node_version(),
+               'tool_calls': self.tool_calls(), 'event_count': len(self.events),
+               'tool_list_guard': self.guard is not None, 'valid': not violations}
+        if violations:
+            rec['invalid_reasons'] = violations
+        return rec

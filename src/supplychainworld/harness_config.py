@@ -50,12 +50,13 @@ SWITCHES = {
     'advisor': ('off', ('on_request', 'on_request_or_stuck')),
     'workspace': ('off', ('on',)),
     'domain_tools': ('off', ('calculators', 'calculators_plus_advisors')),
+    'extra_mcp_servers': ('off', ('on',)),
     'forecaster': ('none', ('moving_average', 'ets', 'stl', 'chronos2', 'timestral')),
 }
 
 
 # Non-default settings that are built and runnable. Everything else still raises NotBuiltYet.
-BUILT = {('tool_set', 'v0.8')}
+BUILT = {('tool_set', 'v0.8'), ('extra_mcp_servers', 'on')}
 
 
 class NotBuiltYet(ValueError):
@@ -154,9 +155,14 @@ def bare_mcp_entry():
     return {'exposure': 'direct', 'description': 'The supply chain plant world: six tools.'}
 
 
-def build_config(switches=None, *, lockfile=None):
+def build_config(switches=None, *, lockfile=None, extra_mcp=None):
     """The hash-bearing configuration of one arm. Only machine-independent facts go in."""
     sw = validate_switches(switches)
+    extra = hm_validate(extra_mcp)
+    if extra and sw['extra_mcp_servers'] != 'on':
+        raise ValueError('extra MCP servers need the switch extra_mcp_servers=on')
+    if sw['extra_mcp_servers'] == 'on' and not extra:
+        raise ValueError('extra_mcp_servers=on needs at least one server named in the plan')
     prompt, tools = load_bare_inputs(sw['tool_set'])
     lock = Path(lockfile) if lockfile else PI_DIR / 'package-lock.json'
     return {
@@ -167,11 +173,22 @@ def build_config(switches=None, *, lockfile=None):
         'flags': list(BARE_FLAGS),
         'settings': BARE_SETTINGS,
         'mcp': {'server': MCP_SERVER_NAME, **bare_mcp_entry()},
+        'mcp_extra_servers': mcp_config_part(extra),
         'tool_name_prefix': 'mcp__%s__' % MCP_SERVER_NAME,   # Pi shows the model mcp__world__read_state, not read_state
         'system_prompt_sha256': sha256_text(prompt),
         'tools': [{'name': t['name'], 'description': t['description'], 'inputSchema': t['inputSchema']} for t in tools],
         'switches': sw,
     }
+
+
+def hm_validate(extra):
+    from . import harness_mcp
+    return harness_mcp.validate_extra_servers(extra)
+
+
+def mcp_config_part(extra):
+    from . import harness_mcp
+    return harness_mcp.config_part(extra)
 
 
 def config_hash(config):
