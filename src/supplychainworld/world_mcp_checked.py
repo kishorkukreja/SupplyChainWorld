@@ -102,7 +102,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(allow_abbrev=False)
     ap.add_argument('--fixture', required=True)
     ap.add_argument('--dir', required=True)
-    ap.add_argument('--tool-set', choices=('v0.7', 'v0.8'), default='v0.8')
+    ap.add_argument('--tool-set', choices=('v0.7', 'v0.8', 'v0.8_described'), default='v0.8')
     ap.add_argument('--hooks-before', choices=('off', 'on'), default='off')
     ap.add_argument('--retries', choices=('0', '1', '2'), default=str(hp.DEFAULT_LIMIT))
     ap.add_argument('--domain-tools', choices=('off', 'calculators'), default='off')

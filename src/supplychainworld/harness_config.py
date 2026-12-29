@@ -31,7 +31,7 @@ NOT_BUILT_YET = 'this switch setting is not built yet; only the default (off) is
 # name -> (default, other settings named in the design doc 9.1). All names are working labels.
 SWITCHES = {
     'loop_mode': ('single_json', ('multi_json', 'code')),
-    'tool_set': ('v0.7', ('v0.8',)),
+    'tool_set': ('v0.7', ('v0.8', 'v0.8_described')),
     'output_shaping': ('v0.7', ('trimmed',)),
     'context_package': ('v0.7_prompt', ('v0.8_package',)),
     'state_record': ('off', ('on',)),
@@ -56,7 +56,8 @@ SWITCHES = {
 
 
 # Non-default settings that are built and runnable. Everything else still raises NotBuiltYet.
-BUILT = {('tool_set', 'v0.8'), ('extra_mcp_servers', 'on'), ('state_record', 'on'), ('context_package', 'v0.8_package'),
+BUILT = {('tool_set', 'v0.8'), ('tool_set', 'v0.8_described'), ('extra_mcp_servers', 'on'), ('state_record', 'on'),
+         ('context_package', 'v0.8_package'), ('output_shaping', 'trimmed'),
          ('hooks_before', 'on'), ('repair_retries', '0'), ('repair_retries', '1'), ('repair_retries', '2'), ('domain_tools', 'calculators')}
 
 
@@ -120,14 +121,20 @@ def canonical(obj):
     return json.dumps(obj, sort_keys=True, separators=(',', ':'), ensure_ascii=True)
 
 
+# tool_set -> (prompt file, tool file). v0.8_described (issue #113) keeps the v0.8 prompt and has reviewed tool text.
+TOOL_FILES = {'v0.7': ('system_prompt.txt', 'world_tools.json'),
+              'v0.8': ('system_prompt_v8.txt', 'world_tools_v8.json'),
+              'v0.8_described': ('system_prompt_v8.txt', 'world_tools_v8d.json')}
+
+
 def load_bare_inputs(tool_set='v0.7'):
     """The frozen prompt text and tool list. v0.7 files come from scripts/generate_harness_bare.py, v0.8 files (an optional
     action_id on the three action tools, one rule restated, one added) from scripts/generate_harness_bare_v8.py."""
-    if tool_set not in ('v0.7', 'v0.8'):
+    if tool_set not in TOOL_FILES:
         raise ValueError('unknown tool_set %r' % (tool_set,))
-    suffix = '_v8' if tool_set == 'v0.8' else ''
-    prompt = (BARE_DIR / ('system_prompt%s.txt' % suffix)).read_text(encoding='utf-8')
-    tools = json.loads((BARE_DIR / ('world_tools%s.json' % suffix)).read_text(encoding='utf-8'))
+    prompt_name, tools_name = TOOL_FILES[tool_set]
+    prompt = (BARE_DIR / prompt_name).read_text(encoding='utf-8')
+    tools = json.loads((BARE_DIR / tools_name).read_text(encoding='utf-8'))
     return prompt, tools
 
 
@@ -189,12 +196,41 @@ def build_config(switches=None, *, lockfile=None, extra_mcp=None):
     }
 
 
+WORLD_SERVER_MODULE = 'supplychainworld.world_mcp_shaped'
+
+
+def world_server_args(switches, fixture_id, out_dir):
+    """The arguments that start OUR world server for these switches, so the server and the configuration hash agree."""
+    sw = validate_switches(switches)
+    return ['-m', WORLD_SERVER_MODULE, '--fixture', fixture_id, '--dir', str(out_dir),
+            '--tool-set', sw['tool_set'], '--output-shaping', sw['output_shaping']]
+
+
+def check_server_args(switches, mcp_args):
+    """Refuse a world server started with settings that differ from the switches (the hash would then describe a run that did
+    not happen). Only checks arguments that name one of our world server modules."""
+    args = list(mcp_args or [])
+    if not any(isinstance(a, str) and a.startswith('supplychainworld.world_mcp') for a in args):
+        return
+    sw = validate_switches(switches)
+    shaped = any(a == WORLD_SERVER_MODULE for a in args)
+
+    def value(flag, default):
+        return args[args.index(flag) + 1] if flag in args and args.index(flag) + 1 < len(args) else default
+    if value('--tool-set', 'v0.8' if any(a in ('supplychainworld.world_mcp_v8', WORLD_SERVER_MODULE, CHECKED_SERVER_MODULE) for a in args) else 'v0.7') != sw['tool_set']:
+        raise ValueError('the world server tool set differs from the tool_set switch')
+    if value('--output-shaping', 'v0.7') != sw['output_shaping'] or (sw['output_shaping'] != 'v0.7' and not shaped):
+        raise ValueError('the world server output shaping differs from the output_shaping switch')
+
+
 CHECKED_SERVER_MODULE = 'supplychainworld.world_mcp_checked'
 
 
 def checked_server_args(switches, fixture_id, out_dir):
     """The arguments of the stage 3 world server for these switches (issue #59), so a hash can only describe a server that was run."""
     sw = validate_switches(switches)
+    if sw['output_shaping'] != 'v0.7':
+        raise ValueError('output_shaping=trimmed and the stage 3 server are not combined yet')
     return ['-m', CHECKED_SERVER_MODULE, '--fixture', fixture_id, '--dir', str(out_dir), '--tool-set', sw['tool_set'],
             '--hooks-before', sw['hooks_before'], '--retries', sw['repair_retries'] if sw['repair_retries'] != 'off' else '1',
             '--domain-tools', sw['domain_tools']]
@@ -211,6 +247,8 @@ def check_checked_server_args(switches, mcp_args):
         if sw['hooks_before'] != 'off' or sw['domain_tools'] != 'off':
             raise ValueError('hooks_before or domain_tools is on but the world server is not the stage 3 server')
         return
+    if sw['output_shaping'] != 'v0.7':
+        raise ValueError('output_shaping=trimmed and the stage 3 server are not combined yet')
     ap = argparse.ArgumentParser(allow_abbrev=False, exit_on_error=False)
     for flag in ('--fixture', '--dir', '--tool-set'):
         ap.add_argument(flag)

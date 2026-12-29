@@ -1,0 +1,117 @@
+[
+  {
+    "description": "Read the visible plant state (optionally one section). Returns the complete current view, not a change. Does not advance time. Money is in whole USD, quantities are units, days are simulated days. Example: {\"section\": \"state\"} reads only the state; {} reads everything.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "section": {
+          "description": "which part of the visible view to read",
+          "enum": [
+            "all",
+            "clock",
+            "state",
+            "rules"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
+    "name": "read_state"
+  },
+  {
+    "description": "Read currently visible supply recovery offers, if any. Does not advance time. Prices are USD per unit, quantities are units, arrival_day is a simulated day. Example: {} (no arguments).",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {},
+      "required": [],
+      "type": "object"
+    },
+    "name": "read_recovery_offers"
+  },
+  {
+    "description": "Read the scorecard. Only available once the episode is complete. Money is in whole USD. Example: {} (no arguments).",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {},
+      "required": [],
+      "type": "object"
+    },
+    "name": "read_scorecard"
+  },
+  {
+    "description": "Irreversibly buy a recovery lot. choice is expedite (move the primary lot earlier) or alternate (a new supplier lot); quantity is in units. May be called more than once; cost and arrival follow the rate card for the current day; must fit the remaining recovery budget. Unit: quantity is whole units of components; cost is USD per unit from the rate card. Example: {\"choice\": \"expedite\", \"quantity\": 4, \"action_id\": \"buy-day1-a\"}.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "action_id": {
+          "description": "optional; a distinct id you choose for this call (1 to 64 characters). Send the same id again to repeat the call safely: it is never applied twice and you get the first answer back",
+          "maxLength": 64,
+          "minLength": 1,
+          "type": "string"
+        },
+        "choice": {
+          "description": "recovery option",
+          "enum": [
+            "expedite",
+            "alternate"
+          ],
+          "type": "string"
+        },
+        "quantity": {
+          "description": "units to buy in this recovery lot",
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "choice",
+        "quantity"
+      ],
+      "type": "object"
+    },
+    "name": "commit_recovery"
+  },
+  {
+    "description": "Schedule today's production run (once per day): quantity of components to convert into finished goods when the day closes, at least 1 and at most the daily capacity and the components on hand. To produce nothing, call advance_day instead. Unit: quantity is whole units of components turned into finished goods. Example: {\"quantity\": 4, \"action_id\": \"run-day1\"}.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "action_id": {
+          "description": "optional; a distinct id you choose for this call (1 to 64 characters). Send the same id again to repeat the call safely: it is never applied twice and you get the first answer back",
+          "maxLength": 64,
+          "minLength": 1,
+          "type": "string"
+        },
+        "quantity": {
+          "description": "units to release into production today, at least 1 (to produce nothing, call advance_day)",
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "quantity"
+      ],
+      "type": "object"
+    },
+    "name": "release_production"
+  },
+  {
+    "description": "Close today and advance simulated time by one day. Unit: one simulated day. Example: {\"action_id\": \"close-day1\"} (the id is optional; {} also works).",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "action_id": {
+          "description": "optional; a distinct id you choose for this call (1 to 64 characters). Send the same id again to repeat the call safely: it is never applied twice and you get the first answer back",
+          "maxLength": 64,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
+    "name": "advance_day"
+  }
+]

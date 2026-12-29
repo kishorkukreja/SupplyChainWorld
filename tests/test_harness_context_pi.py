@@ -9,6 +9,7 @@ import unittest
 from pathlib import Path
 
 import support  # noqa: F401
+from supplychainworld import harness_config as hc
 from supplychainworld import harness_context as hx
 from supplychainworld import harness_model_shim as hm
 from supplychainworld import harness_pi_runner as pr
@@ -40,7 +41,7 @@ def edge_for(plan):
 def session(front, root, switches):
     return pr.PiRpcSession(base_url=front.base_url, model_id=MODEL, workdir=str(Path(root) / 'w'), api_key=front.token, guard=front,
                            mcp_command=sys.executable, mcp_env={'PYTHONPATH': str(ROOT / 'src')}, switches=switches, timeout=90,
-                           mcp_args=['-m', 'supplychainworld.world_mcp_v8', '--fixture', FIXTURE['fixture_id'], '--dir', str(Path(root) / 'world')])
+                           mcp_args=hc.world_server_args(switches, FIXTURE['fixture_id'], Path(root) / 'world'))
 
 
 def tool_results(events):

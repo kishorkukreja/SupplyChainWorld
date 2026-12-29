@@ -687,6 +687,22 @@ class SwitchesAndConfig(unittest.TestCase):
         changed = copy.deepcopy(hd.DOMAIN_TOOLS)
         self.assertEqual(changed, hd.DOMAIN_TOOLS)
 
+    def test_the_stage_3_server_joins_the_other_arms_or_refuses_by_name(self):
+        for tool_set in ('v0.7', 'v0.8', 'v0.8_described'):
+            sw = {'tool_set': tool_set, 'hooks_before': 'on', 'domain_tools': 'calculators'}
+            args = hc.checked_server_args(sw, 'f', '/tmp/x')
+            hc.check_server_args(sw, args)                                  # the output-shaping and tool-set check of #75 agrees
+            hc.check_checked_server_args(sw, args)
+        bare = ['-m', hc.CHECKED_SERVER_MODULE, '--fixture', 'f', '--dir', '/tmp/x']      # no --tool-set: the server's own default is v0.8
+        hc.check_server_args({'tool_set': 'v0.8'}, bare)
+        with self.assertRaises(ValueError):
+            hc.check_server_args({'tool_set': 'v0.7'}, bare)
+        both = {'output_shaping': 'trimmed', 'hooks_before': 'on'}
+        with self.assertRaises(ValueError):
+            hc.checked_server_args(both, 'f', '/tmp/x')
+        with self.assertRaises(ValueError):
+            hc.check_checked_server_args(both, ['-m', hc.CHECKED_SERVER_MODULE])
+
     def test_a_retry_limit_without_the_check_is_refused(self):
         with self.assertRaises(ValueError):
             hc.validate_switches({'repair_retries': '1'})
@@ -772,6 +788,19 @@ class ThroughStockPi(unittest.TestCase):
             self.assertEqual(hp.BlockedLog(Path(root) / 'world').summary()['by_rule'], {'above_max_units': 1})
             ep = json.loads((Path(root) / 'world' / w.EPISODE).read_text())
             self.assertEqual([a['tool'] for a in ep['transcript']['attempts']], ['release_production'])    # the blocked call is not an attempt
+
+    def test_the_check_and_calculators_work_with_the_text_arm_through_pi(self):
+        sw = dict(self.SW, tool_set='v0.8_described')
+        steps = [hs.tool_step('mcp__world__calc_recovery_cost', {'choice': 'expedite', 'quantity': 2}), hs.text_step('done')]
+        with tempfile.TemporaryDirectory() as root, hs.StandinServer(steps) as srv:
+            with pr.PiRpcSession(base_url=srv.base_url, model_id=hs.MODEL_ID, workdir=str(Path(root) / 'w'), mcp_command=sys.executable,
+                                 mcp_env={'PYTHONPATH': str(ROOT / 'src')}, switches=sw,
+                                 mcp_args=hc.checked_server_args(sw, FIXTURE['fixture_id'], Path(root) / 'world')) as s:
+                s.prompt('Begin.')
+            offered = {t['function']['name']: t['function']['description'] for t in srv.requests[0]['body']['tools']}
+            new = {t['name']: t['description'] for t in json.loads((ROOT / 'harness/pi/bare/world_tools_v8d.json').read_text())}
+            self.assertEqual(offered['mcp__world__read_state'], new['read_state'])
+            self.assertIn('calc_recovery_cost', ' '.join(offered))
 
     def test_the_run_is_refused_if_the_server_does_not_match_the_switches(self):
         with tempfile.TemporaryDirectory() as root, hs.StandinServer([hs.text_step('x')]) as srv:

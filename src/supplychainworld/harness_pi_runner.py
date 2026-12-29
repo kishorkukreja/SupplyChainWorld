@@ -61,6 +61,7 @@ class PiRpcSession:
                  session_dir=None, resume=False, switches=None, timeout=60, extra_env=None,
                  api_key=DUMMY_KEY, extra_mcp=None, guard=None):
         hc.validate_switches(switches)
+        hc.check_server_args(switches, mcp_args)
         hc.check_checked_server_args(switches, mcp_args)
         self.config = hc.build_config(switches, extra_mcp=extra_mcp)
         self.config_hash = hc.config_hash(self.config)
