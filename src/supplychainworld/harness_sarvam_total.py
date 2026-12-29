@@ -234,6 +234,12 @@ def lock_total_ledger():
     return lockfile
 
 
+def price_table_hash():
+    """Hash of the pinned Sarvam price table and GST factor. A price re-read is confirmed against this hash (read only)."""
+    body = json.dumps({'prices': {k: list(v) for k, v in sorted(sa.PRICES_INR_PER_M.items())}, 'gst': sa.GST_FACTOR}, sort_keys=True)
+    return hashlib.sha256(body.encode()).hexdigest()
+
+
 def status():
     spend = sa.SarvamSpend(TOTAL_CAP_INR, str(LEDGER_PATH))
     return {'ledger': str(LEDGER_PATH), 'spent_inr': round(spend.spent_inr, 6),
