@@ -24,6 +24,7 @@ import secrets
 import json
 import os
 import threading
+import types
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -72,6 +73,7 @@ class Plan:
                 raise PlanError('model %r refused by its adapter: %s' % (mid, exc)) from exc
             self.models[mid], self.configs[mid], self.translation[mid] = provider, cfg, tr
         self.max_output_tokens = max_output_tokens
+        self.models, self.configs, self.translation = (types.MappingProxyType(d) for d in (self.models, self.configs, self.translation))
 
     def as_dict(self):
         """Machine-independent description, for the config hash and the run record."""
@@ -136,7 +138,7 @@ class BillingSafeTransport:
 
 class ModelShim:
     def __init__(self, plan, transports=None, *, keys=None, ledger_dir=None, sleep=time.sleep, clock=time.monotonic,
-                 min_interval=ev.MIN_INTERVAL_SECONDS, sarvam_remote_ref=None):
+                 min_interval=ev.MIN_INTERVAL_SECONDS, sarvam_remote_ref=sat.DEFAULT_REMOTE_REF):
         self.plan, self._keys = plan, dict(keys or {})
         self._sleep, self._clock = sleep, clock
         transports = dict(transports or {})
@@ -163,7 +165,7 @@ class ModelShim:
                 self._total_lock.close()
                 raise
         else:
-            self.spend = sa.SarvamSpend(plan.cap_inr)
+            self.spend = sat.RefusingSpend()         # no Sarvam model in the plan: a Sarvam call can never be reserved
         self.guards = {}
         for provider in PROVIDERS:
             base = transports.get(provider) or no_transport
@@ -192,7 +194,7 @@ class ModelShim:
     def accounting(self):
         return {'openrouter': dict(self.counts['openrouter'], usd_reported=self.usd_reported, usd_ceiling=0.0,
                                    stopped=self.stopped.get('openrouter')),
-                'sarvam': dict(self.counts['sarvam'], inr_spent=round(self.spend.spent_inr, 6), inr_cap=self.plan.cap_inr,
+                'sarvam': dict(self.counts['sarvam'], inr_spent=round(self.spend.spent_inr, 6), inr_cap=self.spend.cap_inr, run_allowance_inr=self.plan.cap_inr, inr_total_cap=sat.TOTAL_CAP_INR,
                                stopped=self.stopped.get('sarvam') or self.spend.exhausted)}
 
     # ---- one request

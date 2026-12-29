@@ -149,7 +149,7 @@ class Independence(unittest.TestCase):
         for path in files:
             for mod in self.imports(path):
                 # the model shim reuses the money guards (adapters); nothing may reach the world, runner or checker
-                allowed = mod.startswith('harness_') or (path.name == 'harness_model_shim.py' and mod in MONEY_GUARDS)
+                allowed = mod.startswith('harness_') or (path.name in ('harness_model_shim.py', 'harness_sarvam_total.py') and mod in MONEY_GUARDS)
                 self.assertTrue(allowed, (path.name, mod))
 
     def test_the_independent_checker_imports_no_harness_code(self):

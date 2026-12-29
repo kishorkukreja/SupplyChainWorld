@@ -24,7 +24,7 @@ def fresh_ledger(baseline_inr=0.0):
                  'basis': 'test', 'prompt_tokens': None, 'completion_tokens': None}] if baseline_inr else []
     path = _Path(d) / 'sarvam_total_ledger.jsonl'
     _sat.seed(path, baseline)
-    _sat.LEDGER_PATH, _sat.BASELINE = path, baseline
+    _sat.LEDGER_PATH, _sat.BASELINE, _sat._test_mode = path, baseline, True
     return path
 
 

@@ -120,6 +120,131 @@ class Refusals(unittest.TestCase):
         sat.lock_total_ledger().close()
 
 
+class strict:
+    """Production behaviour: the test-mode relaxations (remote check, baseline hash) are switched back on for the block."""
+    def __enter__(self):
+        self.old, sat._test_mode = sat._test_mode, False
+
+    def __exit__(self, *exc):
+        sat._test_mode = self.old
+
+
+class DamagedRecords(unittest.TestCase):
+    """Review finding: records after the baseline could hide or lower spend (NaN, negatives, repeated ids)."""
+    def refuses_with(self, extra_lines):
+        path = support.fresh_ledger(baseline_inr=160.43)
+        path.write_text(path.read_text() + ''.join(x + '\n' for x in extra_lines))
+        with self.assertRaises(sat.LedgerRefused):
+            sat.open_total_spend(10)
+
+    def test_nan_infinity_negative_and_wrongly_typed_numbers(self):
+        for bad in ('{"kind":"settle","id":null,"cost_inr":NaN}', '{"kind":"settle","id":null,"cost_inr":Infinity}',
+                    '{"kind":"settle","id":null,"cost_inr":-100}', '{"kind":"settle","id":null,"cost_inr":"5"}',
+                    '{"kind":"settle","id":null,"cost_inr":true}', '{"kind":"settle","id":null}',
+                    '{"kind":"reserve","id":1,"worst_inr":-1}', '{"kind":"reserve","id":1,"worst_inr":NaN}',
+                    '{"kind":"reserve","id":1}', '{"kind":"reserve","id":0,"worst_inr":1}',
+                    '{"kind":"reserve","id":true,"worst_inr":1}'):
+            self.refuses_with([bad])
+
+    def test_repeated_or_unknown_ids_and_kinds(self):
+        r = '{"kind":"reserve","id":1,"worst_inr":900}'
+        self.refuses_with([r, '{"kind":"reserve","id":1,"worst_inr":0.01}'])
+        self.refuses_with(['{"kind":"settle","id":7,"cost_inr":1}'])
+        self.refuses_with([r, '{"kind":"settle","id":1,"cost_inr":1}', '{"kind":"settle","id":1,"cost_inr":1}'])
+        self.refuses_with(['{"kind":"refund","id":null,"cost_inr":1}', '5', 'null', '"x"'])
+
+    @settings(max_examples=60, deadline=None)
+    @given(st.lists(st.one_of(
+        st.builds(lambda c: json.dumps({'kind': 'settle', 'id': None, 'cost_inr': c}), st.one_of(
+            st.floats(allow_nan=True, allow_infinity=True), st.integers(-10**6, 10**6), st.text(max_size=3), st.none())),
+        st.builds(lambda i, w: json.dumps({'kind': 'reserve', 'id': i, 'worst_inr': w}), st.integers(-2, 4),
+                  st.one_of(st.floats(allow_nan=True, allow_infinity=True), st.integers(-5, 5)))), min_size=1, max_size=4))
+    def test_whatever_is_appended_the_total_is_never_lower_than_the_baseline_or_it_refuses(self, extra):
+        path = support.fresh_ledger(baseline_inr=160.43)
+        path.write_text(path.read_text() + ''.join(x + '\n' for x in extra))
+        try:
+            spend = sat.open_total_spend(10)
+        except sat.LedgerRefused:
+            return
+        self.assertGreaterEqual(spend.spent_inr, 160.43 - 1e-9)
+        self.assertTrue(spend.spent_inr == spend.spent_inr)           # not NaN
+        self.assertLessEqual(spend.cap_inr, 10000)
+
+
+class ProductionBehaviour(unittest.TestCase):
+    def test_the_remote_check_is_on_by_default_and_a_non_git_copy_refuses(self):
+        path = support.fresh_ledger(baseline_inr=0)
+        with strict():
+            real = sat.BASELINE
+            sat.BASELINE = support.REAL_BASELINE
+            try:
+                path.unlink()
+                sat.seed(path, support.REAL_BASELINE)
+                with self.assertRaises(sat.LedgerRefused):               # not in a git checkout: cannot compare, so refuse
+                    sat.open_total_spend(10)
+            finally:
+                sat.BASELINE = real
+        self.assertEqual(hm.ModelShim.__init__.__kwdefaults__['sarvam_remote_ref'], 'origin/main')
+
+    def test_a_changed_pinned_baseline_refuses_in_production(self):
+        path = support.fresh_ledger(baseline_inr=0)
+        with strict():
+            with self.assertRaises(sat.LedgerRefused):                   # the module's baseline no longer matches its pin
+                sat.open_total_spend(10)
+
+    def test_with_the_remote_in_step_a_copy_passes(self):
+        git, work, ledger = RemoteCheck().repo(baseline=support.REAL_BASELINE)
+        old = sat.LEDGER_PATH, sat.BASELINE
+        sat.LEDGER_PATH, sat.BASELINE = ledger, list(support.REAL_BASELINE)
+        try:
+            with strict():
+                self.assertAlmostEqual(sat.open_total_spend(10).spent_inr, 160.42633058, places=6)
+                ledger.write_text('')                                      # a copy that lost its history
+                with self.assertRaises(sat.LedgerRefused):
+                    sat.open_total_spend(10)
+        finally:
+            sat.LEDGER_PATH, sat.BASELINE = old
+
+    def test_a_run_that_used_up_its_allowance_does_not_lock_out_the_next_run(self):
+        support.fresh_ledger(baseline_inr=160.43)
+        shim, eo, es = make(keep_ledger=True, cap_inr=0.05)
+        while post(shim, SARVAM[0])[0] == 200:
+            pass
+        shim.spend.record(SARVAM[0], 0.06, 'test: spend that reaches the run allowance')
+        self.assertEqual(shim.spend.exhausted, 'cap_reached')
+        shim.close()
+        again, _, es2 = make(keep_ledger=True, cap_inr=5)
+        self.assertIsNone(again.spend.exhausted)
+        self.assertEqual(post(again, SARVAM[0])[0], 200)
+
+    def test_credits_exhausted_from_an_earlier_run_still_stops_the_next(self):
+        support.fresh_ledger(baseline_inr=160.43)
+        shim, eo, es = make(keep_ledger=True, edge_sa=Edge(lambda req, n: (402, {}, b'{}')))
+        post(shim, SARVAM[0])
+        shim.close()
+        again, _, es2 = make(keep_ledger=True)
+        self.assertEqual(post(again, SARVAM[0])[0], 402)
+        self.assertEqual(es2.requests, [])
+
+    def test_a_plan_without_a_sarvam_model_cannot_spend_sarvam_even_if_edited_later(self):
+        support.fresh_ledger()
+        plan = hm.Plan([{'id': 'vendor/model-a:free', 'provider': 'openrouter'}])
+        shim = hm.ModelShim(plan, {'openrouter': Edge()}, keys={}, min_interval=0, sleep=lambda s: None)
+        self.assertIsNone(shim.spend.reserve('m', 0.01))
+        with self.assertRaises(TypeError):
+            plan.models['sarvam-105b'] = 'sarvam'
+        with self.assertRaises(TypeError):
+            plan.configs['sarvam-105b'] = object()
+
+    def test_the_accounting_shows_the_real_cap_and_the_total(self):
+        support.fresh_ledger(baseline_inr=160.43)
+        shim, _, _ = make(keep_ledger=True, cap_inr=5)
+        acc = shim.accounting()['sarvam']
+        self.assertAlmostEqual(acc['inr_cap'], 165.43)
+        self.assertEqual(acc['inr_total_cap'], 10000)
+        self.assertEqual(acc['run_allowance_inr'], 5)
+
+
 class RunsInARow(unittest.TestCase):
     def run_once(self, baseline_calls=3, **kw):
         shim, eo, es = make(keep_ledger=True, **kw)
@@ -184,7 +309,7 @@ class RunsInARow(unittest.TestCase):
 
 
 class RemoteCheck(unittest.TestCase):
-    def repo(self):
+    def repo(self, baseline=()):
         d = tempfile.mkdtemp(dir=support._SCRATCH.name)
         git = lambda *a, cwd=d: subprocess.run(['git', *a], cwd=cwd, check=True, capture_output=True, text=True)   # noqa: E731
         remote = Path(d) / 'remote.git'
@@ -194,7 +319,7 @@ class RemoteCheck(unittest.TestCase):
         git('config', 'user.email', 't@example.com', cwd=work)
         git('config', 'user.name', 't', cwd=work)
         ledger = work / 'config' / 'sarvam_total_ledger.jsonl'
-        sat.seed(ledger, [])
+        sat.seed(ledger, list(baseline))
         git('add', '.', cwd=work)
         git('commit', '-m', 'ledger', cwd=work)
         git('push', 'origin', 'HEAD:main', cwd=work)
@@ -248,7 +373,9 @@ class WhoMayTouchSarvamSpend(unittest.TestCase):
         self.assertNotIn('SarvamSpend(', shim.replace('sa.SarvamSpend(plan.cap_inr)', ''))
         for py in (ROOT / 'src' / 'supplychainworld').glob('*.py'):
             if py.name != 'harness_sarvam_total.py':
-                self.assertNotIn('.override(', py.read_text(), py.name)        # the test-only switch is never used in production
+                text = py.read_text()
+                self.assertNotIn('.override(', text, py.name)         # the test-only switch is never used in production
+                self.assertNotIn('_test_mode', text, py.name)
 
     def test_the_wording_says_total_everywhere_it_is_stated(self):
         for name in ('CLAUDE.md', 'docs/sarvam.md'):
