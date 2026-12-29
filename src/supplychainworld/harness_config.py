@@ -51,6 +51,7 @@ SWITCHES = {
     'workspace': ('off', ('on',)),
     'domain_tools': ('off', ('calculators', 'calculators_plus_advisors')),
     'extra_mcp_servers': ('off', ('on',)),
+    'permissions': ('all', ('read_commit', 'read_only')),   # which authorities are granted (issue #76); 'all' = v0.7
     'forecaster': ('none', ('moving_average', 'ets', 'stl', 'chronos2', 'timestral')),
 }
 
@@ -58,7 +59,8 @@ SWITCHES = {
 # Non-default settings that are built and runnable. Everything else still raises NotBuiltYet.
 BUILT = {('tool_set', 'v0.8'), ('tool_set', 'v0.8_described'), ('extra_mcp_servers', 'on'), ('state_record', 'on'),
          ('context_package', 'v0.8_package'), ('output_shaping', 'trimmed'),
-         ('hooks_before', 'on'), ('repair_retries', '0'), ('repair_retries', '1'), ('repair_retries', '2'), ('domain_tools', 'calculators')}
+         ('hooks_before', 'on'), ('repair_retries', '0'), ('repair_retries', '1'), ('repair_retries', '2'), ('domain_tools', 'calculators'),
+         ('hooks_after', 'on'), ('hooks_day_end', 'on'), ('hooks_error', 'on'), ('permissions', 'read_commit'), ('permissions', 'read_only')}
 
 
 class NotBuiltYet(ValueError):
@@ -179,13 +181,19 @@ def build_config(switches=None, *, lockfile=None, extra_mcp=None):
     if sw['domain_tools'] == 'calculators':
         from . import harness_domain
         tools = tools + harness_domain.DOMAIN_TOOLS       # the calculators are pinned in the hash like every other tool
+    flags = list(BARE_FLAGS)
+    if sw['permissions'] != 'all':                       # stock Pi's own --exclude-tools: the tool is never declared to the model
+        from . import harness_hooks
+        names = harness_hooks.excluded_tools(sw['permissions'], [t['name'] for t in tools])
+        tools = [t for t in tools if t['name'] not in names]
+        flags += ['--exclude-tools', ','.join('mcp__%s__%s' % (MCP_SERVER_NAME, n) for n in names)]
     lock = Path(lockfile) if lockfile else PI_DIR / 'package-lock.json'
     return {
         'schema': CONFIG_SCHEMA,
         'arm': 'pi_bare' if sw == switch_defaults() else 'pi_custom',
         'runtime': {'package': PI_PACKAGE, 'version': PI_VERSION, 'lockfile_sha256': sha256_file(lock),
                     'node_min': NODE_MIN},
-        'flags': list(BARE_FLAGS),
+        'flags': flags,
         'settings': BARE_SETTINGS,
         'mcp': {'server': MCP_SERVER_NAME, **bare_mcp_entry()},
         'mcp_extra_servers': mcp_config_part(extra),
@@ -217,7 +225,7 @@ def check_server_args(switches, mcp_args):
 
     def value(flag, default):
         return args[args.index(flag) + 1] if flag in args and args.index(flag) + 1 < len(args) else default
-    if value('--tool-set', 'v0.8' if any(a in ('supplychainworld.world_mcp_v8', WORLD_SERVER_MODULE, CHECKED_SERVER_MODULE) for a in args) else 'v0.7') != sw['tool_set']:
+    if value('--tool-set', 'v0.8' if any(a in ('supplychainworld.world_mcp_v8', WORLD_SERVER_MODULE, CHECKED_SERVER_MODULE, HOOKED_SERVER_MODULE) for a in args) else 'v0.7') != sw['tool_set']:
         raise ValueError('the world server tool set differs from the tool_set switch')
     if value('--output-shaping', 'v0.7') != sw['output_shaping'] or (sw['output_shaping'] != 'v0.7' and not shaped):
         raise ValueError('the world server output shaping differs from the output_shaping switch')
@@ -236,17 +244,37 @@ def checked_server_args(switches, fixture_id, out_dir):
             '--domain-tools', sw['domain_tools']]
 
 
+HOOKED_SERVER_MODULE = 'supplychainworld.world_mcp_hooked'
+HOOKED_SWITCHES = ('hooks_after', 'hooks_day_end', 'hooks_error')
+
+
+def hooked_needed(sw):
+    """True when a switch of issue #76 is on, so the world server must be the hooks server."""
+    return sw['permissions'] != 'all' or any(sw[n] != 'off' for n in HOOKED_SWITCHES)
+
+
+def hooked_server_args(switches, fixture_id, out_dir):
+    """The arguments of the hooks server (issue #76): the stage 3 arguments plus the permission mode and the three hooks."""
+    sw = validate_switches(switches)
+    args = checked_server_args(sw, fixture_id, out_dir)
+    args[1] = HOOKED_SERVER_MODULE
+    return args + ['--granted', sw['permissions']] + [x for n in HOOKED_SWITCHES for x in ('--' + n.replace('_', '-'), sw[n])]
+
+
 def check_checked_server_args(switches, mcp_args):
-    """Refuse a stage 3 world server whose settings differ from the switches (the same fault as a hash that says one thing and a
-    server that does another). The arguments are read the way the server reads them (argparse, no abbreviations, `--flag=value`
-    too). A server that is not the stage 3 module must have both stage 3 switches off."""
+    """Refuse a stage 3 or hooks world server whose settings differ from the switches (the same fault as a hash that says one
+    thing and a server that does another). The arguments are read the way the server reads them (argparse, no abbreviations,
+    `--flag=value` too). A server that is neither module must have every stage 3 and hooks switch off."""
     import argparse
     sw = validate_switches(switches)
     args = list(mcp_args or [])
-    if CHECKED_SERVER_MODULE not in args:
-        if sw['hooks_before'] != 'off' or sw['domain_tools'] != 'off':
-            raise ValueError('hooks_before or domain_tools is on but the world server is not the stage 3 server')
+    module = HOOKED_SERVER_MODULE if HOOKED_SERVER_MODULE in args else CHECKED_SERVER_MODULE if CHECKED_SERVER_MODULE in args else None
+    if module is None:
+        if sw['hooks_before'] != 'off' or sw['domain_tools'] != 'off' or hooked_needed(sw):
+            raise ValueError('a stage 3 switch is on but the world server is not the stage 3 server')
         return
+    if module == CHECKED_SERVER_MODULE and hooked_needed(sw):
+        raise ValueError('a hooks or permissions switch is on but the world server is not the hooks server')
     if sw['output_shaping'] != 'v0.7':
         raise ValueError('output_shaping=trimmed and the stage 3 server are not combined yet')
     ap = argparse.ArgumentParser(allow_abbrev=False, exit_on_error=False)
@@ -255,13 +283,21 @@ def check_checked_server_args(switches, mcp_args):
     ap.add_argument('--hooks-before', default='off')
     ap.add_argument('--retries', default='1')
     ap.add_argument('--domain-tools', default='off')
+    if module == HOOKED_SERVER_MODULE:
+        ap.add_argument('--granted', default='all')
+        for n in HOOKED_SWITCHES:
+            ap.add_argument('--' + n.replace('_', '-'), default='off')
     try:
-        got = ap.parse_args(args[args.index(CHECKED_SERVER_MODULE) + 1:])      # the server refuses an unknown flag, so does this
+        got = ap.parse_args(args[args.index(module) + 1:])      # the server refuses an unknown flag, so does this
     except (argparse.ArgumentError, SystemExit):
         raise ValueError('the world server arguments cannot be read') from None
     retries = sw['repair_retries'] if sw['repair_retries'] != 'off' else '1'
-    for flag, have, wanted in (('--hooks-before', got.hooks_before, sw['hooks_before']), ('--domain-tools', got.domain_tools, sw['domain_tools']),
-                               ('--retries', got.retries, retries)):
+    pairs = [('--hooks-before', got.hooks_before, sw['hooks_before']), ('--domain-tools', got.domain_tools, sw['domain_tools']),
+             ('--retries', got.retries, retries)]
+    if module == HOOKED_SERVER_MODULE:
+        pairs += [('--granted', got.granted, sw['permissions'])]
+        pairs += [('--' + n.replace('_', '-'), getattr(got, n), sw[n]) for n in HOOKED_SWITCHES]
+    for flag, have, wanted in pairs:
         if have != wanted:
             raise ValueError('the world server %s differs from the switches' % flag)
 
