@@ -54,6 +54,10 @@ SWITCHES = {
 }
 
 
+# Non-default settings that are built and runnable. Everything else still raises NotBuiltYet.
+BUILT = {('tool_set', 'v0.8')}
+
+
 class NotBuiltYet(ValueError):
     pass
 
@@ -73,6 +77,9 @@ def validate_switches(switches):
             continue
         if value not in others:
             raise ValueError('switch %r has no setting %r' % (name, value))
+        if (name, value) in BUILT:
+            out[name] = value
+            continue
         raise NotBuiltYet('%s: %s=%s' % (NOT_BUILT_YET, name, value))
     return out
 
@@ -107,10 +114,14 @@ def canonical(obj):
     return json.dumps(obj, sort_keys=True, separators=(',', ':'), ensure_ascii=True)
 
 
-def load_bare_inputs():
-    """The frozen prompt text and tool list (written by scripts/generate_harness_bare.py)."""
-    prompt = (BARE_DIR / 'system_prompt.txt').read_text(encoding='utf-8')
-    tools = json.loads((BARE_DIR / 'world_tools.json').read_text(encoding='utf-8'))
+def load_bare_inputs(tool_set='v0.7'):
+    """The frozen prompt text and tool list. v0.7 files come from scripts/generate_harness_bare.py, v0.8 files (an optional
+    action_id on the three action tools, one rule restated, one added) from scripts/generate_harness_bare_v8.py."""
+    if tool_set not in ('v0.7', 'v0.8'):
+        raise ValueError('unknown tool_set %r' % (tool_set,))
+    suffix = '_v8' if tool_set == 'v0.8' else ''
+    prompt = (BARE_DIR / ('system_prompt%s.txt' % suffix)).read_text(encoding='utf-8')
+    tools = json.loads((BARE_DIR / ('world_tools%s.json' % suffix)).read_text(encoding='utf-8'))
     return prompt, tools
 
 
@@ -146,7 +157,7 @@ def bare_mcp_entry():
 def build_config(switches=None, *, lockfile=None):
     """The hash-bearing configuration of one arm. Only machine-independent facts go in."""
     sw = validate_switches(switches)
-    prompt, tools = load_bare_inputs()
+    prompt, tools = load_bare_inputs(sw['tool_set'])
     lock = Path(lockfile) if lockfile else PI_DIR / 'package-lock.json'
     return {
         'schema': CONFIG_SCHEMA,

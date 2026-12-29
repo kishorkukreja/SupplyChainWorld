@@ -31,6 +31,9 @@ class SwitchProperties(unittest.TestCase):
         for name, (default, others) in hc.SWITCHES.items():
             self.assertEqual(hc.validate_switches({name: default})[name], default)
             for other in others:
+                if (name, other) in hc.BUILT:
+                    self.assertEqual(hc.validate_switches({name: other})[name], other)
+                    continue
                 with self.assertRaises(hc.NotBuiltYet):
                     hc.validate_switches({name: other})
 
@@ -40,7 +43,8 @@ class SwitchProperties(unittest.TestCase):
             out = hc.validate_switches(switches)
         except (ValueError, hc.NotBuiltYet):
             return
-        self.assertEqual(out, hc.switch_defaults())
+        for name, value in out.items():
+            self.assertTrue(value == hc.SWITCHES[name][0] or (name, value) in hc.BUILT)
 
     @given(st.one_of(junk, st.dictionaries(st.text(max_size=5), junk, max_size=3)))
     def test_fuzz_never_crashes_with_another_error(self, value):
