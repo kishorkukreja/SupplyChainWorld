@@ -150,9 +150,11 @@ def _count(value, name, low=1, high=10 ** 6):
 
 
 def _number(value, name, low=0, high=1e12, strict_low=False):
-    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise DomainError('%s must be a finite number' % name)
-    if value < low or value > high or (strict_low and value <= low):
+    if isinstance(value, float) and not math.isfinite(value):
+        raise DomainError('%s must be a finite number' % name)
+    if value < low or value > high or (strict_low and value <= low):      # an int of any size is compared, never converted
         raise DomainError('%s is out of range' % name)
     return value
 
@@ -174,9 +176,11 @@ def recovery_cost(ds, choice, quantity):
 
 
 def lateness_cost(ds, order_id, days_late, undelivered_units=None):
-    """What an order costs if `undelivered_units` stay undelivered for `days_late` closes counted from its due day (the due-day close
-    is the first). Uses the order's visible contract terms, its penalty so far and its cap; rounds down to whole USD each day, as the
-    contract says. It assumes the undelivered units do not change. `undelivered_units` defaults to what is still undelivered now."""
+    """What an order would cost in whole USD over its NEXT `days_late` closes (today's close is the first), if `undelivered_units`
+    (default: what is undelivered now) stay undelivered. Uses the order's visible contract terms, the penalty already charged and
+    the cap, rounded down each day as the contract says. Closes already assessed (from its due day to yesterday) are in
+    `penalty_so_far_usd` and are not counted again; before the due day nothing is charged until the due-day close. A fixed_per_unit
+    penalty is charged only at the due-day close; a cancel_after tier stops charging after its cancel day."""
     days_late = _count(days_late, 'days_late', high=MAX_DAYS)
     order = next((o for o in ds['orders'] if o['order_id'] == order_id), None)
     if order is None:
@@ -184,9 +188,13 @@ def lateness_cost(ds, order_id, days_late, undelivered_units=None):
     current = order['quantity'] - order['delivered'] - order['cancelled']
     units = current if undelivered_units is None else _count(undelivered_units, 'undelivered_units', low=0, high=order['quantity'])
     cap = None if order['penalty_cap_pct'] is None else order['quantity'] * order['unit_value'] * order['penalty_cap_pct'] // 100
+    first = ds['day'] - order['due_day'] + 1            # index (1 = the due-day close) of today's close; <= 0 before the due day
+    last_index = None if order['cancel_days_after_due'] is None else order['cancel_days_after_due'] + 1
     total, per_day = order['penalty_total'], []
-    last = days_late if order['cancel_days_after_due'] is None else min(days_late, order['cancel_days_after_due'] + 1)
-    for k in range(1, last + 1):
+    for k in range(first, first + days_late):
+        if k < 1 or (last_index is not None and k > last_index) or order['status'] != 'open':
+            per_day.append(0)
+            continue
         if order['penalty_type'] == 'percent_of_value':
             amount = units * order['unit_value'] * order['penalty_rate'] // 10000
         elif order['penalty_type'] == 'fixed_per_unit':
@@ -197,11 +205,10 @@ def lateness_cost(ds, order_id, days_late, undelivered_units=None):
             amount = max(0, min(amount, cap - total))
         total += amount
         per_day.append(amount)
-    per_day += [0] * (days_late - last)               # a cancel_after tier cancels the undelivered units after its cancel day
-    return {'order_id': order_id, 'undelivered_units': units, 'days_late': days_late, 'penalty_usd': sum(per_day),
+    return {'order_id': order_id, 'undelivered_units': units, 'next_closes': days_late, 'penalty_usd': sum(per_day),
             'per_close_usd': per_day if days_late <= 30 else None, 'penalty_so_far_usd': order['penalty_total'],
             'total_after_usd': total, 'cap_usd': cap, 'cap_reached': cap is not None and total >= cap,
-            'assumes': 'the undelivered units stay as given (a cancel_after tier still cancels them after its cancel day)'}
+            'assumes': 'the undelivered units stay as given; the first close counted is today\'s'}
 
 
 def days_of_cover(on_hand_units, daily_demand):
@@ -258,7 +265,7 @@ OPTIONAL_ARGS = {'safety_stock_units'}
 
 def inventory(arguments):
     """Dispatch for the one inventory tool: `kind` plus exactly the numbers that kind needs."""
-    if not isinstance(arguments, dict) or arguments.get('kind') not in INVENTORY_KINDS:
+    if not isinstance(arguments, dict) or not isinstance(arguments.get('kind'), str) or arguments['kind'] not in INVENTORY_KINDS:
         raise DomainError('kind must be one of %s' % ', '.join(INVENTORY_KINDS))
     fn, names = INVENTORY_KINDS[arguments['kind']]
     extra = set(arguments) - set(names) - {'kind'}
@@ -285,9 +292,9 @@ DOMAIN_TOOLS = [
                      'properties': {'choice': {'type': 'string', 'enum': ['expedite', 'alternate']},
                                     'quantity': {'type': 'integer', 'minimum': 1, 'maximum': 1000000}}}},
     {'name': 'calc_lateness_cost',
-     'description': _UNITS + 'What an order costs in whole USD if `undelivered_units` (default: what is undelivered now) stay '
-                    'undelivered for `days_late` closes, counted from its due day (the due-day close is the first), using its visible '
-                    'penalty terms, the penalty so far and its cap, rounded down each day. Assumes the undelivered units do not change. '
+     'description': _UNITS + 'What an order would cost in whole USD over its next `days_late` closes (today\'s close is the first) if '
+                    '`undelivered_units` (default: what is undelivered now) stay undelivered, using its visible penalty terms, the '
+                    'penalty already charged and its cap, rounded down each day. Closes already charged are not counted again. '
                     'Example: {"order_id": "O1", "days_late": 2}.',
      'inputSchema': {'type': 'object', 'additionalProperties': False, 'required': ['order_id', 'days_late'],
                      'properties': {'order_id': {'type': 'string', 'minLength': 1, 'maxLength': 200},
@@ -314,8 +321,31 @@ DOMAIN_TOOLS = [
 DOMAIN_TOOL_NAMES = tuple(t['name'] for t in DOMAIN_TOOLS)
 
 
+def _clean(value):
+    """Every number in a result must be finite (JSON has no Infinity or NaN) and -0.0 is shown as 0.0."""
+    if isinstance(value, dict):
+        return {k: _clean(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_clean(v) for v in value]
+    if isinstance(value, float):
+        if not math.isfinite(value):
+            raise DomainError('the result is out of range')
+        return value + 0.0
+    return value
+
+
 def run_calculator(name, arguments, view):
-    """Run one calculator tool against a visible view. Returns the data, or raises DomainError (a refusal that changes nothing)."""
+    """Run one calculator tool against a visible view. Returns the data, or raises DomainError (a refusal that changes nothing).
+    Any arithmetic overflow becomes a DomainError, and a result with a non-finite number is refused."""
+    try:
+        return _clean(_run(name, arguments, view))
+    except (OverflowError, ZeroDivisionError, ValueError, TypeError, KeyError, RecursionError) as exc:
+        if isinstance(exc, DomainError):
+            raise
+        raise DomainError('the arguments cannot be used') from None
+
+
+def _run(name, arguments, view):
     if not isinstance(arguments, dict):
         raise DomainError('arguments must be an object')
     allowed = {t['name']: set(t['inputSchema']['properties']) for t in DOMAIN_TOOLS}

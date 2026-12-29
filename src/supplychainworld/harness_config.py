@@ -85,6 +85,8 @@ def validate_switches(switches):
         raise NotBuiltYet('%s: %s=%s' % (NOT_BUILT_YET, name, value))
     if out['repair_retries'] != 'off' and out['hooks_before'] != 'on':
         raise ValueError('repair_retries only means something with hooks_before=on')
+    if out['hooks_before'] == 'on' and out['repair_retries'] == 'off':
+        out['repair_retries'] = '1'          # the default limit is written down, so one behaviour has one hash
     return out
 
 
@@ -200,21 +202,29 @@ def checked_server_args(switches, fixture_id, out_dir):
 
 def check_checked_server_args(switches, mcp_args):
     """Refuse a stage 3 world server whose settings differ from the switches (the same fault as a hash that says one thing and a
-    server that does another). A server that is not the stage 3 module must have both stage 3 switches off."""
+    server that does another). The arguments are read the way the server reads them (argparse, no abbreviations, `--flag=value`
+    too). A server that is not the stage 3 module must have both stage 3 switches off."""
+    import argparse
     sw = validate_switches(switches)
     args = list(mcp_args or [])
-
-    def value(flag, default):
-        return args[args.index(flag) + 1] if flag in args and args.index(flag) + 1 < len(args) else default
-
     if CHECKED_SERVER_MODULE not in args:
         if sw['hooks_before'] != 'off' or sw['domain_tools'] != 'off':
             raise ValueError('hooks_before or domain_tools is on but the world server is not the stage 3 server')
         return
+    ap = argparse.ArgumentParser(allow_abbrev=False, exit_on_error=False)
+    for flag in ('--fixture', '--dir', '--tool-set'):
+        ap.add_argument(flag)
+    ap.add_argument('--hooks-before', default='off')
+    ap.add_argument('--retries', default='1')
+    ap.add_argument('--domain-tools', default='off')
+    try:
+        got = ap.parse_args(args[args.index(CHECKED_SERVER_MODULE) + 1:])      # the server refuses an unknown flag, so does this
+    except (argparse.ArgumentError, SystemExit):
+        raise ValueError('the world server arguments cannot be read') from None
     retries = sw['repair_retries'] if sw['repair_retries'] != 'off' else '1'
-    for flag, default, wanted in (('--hooks-before', 'off', sw['hooks_before']), ('--domain-tools', 'off', sw['domain_tools']),
-                                  ('--retries', '1', retries)):
-        if value(flag, default) != wanted:
+    for flag, have, wanted in (('--hooks-before', got.hooks_before, sw['hooks_before']), ('--domain-tools', got.domain_tools, sw['domain_tools']),
+                               ('--retries', got.retries, retries)):
+        if have != wanted:
             raise ValueError('the world server %s differs from the switches' % flag)
 
 

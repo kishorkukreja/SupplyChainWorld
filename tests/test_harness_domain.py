@@ -132,54 +132,59 @@ class CalculatorsMatchIndependentReferences(unittest.TestCase):
                 s.call('advance_day', {})
 
     def test_lateness_cost_equals_the_penalties_the_world_charges(self):
-        """No production, so the undelivered units stay put: the calculator at the due day must equal the world's own penalty ledger."""
-        checked = 0
+        """No production, so the undelivered units stay put. On EVERY day, including days after the due day, the penalty so far plus the
+        calculator's next closes must equal the world's own final penalty ledger for that order."""
+        checked, late_days = 0, 0
         for fx in FIXTURES:
             s = plain(fx)
-            day_start = {}
+            snaps = []
             while not s._finished():
-                v = view_of(s)
-                ds = hd.domain_state(v)
-                for o in ds['orders']:
-                    if ds['day'] == o['due_day'] and o['status'] == 'open':
-                        day_start[o['order_id']] = (ds['day'], copy.deepcopy(ds), o['penalty_total'])
+                ds = hd.domain_state(view_of(s))
+                snaps.append(ds)
                 s.call('advance_day', {})
             final = {o['order_id']: o for o in hd.domain_state(view_of(s))['orders']}
-            for order_id, (day, ds, so_far) in day_start.items():
-                closes = fx['horizon_days'] - day + 1
-                got = hd.lateness_cost(ds, order_id, closes)
-                self.assertEqual(got['total_after_usd'], final[order_id]['penalty_total'], (fx['fixture_id'], order_id))
-                checked += 1
-        self.assertGreaterEqual(checked, 5)
+            for ds in snaps:
+                for o in ds['orders']:
+                    if o['status'] != 'open':
+                        continue
+                    closes = fx['horizon_days'] - ds['day'] + 1
+                    got = hd.lateness_cost(ds, o['order_id'], closes)
+                    self.assertEqual(got['total_after_usd'], final[o['order_id']]['penalty_total'], (fx['fixture_id'], o['order_id'], ds['day']))
+                    self.assertEqual(got['penalty_so_far_usd'] + got['penalty_usd'], got['total_after_usd'])
+                    checked += 1
+                    late_days += ds['day'] > o['due_day']
+        self.assertGreaterEqual(checked, 20)
+        self.assertGreaterEqual(late_days, 5, 'days after the due day must be covered')
         self.assertTrue({'percent_of_value', 'fixed_per_unit'} <= {o['penalty_type'] for fx in FIXTURES for o in
                                                                   hd.domain_state(view_of(plain(fx)))['orders']})
 
     @FAST
     @given(st.sampled_from(hd.PENALTY_TYPES), st.integers(1, 50), st.integers(1, 200), st.integers(0, 3000), st.one_of(st.none(), st.integers(0, 100)),
-           st.integers(1, 12), st.integers(0, 400))
-    def test_lateness_cost_against_a_reference_written_from_the_contract_text(self, ptype, qty, unit_value, rate, cap_pct, days, so_far):
-        order = {'order_id': 'Z', 'tier': 't', 'quantity': qty, 'due_day': 1, 'delivered': 0, 'cancelled': 0, 'status': 'open',
+           st.integers(1, 12), st.integers(0, 400), st.integers(1, 8), st.integers(1, 8), st.one_of(st.none(), st.integers(0, 4)))
+    def test_lateness_cost_against_a_reference_written_from_the_contract_text(self, ptype, qty, unit_value, rate, cap_pct, days, so_far, today,
+                                                                           due, cancel_after):
+        order = {'order_id': 'Z', 'tier': 't', 'quantity': qty, 'due_day': due, 'delivered': 0, 'cancelled': 0, 'status': 'open',
                  'penalty_total': so_far, 'unit_value': unit_value, 'penalty_type': ptype, 'penalty_rate': rate,
-                 'penalty_cap_pct': cap_pct, 'cancel_days_after_due': None}
-        ds = {'orders': [order]}
-        got = hd.lateness_cost(ds, 'Z', days)
-        # reference: the contract's own words, one close at a time, with exact integer arithmetic
+                 'penalty_cap_pct': cap_pct, 'cancel_days_after_due': cancel_after}
+        got = hd.lateness_cost({'day': today, 'orders': [order]}, 'Z', days)
+        # reference: the contract's own words, one close at a time (the due-day close is number 0), exact integer arithmetic
         total, charged = so_far, []
-        for k in range(days):
+        for close_day in range(today, today + days):
+            n = close_day - due
+            if n < 0 or (cancel_after is not None and n > cancel_after):
+                charged.append(0)
+                continue
             if ptype == 'percent_of_value':
                 a = (qty * unit_value * rate) // 10000
             elif ptype == 'fixed_per_unit':
-                a = qty * rate if k == 0 else 0
+                a = qty * rate if n == 0 else 0
             else:
                 a = qty * rate
             if cap_pct is not None:
-                room = (qty * unit_value * cap_pct) // 100 - total
-                a = max(0, min(a, room))
+                a = max(0, min(a, (qty * unit_value * cap_pct) // 100 - total))
             total += a
             charged.append(a)
         self.assertEqual((got['penalty_usd'], got['total_after_usd'], got['per_close_usd']), (sum(charged), total, charged))
-        if cap_pct is not None and so_far <= qty * unit_value * cap_pct // 100:
-            self.assertLessEqual(got['total_after_usd'], qty * unit_value * cap_pct // 100)
 
 
 # ----------------------------------------------------------------------------- the shared state schema
@@ -534,6 +539,124 @@ class Fuzz(unittest.TestCase):
             hd.lateness_cost(ds, 'O1', 10 ** 9)
         with self.assertRaises(hd.DomainError):
             hd.lateness_cost(ds, 'nope', 1)
+
+
+class ReviewFindings(unittest.TestCase):
+    """Problems a fresh read-only reviewer demonstrated against the first version of this change; each is pinned here."""
+
+    def test_a_bad_calculator_call_never_takes_the_server_down_and_answers_with_plain_json(self):
+        bad = [('calc_inventory', {'kind': []}), ('calc_inventory', {'kind': {}}), ('calc_inventory', {'kind': 5}),
+               ('calc_inventory', {'kind': 'days_of_cover', 'on_hand_units': 10 ** 400, 'daily_demand': 1}),
+               ('calc_inventory', {'kind': 'reorder_point', 'mean_daily_demand': 1, 'lead_days': 10 ** 4200}),
+               ('calc_inventory', {'kind': 'days_of_cover', 'on_hand_units': 1e12, 'daily_demand': 5e-324}),
+               ('calc_inventory', {'kind': 'eoq', 'annual_demand': 1e12, 'order_cost_usd': 1e12, 'holding_cost_usd_per_unit_year': 5e-324}),
+               ('calc_moving_average', {'values': [10 ** 400], 'window': 1}), ('calc_lateness_cost', {'order_id': 'O1', 'days_late': 10 ** 400}),
+               ('calc_recovery_cost', {'choice': 'expedite', 'quantity': 10 ** 400})]
+        s = fresh(domain_tools=True)
+        for tool, args in bad:
+            text = s.call(tool, args)
+            self.assertNotIn('Infinity', text)
+            self.assertNotIn('NaN', text)
+            self.assertFalse(json.loads(text)['accepted'], (tool, str(args)[:80]))
+        self.assertEqual(json.loads(s.call('calc_inventory', {'kind': 'safety_stock', 'z': -0.0, 'sigma_daily': 1, 'lead_days': 1}))['data']['safety_stock_units'], 0.0)
+        self.assertEqual(json.dumps(hd.safety_stock(0, 1, 1)), '{"safety_stock_units": 0.0}')
+
+    def test_the_serve_loop_survives_every_bad_calculator_call(self):
+        msgs = [{'jsonrpc': '2.0', 'id': i, 'method': 'tools/call', 'params': {'name': 'calc_inventory', 'arguments': {'kind': k}}}
+                for i, k in enumerate([[], {}, 1, None, 'eoq', 'nope'])]
+        out = io.StringIO()
+        wc.serve(fresh(domain_tools=True), 'v0.8', io.StringIO('\n'.join(json.dumps(m) for m in msgs) + '\n'), out)
+        self.assertEqual(len(out.getvalue().splitlines()), len(msgs))
+
+    def test_the_check_agrees_with_the_world_on_every_kind_of_action_id(self):
+        for tool, base in (('commit_recovery', {'choice': 'expedite', 'quantity': 1}), ('release_production', {'quantity': 1}), ('advance_day', {})):
+            for aid in (None, '', 5, 'auto-1', 'x', [1], 'x' * 65):
+                args = dict(base, action_id=aid)
+                block = hp.check_action(view_of(plain()), tool, args)
+                reply = json.loads(plain().call(tool, args))
+                if block is not None:
+                    self.assertFalse(reply['accepted'], (tool, aid))
+                if not reply['accepted'] and 'action_id' in (reply['reason'] or ''):
+                    self.assertIsNotNone(block, (tool, aid, reply['reason']))
+
+    def test_lateness_after_the_due_day_does_not_count_closes_twice(self):
+        s = plain()
+        for _ in range(3):
+            s.call('advance_day', {})                           # day 4: the due-day close (day 3) is already in the penalty so far
+        ds = hd.domain_state(view_of(s))
+        got = hd.lateness_cost(ds, 'O1', 2)
+        self.assertEqual(got['penalty_so_far_usd'], 18 * 1)
+        self.assertEqual((got['penalty_usd'], got['total_after_usd']), (36, 54))
+
+    def test_the_server_arguments_are_read_the_way_the_server_reads_them(self):
+        off = {}
+        base = ['-m', hc.CHECKED_SERVER_MODULE, '--fixture', 'f', '--dir', '/tmp/x']
+        for extra in (['--hooks-before=on'], ['--hooks-b', 'on'], ['--domain-tools=calculators'], ['--hooks-before', 'on'], ['--retries=2']):
+            with self.assertRaises(ValueError, msg=str(extra)):
+                hc.check_checked_server_args(off, base + extra)
+        hc.check_checked_server_args(off, base)
+        sw = {'hooks_before': 'on', 'domain_tools': 'calculators', 'repair_retries': '2'}
+        hc.check_checked_server_args(sw, base + ['--hooks-before=on', '--domain-tools=calculators', '--retries=2'])
+        with self.assertRaises(ValueError):
+            hc.check_checked_server_args(off, base + ['--hooks-before', 'maybe'])
+
+    def test_a_huge_blocked_quantity_is_not_echoed_or_stored_in_full(self):
+        s = fresh(hooks_before=True)
+        reply = json.loads(s.call('release_production', {'quantity': 10 ** 4000}))
+        self.assertLess(len(reply['reason']), 200)
+        self.assertLess(len((Path(s.out_dir) / hp.BLOCKED_FILE).read_text()), 2000)
+        reply = json.loads(s.call('commit_recovery', {'choice': 'expedite', 'quantity': 10 ** 4000}))
+        self.assertLess(len(reply['reason']), 200)
+
+    def test_a_torn_last_line_in_the_blocked_file_does_not_stop_a_restart(self):
+        d = tempfile.mkdtemp()
+        a = wc.CheckedWorldSession(FIXTURE, d, hooks_before=True, retries=1)
+        a.call('release_production', {'quantity': 99})
+        with open(Path(d) / hp.BLOCKED_FILE, 'a') as f:
+            f.write('{"signature": "abc", "day"')                      # the process was killed in the middle of a write
+        b = wc.CheckedWorldSession(FIXTURE, d, hooks_before=True, retries=1)
+        self.assertEqual(json.loads(b.call('release_production', {'quantity': 99}))['times_blocked_today'], 2)
+
+    def test_a_check_fault_is_counted_not_silent(self):
+        s = fresh(hooks_before=True)
+        real = hp._check
+        hp._check = lambda *a: 1 / 0
+        try:
+            reply = json.loads(s.call('release_production', {'quantity': 2}))
+        finally:
+            hp._check = real
+        self.assertTrue(reply['accepted'])                              # fail open: the world got the call
+        self.assertEqual(s.blocked.summary()['check_faults'], 1)
+
+    def test_a_broken_check_fails_open(self):
+        def boom(*a):
+            raise RuntimeError('bug')
+        real = hp._check
+        hp._check = boom
+        try:
+            self.assertIsNone(hp.check_action(view_of(plain()), 'release_production', {'quantity': 99}))
+        finally:
+            hp._check = real
+
+    def test_an_explicit_default_retry_limit_and_the_implicit_one_are_one_arm(self):
+        self.assertEqual(hc.validate_switches({'hooks_before': 'on'})['repair_retries'], '1')
+        self.assertEqual(hc.config_hash(hc.build_config({'hooks_before': 'on'})), hc.config_hash(hc.build_config({'hooks_before': 'on', 'repair_retries': '1'})))
+
+    @SLOW
+    @given(st.sampled_from(['calc_recovery_cost', 'calc_lateness_cost', 'calc_inventory', 'calc_moving_average']),
+           st.dictionaries(st.sampled_from(['kind', 'choice', 'quantity', 'order_id', 'days_late', 'undelivered_units', 'values', 'window', 'z',
+                                           'sigma_daily', 'lead_days', 'on_hand_units', 'daily_demand', 'annual_demand', 'order_cost_usd',
+                                           'holding_cost_usd_per_unit_year', 'mean_daily_demand', 'safety_stock_units']),
+                           st.one_of(json_values, st.integers(-10 ** 30, 10 ** 30), st.integers(10 ** 300, 10 ** 400),
+                                     st.sampled_from(['days_of_cover', 'safety_stock', 'reorder_point', 'eoq', 'expedite', 'O1'])), max_size=6))
+    def test_structured_calculator_fuzz_gives_plain_json_and_never_raises(self, tool, args):
+        s = fresh(domain_tools=True)
+        before = json.dumps(s.episode(), sort_keys=True, default=repr)
+        text = s.call(tool, args)
+        self.assertNotIn('Infinity', text)
+        self.assertNotIn('NaN', text)
+        self.assertIn('accepted', json.loads(text))
+        self.assertEqual(json.dumps(s.episode(), sort_keys=True, default=repr), before)
 
 
 # ----------------------------------------------------------------------------- switches and config

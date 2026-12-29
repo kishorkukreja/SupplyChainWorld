@@ -47,6 +47,8 @@ class CheckedWorldSession(v8.WorldSessionV8):
             data = hd.run_calculator(tool, arguments, self._runner.view())
         except hd.DomainError as exc:
             return json.dumps({'accepted': False, 'reason': str(exc)}, sort_keys=True)
+        except Exception:           # noqa: BLE001 - a calculator must never take the world server down
+            return json.dumps({'accepted': False, 'reason': 'the arguments cannot be used'})
         return json.dumps({'accepted': True, 'data': data}, sort_keys=True)
 
 
@@ -97,7 +99,7 @@ def serve(session, tool_set='v0.8', stdin=None, stdout=None):
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser()
+    ap = argparse.ArgumentParser(allow_abbrev=False)
     ap.add_argument('--fixture', required=True)
     ap.add_argument('--dir', required=True)
     ap.add_argument('--tool-set', choices=('v0.7', 'v0.8'), default='v0.8')
