@@ -39,7 +39,7 @@ SWITCHES = {
     'plan': ('off', ('start_only', 'start_plus_weekly')),
     'skills': ('off', ('on',)),
     'hooks_before': ('off', ('on',)),
-    'repair_retries': ('off', ('0', '1', '2')),
+    'repair_retries': ('off', ('0', '1', '2')),   # with hooks_before=on: how many repeats of a blocked call are blocked again (default 1)
     'hooks_after': ('off', ('on',)),
     'hooks_day_end': ('off', ('on',)),
     'hooks_error': ('off', ('on',)),
@@ -57,7 +57,8 @@ SWITCHES = {
 
 # Non-default settings that are built and runnable. Everything else still raises NotBuiltYet.
 BUILT = {('tool_set', 'v0.8'), ('tool_set', 'v0.8_described'), ('extra_mcp_servers', 'on'), ('state_record', 'on'),
-         ('context_package', 'v0.8_package'), ('output_shaping', 'trimmed')}
+         ('context_package', 'v0.8_package'), ('output_shaping', 'trimmed'),
+         ('hooks_before', 'on'), ('repair_retries', '0'), ('repair_retries', '1'), ('repair_retries', '2'), ('domain_tools', 'calculators')}
 
 
 class NotBuiltYet(ValueError):
@@ -83,6 +84,10 @@ def validate_switches(switches):
             out[name] = value
             continue
         raise NotBuiltYet('%s: %s=%s' % (NOT_BUILT_YET, name, value))
+    if out['repair_retries'] != 'off' and out['hooks_before'] != 'on':
+        raise ValueError('repair_retries only means something with hooks_before=on')
+    if out['hooks_before'] == 'on' and out['repair_retries'] == 'off':
+        out['repair_retries'] = '1'          # the default limit is written down, so one behaviour has one hash
     return out
 
 
@@ -171,6 +176,9 @@ def build_config(switches=None, *, lockfile=None, extra_mcp=None):
     if sw['extra_mcp_servers'] == 'on' and not extra:
         raise ValueError('extra_mcp_servers=on needs at least one server named in the plan')
     prompt, tools = load_bare_inputs(sw['tool_set'])
+    if sw['domain_tools'] == 'calculators':
+        from . import harness_domain
+        tools = tools + harness_domain.DOMAIN_TOOLS       # the calculators are pinned in the hash like every other tool
     lock = Path(lockfile) if lockfile else PI_DIR / 'package-lock.json'
     return {
         'schema': CONFIG_SCHEMA,
@@ -209,10 +217,53 @@ def check_server_args(switches, mcp_args):
 
     def value(flag, default):
         return args[args.index(flag) + 1] if flag in args and args.index(flag) + 1 < len(args) else default
-    if value('--tool-set', 'v0.8' if any(a == 'supplychainworld.world_mcp_v8' or a == WORLD_SERVER_MODULE for a in args) else 'v0.7') != sw['tool_set']:
+    if value('--tool-set', 'v0.8' if any(a in ('supplychainworld.world_mcp_v8', WORLD_SERVER_MODULE, CHECKED_SERVER_MODULE) for a in args) else 'v0.7') != sw['tool_set']:
         raise ValueError('the world server tool set differs from the tool_set switch')
     if value('--output-shaping', 'v0.7') != sw['output_shaping'] or (sw['output_shaping'] != 'v0.7' and not shaped):
         raise ValueError('the world server output shaping differs from the output_shaping switch')
+
+
+CHECKED_SERVER_MODULE = 'supplychainworld.world_mcp_checked'
+
+
+def checked_server_args(switches, fixture_id, out_dir):
+    """The arguments of the stage 3 world server for these switches (issue #59), so a hash can only describe a server that was run."""
+    sw = validate_switches(switches)
+    if sw['output_shaping'] != 'v0.7':
+        raise ValueError('output_shaping=trimmed and the stage 3 server are not combined yet')
+    return ['-m', CHECKED_SERVER_MODULE, '--fixture', fixture_id, '--dir', str(out_dir), '--tool-set', sw['tool_set'],
+            '--hooks-before', sw['hooks_before'], '--retries', sw['repair_retries'] if sw['repair_retries'] != 'off' else '1',
+            '--domain-tools', sw['domain_tools']]
+
+
+def check_checked_server_args(switches, mcp_args):
+    """Refuse a stage 3 world server whose settings differ from the switches (the same fault as a hash that says one thing and a
+    server that does another). The arguments are read the way the server reads them (argparse, no abbreviations, `--flag=value`
+    too). A server that is not the stage 3 module must have both stage 3 switches off."""
+    import argparse
+    sw = validate_switches(switches)
+    args = list(mcp_args or [])
+    if CHECKED_SERVER_MODULE not in args:
+        if sw['hooks_before'] != 'off' or sw['domain_tools'] != 'off':
+            raise ValueError('hooks_before or domain_tools is on but the world server is not the stage 3 server')
+        return
+    if sw['output_shaping'] != 'v0.7':
+        raise ValueError('output_shaping=trimmed and the stage 3 server are not combined yet')
+    ap = argparse.ArgumentParser(allow_abbrev=False, exit_on_error=False)
+    for flag in ('--fixture', '--dir', '--tool-set'):
+        ap.add_argument(flag)
+    ap.add_argument('--hooks-before', default='off')
+    ap.add_argument('--retries', default='1')
+    ap.add_argument('--domain-tools', default='off')
+    try:
+        got = ap.parse_args(args[args.index(CHECKED_SERVER_MODULE) + 1:])      # the server refuses an unknown flag, so does this
+    except (argparse.ArgumentError, SystemExit):
+        raise ValueError('the world server arguments cannot be read') from None
+    retries = sw['repair_retries'] if sw['repair_retries'] != 'off' else '1'
+    for flag, have, wanted in (('--hooks-before', got.hooks_before, sw['hooks_before']), ('--domain-tools', got.domain_tools, sw['domain_tools']),
+                               ('--retries', got.retries, retries)):
+        if have != wanted:
+            raise ValueError('the world server %s differs from the switches' % flag)
 
 
 def hm_validate(extra):
