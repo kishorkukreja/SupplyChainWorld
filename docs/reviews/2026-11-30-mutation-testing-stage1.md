@@ -32,6 +32,13 @@ About 85% of the survivors are changes to message or label text (error wording, 
 
 The checker and the Sarvam cap are sensitive areas, so these three gaps are worth closing before any test is cut. I have not written the new tests; that is a separate PR.
 
+## Corrections after checking each survivor by hand (stage 2)
+
+- **Lateness line (`dynamic_v7.py:85`)**: not a real gap. The change that survived affects `cancelled`, which is always 0 on an open order, so no test could see it.
+- **Sarvam over-limit (`sarvam_adapter.py:195`)**: not a real gap. `CHARS_PER_TOKEN_WORST` is 1.0, so dividing or multiplying by it gives the same number. The over-limit path itself is already tested in `test_sarvam_property.py`.
+- **Checker day mismatch, delta sections, attempt limit and numbering**: real gaps, now closed by `tests/test_s01_v7_gaps_fuzz.py` (each test fails when its one-line bug is planted).
+- The stage 1 scores above were measured before the probe fixes (setup errors counted as survivors, shrinking not fully off), so they are lower bounds. They were not re-measured: the older-version sweep and cut list were dropped at Kish's request, and no tests are proposed for removal.
+
 ## Which test files kill mutants (sample)
 
 Counts are "mutants this file killed / mutants this file was run on". Only files that cover the mutated line are run.
