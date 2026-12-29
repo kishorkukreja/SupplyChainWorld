@@ -15,3 +15,4 @@ tests/regressions/pending/
 .coverage.*
 node_modules/
 config/sarvam_total_ledger.jsonl.lock
+evidence/harness-bare-check/owner_go.json

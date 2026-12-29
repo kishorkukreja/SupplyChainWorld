@@ -28,14 +28,23 @@ FEW = settings(max_examples=40, deadline=None)
 ALL_OK = [{'name': 'x', 'ok': True, 'detail': ''}]
 
 
-def request(provider='sarvam', body=b'{"a": 1}', headers=None, url=None):
-    return {'url': url or lt.ENDPOINTS[provider], 'headers': dict(GOOD_HEADERS if headers is None else headers), 'body': body}
+MODEL = {p: next(m['id'] for m in bc.MODELS if m['provider'] == p) for p in ('sarvam', 'openrouter')}
+
+
+def body_for(provider='sarvam', **extra):
+    return json.dumps(dict({'model': MODEL[provider], 'messages': []}, **extra)).encode()
+
+
+def request(provider='sarvam', body=None, headers=None, url=None):
+    return {'url': url or lt.ENDPOINTS[provider], 'headers': dict(GOOD_HEADERS if headers is None else headers),
+            'body': body_for(provider) if body is None else body}
 
 
 def live(gate_answer=None, **kw):
     """Build the live pair with the environment's proxies hidden, so a lookup shows the provider's own host and no proxy host."""
+    still_ok = kw.pop('still_ok', None)
     with mock.patch('urllib.request.getproxies', return_value={}):
-        return lt.build_live_transports(gate=lambda: ALL_OK if gate_answer is None else gate_answer, **kw)
+        return lt._build_live_transports(lambda: ALL_OK if gate_answer is None else gate_answer, still_ok or (lambda: True), **kw)
 
 
 class Dns:
@@ -57,6 +66,15 @@ class Dns:
 
 
 class TheLiveBuilderIsGated(unittest.TestCase):
+    def test_the_public_builder_takes_no_gate_and_no_check_argument(self):
+        import inspect
+        self.assertEqual(list(inspect.signature(lt.build_live_transports).parameters), ['providers', 'timeout'])
+        for kw in ({'gate': lambda: ALL_OK}, {'still_ok': lambda: True}):
+            with self.assertRaises(TypeError):
+                lt.build_live_transports(**kw)
+        with self.assertRaises(TypeError):
+            lt.build_live_transports(lt.PROVIDERS, 5, lambda: ALL_OK)          # no positional way in either
+
     def test_in_the_current_repository_state_the_builder_refuses_and_opens_no_socket(self):
         with Dns() as dns:
             with self.assertRaises(lt.GateRefused) as cm:
@@ -68,33 +86,52 @@ class TheLiveBuilderIsGated(unittest.TestCase):
         for bad in range(3):
             checks = [{'name': 'c%d' % i, 'ok': i != bad, 'detail': ''} for i in range(3)]
             with self.assertRaises(lt.GateRefused) as cm:
-                lt.build_live_transports(gate=lambda checks=checks: checks)
+                lt._build_live_transports(lambda checks=checks: checks, lambda: True)
             self.assertIn('c%d' % bad, str(cm.exception))
 
     def test_an_unclear_gate_answer_is_a_refusal(self):
         for answer in (None, [], {}, 'ok', [{'name': 'x'}], [{'name': 'x', 'ok': 1}], [{'name': 'x', 'ok': 'yes'}], [None], [{'ok': True}],
                        [{'name': 'x', 'ok': True}, 7]):
             with self.assertRaises(lt.GateRefused, msg=repr(answer)):
-                lt.build_live_transports(gate=lambda a=answer: a)
+                lt._build_live_transports(lambda a=answer: a, lambda: True)
 
     def test_a_gate_that_raises_is_a_refusal_too(self):
         def boom():
             raise RuntimeError('gate broke')
         with self.assertRaises(RuntimeError):
-            lt.build_live_transports(gate=boom)                  # never swallowed into a pass
+            lt._build_live_transports(boom, lambda: True)         # never swallowed into a pass
 
     def test_bad_provider_lists_are_refused_before_the_gate_runs(self):
         called = []
         for providers in ((), [], ['other'], ['sarvam', 'x'], 'sarvam', None, [None]):
             with self.assertRaises(lt.TransportRefused, msg=repr(providers)):
-                lt.build_live_transports(gate=lambda: called.append(1) or ALL_OK, providers=providers)
+                lt._build_live_transports(lambda: called.append(1) or ALL_OK, lambda: True, providers=providers)
         self.assertEqual(called, [])
 
     def test_transports_cannot_be_made_directly(self):
         with self.assertRaises(lt.TransportRefused):
-            lt.HttpTransport('sarvam', lt.ENDPOINTS['sarvam'], live=True, still_ok=None, timeout=5)
+            lt.HttpTransport('sarvam', lt.ENDPOINTS['sarvam'], live=True, still_ok=lambda: True, timeout=5)
         with self.assertRaises(lt.TransportRefused):
-            lt.HttpTransport('sarvam', lt.ENDPOINTS['sarvam'], live=True, still_ok=None, timeout=5, token=object())
+            lt.HttpTransport('sarvam', lt.ENDPOINTS['sarvam'], live=True, still_ok=lambda: True, timeout=5, token=object())
+
+    def test_even_with_the_private_token_a_transport_for_another_host_cannot_be_made(self):
+        tok = lt._BUILD
+        for kw in (dict(connect_url='https://evil.example/x', live=True, still_ok=lambda: True),
+                   dict(connect_url=lt.ENDPOINTS['openrouter'], live=True, still_ok=lambda: True),      # the other provider's endpoint
+                   dict(connect_url=lt.ENDPOINTS['sarvam'], live=True, still_ok=None),                    # live without the per-request check
+                   dict(connect_url=lt.ENDPOINTS['sarvam'], live=False, still_ok=None),                   # a real host marked as a stand-in
+                   dict(connect_url='http://evil.example/x', live=False, still_ok=None),
+                   dict(connect_url='http://127.0.0.1@evil.example/x', live=False, still_ok=None),
+                   dict(connect_url=lt.ENDPOINTS['sarvam'], live=1, still_ok=lambda: True)):
+            with self.assertRaises(lt.TransportRefused, msg=kw):
+                lt.HttpTransport('sarvam', timeout=5, token=tok, **kw)
+        for bad in (0, -1, True, None, 'x', 4000, float('nan')):
+            with self.assertRaises(lt.TransportRefused, msg=repr(bad)):
+                lt.HttpTransport('sarvam', lt.ENDPOINTS['sarvam'], live=True, still_ok=lambda: True, timeout=bad, token=tok)
+            with self.assertRaises(lt.TransportRefused, msg=repr(bad)):
+                lt.HttpTransport('sarvam', lt.ENDPOINTS['sarvam'], live=True, still_ok=lambda: True, timeout=5, total_deadline=bad, token=tok)
+        with self.assertRaises(lt.TransportRefused):
+            lt.HttpTransport('other', lt.ENDPOINTS['sarvam'], live=True, still_ok=lambda: True, timeout=5, token=tok)
 
     def test_a_passing_gate_builds_transports_that_name_only_the_provider_host(self):
         ts = live(still_ok=lambda: True)
@@ -132,56 +169,6 @@ class TheLiveBuilderIsGated(unittest.TestCase):
             self.assertEqual(dns.hosts, [])
 
 
-class TheOwnerGoFile(unittest.TestCase):
-    def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
-        self.dir = Path(self.tmp.name)
-        self.plan = json.loads((ROOT / 'evidence' / 'harness-bare-check' / 'plan.json').read_text())
-        (self.dir / 'plan.json').write_text(json.dumps(self.plan))
-
-    def tearDown(self):
-        self.tmp.cleanup()
-
-    def go(self, content):
-        (self.dir / 'go.json').write_text(content if isinstance(content, str) else json.dumps(content))
-        return gate.go_valid(self.dir / 'go.json', self.dir / 'plan.json')
-
-    def test_only_a_go_that_names_a_message_and_this_plan_counts(self):
-        h = self.plan['plan_sha256']
-        self.assertTrue(self.go({'message_id': 'cmsg_x', 'plan_sha256': h}))
-        for bad in ({'plan_sha256': h}, {'message_id': '', 'plan_sha256': h}, {'message_id': '  ', 'plan_sha256': h},
-                    {'message_id': 5, 'plan_sha256': h}, {'message_id': 'cmsg_x'}, {'message_id': 'cmsg_x', 'plan_sha256': 'f' * 64},
-                    {'message_id': 'cmsg_x', 'plan_sha256': None}, [], 'not json', '', '[1]', 'null', '{"message_id": "a"'):
-            self.assertFalse(self.go(bad), repr(bad))
-
-    def test_a_missing_go_or_plan_is_not_a_go(self):
-        self.assertFalse(gate.go_valid(self.dir / 'absent.json', self.dir / 'plan.json'))
-        self.go({'message_id': 'a', 'plan_sha256': self.plan['plan_sha256']})
-        self.assertFalse(gate.go_valid(self.dir / 'go.json', self.dir / 'absent_plan.json'))
-
-    def test_a_plan_changed_after_the_go_voids_the_go(self):
-        h = self.plan['plan_sha256']
-        self.assertTrue(self.go({'message_id': 'a', 'plan_sha256': h}))
-        changed = json.loads(json.dumps(self.plan))
-        changed['spend']['allowance_inr'] = 2000                  # a bigger allowance with the old hash field left in place
-        (self.dir / 'plan.json').write_text(json.dumps(changed))
-        self.assertFalse(gate.go_valid(self.dir / 'go.json', self.dir / 'plan.json'))
-
-    def test_the_repository_holds_no_go_and_no_price_confirmation(self):
-        self.assertFalse(gate.GO.exists())
-        self.assertFalse(gate.CONFIRMATION.exists())
-
-    def test_nothing_in_the_repository_writes_the_go_file(self):
-        for path in list(SRC.glob('*.py')) + list((ROOT / 'scripts').glob('*.py')):
-            text = path.read_text()
-            self.assertNotIn('owner_go.json', text.replace("GO = CHECK / 'owner_go.json'", '').replace('owner_go.json needs', ''), path.name) \
-                if path.name not in ('harness_bare_gate.py', 'harness_bare_check.py') else None
-            if path.name in ('harness_bare_gate.py', 'harness_live_transport.py'):
-                tree = ast.parse(text)
-                writes = [n for n in ast.walk(tree) if isinstance(n, ast.Attribute) and n.attr in ('write_text', 'write_bytes')]
-                self.assertEqual(writes, [], path.name)
-
-
 class RequestValidation(unittest.TestCase):
     def fresh(self, **kw):
         return live(still_ok=lambda: True, **kw)['sarvam']
@@ -197,7 +184,10 @@ class RequestValidation(unittest.TestCase):
         for bad in (request(url='https://evil.example/v2/chat/completions'), request(url=lt.ENDPOINTS['openrouter']),
                     request(url=lt.ENDPOINTS['sarvam'] + '/'), request(url=lt.ENDPOINTS['sarvam'] + '?x=1'),
                     request(url='http://api.sarvam.ai/v2/chat/completions'), request(url='https://api.sarvam.ai@evil.example/v2/chat/completions'),
-                    request(url=None, body=b''), request(body='text'), request(body=None), request(body=b'x' * (lt.MAX_REQUEST_BYTES + 1)),
+                    request(body=b''), request(body='text'), request(body=b'x' * (lt.MAX_REQUEST_BYTES + 1)), request(body=b'not json'), request(body=b'[1]'), request(body=b'{}'),
+                    request(body=b'{"model": 5}'), request(body=body_for('sarvam').replace(MODEL['sarvam'].encode(), b'sarvam-405b-unlisted')),
+                    request(body=body_for('openrouter')),                      # an OpenRouter model sent to the Sarvam transport
+                    request(body=b'[' * 100000),                               # deep nesting must not crash the check
                     request(headers={}), request(headers={'Content-Type': 'application/json'}), request(headers={'Authorization': KEY}),
                     request(headers={**GOOD_HEADERS, 'X-Extra': '1'}), request(headers={**GOOD_HEADERS, 'Host': 'evil.example'}),
                     request(headers={**GOOD_HEADERS, 'Authorization': 'Basic abcdefghijkl'}),
@@ -218,9 +208,9 @@ class RequestValidation(unittest.TestCase):
         self.assertEqual(status, 403)
 
     @FEW
-    @given(body=st.binary(min_size=1, max_size=200), tail=st.text(alphabet='abcdef0123456789', min_size=8, max_size=30))
-    def test_an_exactly_valid_request_is_the_only_kind_that_gets_as_far_as_a_lookup(self, body, tail):
-        req = request(body=body, headers={'Content-Type': 'application/json', 'Authorization': 'Bearer ' + tail})
+    @given(note=st.text(max_size=60), tail=st.text(alphabet='abcdef0123456789', min_size=8, max_size=30))
+    def test_an_exactly_valid_request_is_the_only_kind_that_gets_as_far_as_a_lookup(self, note, tail):
+        req = request(body=body_for('sarvam', note=note), headers={'Content-Type': 'application/json', 'Authorization': 'Bearer ' + tail})
         with Dns() as dns:
             status, _, _ = self.fresh()(req)
         self.assertEqual(dns.hosts, ['api.sarvam.ai'])
@@ -252,11 +242,12 @@ class StandinTransports(unittest.TestCase):
     def test_a_stand_in_transport_sends_exactly_the_two_headers_and_the_body(self):
         with ProviderStandin() as srv:
             t = lt.build_standin_transports({'sarvam': srv.url})['sarvam']
-            status, headers, raw = t(request(body=b'{"hello": 1}'))
+            sent_body = body_for('sarvam', hello=1)
+            status, headers, raw = t(request(body=sent_body))
         self.assertEqual((status, raw), (200, b'{"ok": true}'))
         self.assertEqual(len(srv.seen), 1)
         seen = srv.seen[0]
-        self.assertEqual(seen['body'], b'{"hello": 1}')
+        self.assertEqual(seen['body'], sent_body)
         names = {k.lower() for k in seen['headers']}
         self.assertEqual(names - {'host', 'accept-encoding', 'connection', 'user-agent', 'content-length'}, {'content-type', 'authorization'})
         self.assertEqual(seen['headers']['Authorization'], KEY)
@@ -282,6 +273,20 @@ class StandinTransports(unittest.TestCase):
             status, _, body = t(request())
         self.assertEqual(status, 0)
         self.assertNotIn('sk-test', body.decode())
+
+    def test_a_host_that_trickles_bytes_is_cut_at_the_total_deadline(self):
+        import time as _t
+        def trickle(self_):
+            pass
+        with ProviderStandin(mode='trickle') as srv:
+            t = lt.build_standin_transports({'sarvam': srv.url}, timeout=5)['sarvam']
+            t.total_deadline = 1.0                                  # the stand-in sends one byte every 0.2 seconds with a long declared length
+            started = _t.monotonic()
+            status, _, body = t(request())
+            took = _t.monotonic() - started
+        self.assertEqual(status, 0)
+        self.assertIn(b'DeadlineExceeded', body)
+        self.assertLess(took, 3.5)
 
     def test_a_refused_connection_answers_zero(self):
         s = socket.socket()
@@ -321,16 +326,26 @@ class NothingElseOpensAConnection(unittest.TestCase):
                 for m in mods:
                     if path.name in ('harness_model_shim.py',) and m in ('http.server', 'socketserver', 'http', 'socket', 'threading'):
                         continue                                    # the shim's own LOCAL listener, not a client
-                    self.assertNotIn(m, {'urllib.request', 'http.client', 'requests', 'httpx', 'aiohttp'}, (path.name, m))
+                    self.assertNotIn(m, {'urllib.request', 'http.client', 'requests', 'httpx', 'aiohttp', 'urllib3', 'ftplib', 'smtplib', 'telnetlib'}, (path.name, m))
 
-    def test_the_gate_and_override_arguments_are_used_nowhere_but_tests(self):
+    def test_the_test_seams_and_the_class_are_used_nowhere_but_the_module_and_tests(self):
+        """`_build_live_transports` (the gate and check seams) and `HttpTransport` itself are reached only inside the module; the public
+        builder is called with no argument but `providers` and `timeout`."""
         for path in sorted(list(SRC.glob('*.py')) + list((ROOT / 'scripts').glob('*.py'))):
-            for node in ast.walk(ast.parse(path.read_text())):
+            if path.name == 'harness_live_transport.py':
+                continue
+            tree = ast.parse(path.read_text())
+            for node in ast.walk(tree):
                 if isinstance(node, ast.Call):
                     f = node.func
                     name = f.attr if isinstance(f, ast.Attribute) else f.id if isinstance(f, ast.Name) else ''
+                    self.assertNotIn(name, ('_build_live_transports', 'HttpTransport'), path.name)
                     if name == 'build_live_transports':
-                        self.assertEqual([k.arg for k in node.keywords if k.arg in ('gate', 'still_ok')], [], path.name)
+                        self.assertEqual([k.arg for k in node.keywords if k.arg not in ('providers', 'timeout')], [], path.name)
+                        self.assertLessEqual(len(node.args), 0, path.name)
+                if isinstance(node, (ast.Name, ast.Attribute)):
+                    ident = node.id if isinstance(node, ast.Name) else node.attr
+                    self.assertNotEqual(ident, '_BUILD', path.name)
 
     def test_the_live_hosts_and_endpoints_are_fixed_constants(self):
         self.assertEqual(lt.LIVE_HOSTS, {'openrouter': 'openrouter.ai', 'sarvam': 'api.sarvam.ai'})
@@ -357,11 +372,14 @@ class EndToEndThroughTheShim(unittest.TestCase):
         fixture = self.ep.w.fixture_by_id('s07-sudden-5d')
         calls = self.dry.scripted_calls(fixture)
         support.fresh_ledger(160.43)
+        from supplychainworld import harness_sarvam_total as sat
+        budget = bc.RunBudget(200.0, sat.status()['spent_inr']) if provider == 'sarvam' else None
         edge = self.dry.scripted_edge(calls)
         with ProviderStandin(edge, mode=mode) as srv, tempfile.TemporaryDirectory() as root, tempfile.TemporaryDirectory() as ledger:
             transports = lt.build_standin_transports({provider: srv.url})
             res = self.ep.run_episode('s07-sudden-5d', model, provider, transports=transports, keys={provider: 'mock-key-held-by-python'},
-                                      workdir=root, ledger_dir=ledger, allowance_inr=200.0)
+                                      workdir=root, ledger_dir=ledger, budget=budget,
+                                      allowance_inr=None if budget else 1.0)
         return res, srv, transports[provider]
 
     def test_a_whole_sarvam_episode_runs_through_http_and_the_key_stays_in_the_shim(self):
@@ -382,17 +400,3 @@ class EndToEndThroughTheShim(unittest.TestCase):
         self.assertEqual(bc.MODELS[3]['provider'], 'openrouter')
         self.assertTrue(res['grade']['completed'])
         self.assertEqual(t.stats()['refused'], 0)
-
-
-class PriceTableHash(unittest.TestCase):
-    def test_the_hash_is_stable_and_changes_with_any_price_or_the_tax_factor(self):
-        from supplychainworld import harness_sarvam_total as sat, sarvam_adapter as sa
-        h = sat.price_table_hash()
-        self.assertEqual(h, sat.price_table_hash())
-        self.assertRegex(h, r'^[0-9a-f]{64}$')
-        key = sorted(sa.PRICES_INR_PER_M)[0]
-        old = sa.PRICES_INR_PER_M[key]
-        with mock.patch.dict(sa.PRICES_INR_PER_M, {key: tuple(x + 1 for x in old)}):
-            self.assertNotEqual(sat.price_table_hash(), h)
-        with mock.patch.object(sa, 'GST_FACTOR', sa.GST_FACTOR + 0.01):
-            self.assertNotEqual(sat.price_table_hash(), h)

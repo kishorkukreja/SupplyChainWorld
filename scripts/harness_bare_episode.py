@@ -17,8 +17,10 @@ sys.path.insert(0, str(ROOT / 'src'))
 
 from supplychainworld import eval19 as ev  # noqa: E402
 from supplychainworld import eval19_v5 as v5  # noqa: E402
+from supplychainworld import harness_bare_check as bc  # noqa: E402
 from supplychainworld import harness_model_shim as hm  # noqa: E402
 from supplychainworld import harness_pi_runner as pr  # noqa: E402
+from supplychainworld import harness_sarvam_total as sat  # noqa: E402
 from supplychainworld import world_mcp_v7 as w  # noqa: E402
 from supplychainworld.agent_runner_v7 import replay_v7  # noqa: E402
 from supplychainworld.dynamic_demo_v7 import factory  # noqa: E402
@@ -91,10 +93,25 @@ def grade(fixture, episode_path, bodies):
             'metrics': {m: v5._get(card, path) for m, (path, _, _) in v5.METRICS.items()} if card else None}
 
 
-def run_episode(fixture_id, model, provider, *, transports, keys, workdir, ledger_dir, allowance_inr, request_cap=None,
+def run_episode(fixture_id, model, provider, *, transports, keys, workdir, ledger_dir, allowance_inr=None, budget=None, request_cap=None,
                 translation=None, min_interval=0, sleep=time.sleep, pi_timeout=300):
     """Run one episode. `transports` maps provider -> base transport (a mock in the dry run). `keys` maps provider -> key (held here
-    only, never given to Pi). Returns {'grade', 'accounting', 'requests', 'bodies_bytes', 'stop', 'seconds'}."""
+    only, never given to Pi). Returns {'grade', 'accounting', 'requests', 'bodies_bytes', 'stop', 'seconds'}.
+
+    Only the six models of the plan can run. A Sarvam episode needs `budget`, a `RunBudget` shared by every episode of the run: it is
+    given what is left of the run allowance (never the whole allowance again), and does not start when nothing is left. A fixed
+    `allowance_inr` is accepted only for an OpenRouter episode, where no INR can be spent."""
+    if (model, provider) not in {(m['id'], m['provider']) for m in bc.MODELS}:
+        raise bc.BareCheckError('%s on %s is not one of the six models of the plan' % (model, provider))
+    if provider == 'sarvam':
+        if not isinstance(budget, bc.RunBudget) or allowance_inr is not None:
+            raise bc.BareCheckError('a Sarvam episode needs a RunBudget and takes no fixed allowance')
+        ok, why = budget.may_start_sarvam_episode(sat.status()['spent_inr'], episode_request_cap(w.fixture_by_id(fixture_id)))
+        if not ok:
+            raise bc.BareCheckError('not started: %s' % why)
+        allowance_inr = budget.episode_allowance(sat.status()['spent_inr'])
+    elif allowance_inr is None:
+        allowance_inr = 1.0                                 # unused: an OpenRouter plan has no Sarvam model, so no INR can be reserved
     fixture = w.fixture_by_id(fixture_id)
     cap = request_cap or episode_request_cap(fixture)
     entry = {'id': model, 'provider': provider}
@@ -132,6 +149,8 @@ def run_episode(fixture_id, model, provider, *, transports, keys, workdir, ledge
         stop = stop or 'provider_stopped: %s' % a['stopped']
     if a['requests'] > len(seen):                  # a request the guards refused before sending: the request cap or the INR cap
         stop = stop or 'not_sent: a request was refused before it left (request cap or INR cap)'
+    if provider == 'sarvam' and budget is not None:
+        budget.note_sarvam_requests(a['requests'])
     episode = world_dir / w.EPISODE
     graded = grade(fixture, episode, seen) if episode.exists() else None
     if graded is None:
@@ -149,7 +168,8 @@ def probe_facts(result):
     stop = result['stop'] or ''
     return {'accepted_actions': g.get('valid_actions', 0), 'refused_by_shim': a.get('refused', 0) + (1 if stop.startswith('not_sent') else 0),
             'leaks': len(g.get('observation_leaks') or []), 'feasible': g.get('verifier_feasible'), 'replay': g.get('replay_reproduced'),
-            'provider_stopped': stop.startswith('provider_stopped'), 'cut_replies': a.get('cut_replies', 0), 'translated': a.get('translated', 0),
+            'provider_stopped': stop.startswith('provider_stopped'), 'harness_error': stop.startswith('pi_error') or stop.startswith('no_world_record'),
+            'completed': bool(g.get('completed')), 'cut_replies': a.get('cut_replies', 0), 'translated': a.get('translated', 0),
             'spent_inr': result['inr_this_episode']}
 
 

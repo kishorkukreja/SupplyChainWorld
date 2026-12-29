@@ -2,7 +2,7 @@
 
 Status: PLAN. No model has been called. Merging this plan does not authorize the run: that needs the owner's separate go, a re-read price table and the launch checks below. All business numbers are PROVISIONAL, needs practitioner value. Review so far is owner review only, not independent. Nothing here says anything about model ability, generalization or training value.
 
-plan_sha256: `16b21c79f612201342ad8eaadcea0bfa71bbfad30e9cb2b1310e545ea7a3dd12` (the hash of `evidence/harness-bare-check/plan.json`; the launch check compares them)
+plan_sha256: `2c3bf618c76249c8d516896ebad4e4d360231fb163649226174169739ee6718a` (the hash of `evidence/harness-bare-check/plan.json`; the launch check compares them)
 
 ## What the run is for
 
@@ -38,7 +38,8 @@ A model that fails is excluded from the full set and reported. Nobody is substit
 - Per model, the breaker as in eval19-5: 6 consecutive 429 or 2 consecutive 403 without a 200. A stop older than a stated number of hours may be lifted on resume, and only the episodes lost to it are rerun.
 - Per provider, 1500 requests for the whole run, retries included.
 - After the first Sarvam model finishes its probe and 10 episodes, spend above 1.5 times its estimate pauses the run for the owner.
-- Sarvam spend stops at the allowance, because the shim's cap is the smaller of INR 10000 and (spend so far + allowance).
+- Sarvam spend stops at the allowance of the whole RUN. Each episode starts its own shim, whose cap is the smaller of INR 10000 and (spend so far + the allowance it is given), so a `RunBudget` shared by all episodes gives each episode only what is left of the run allowance (the allowance minus what the ledger says the run has spent), and no Sarvam episode starts when nothing is left or when its worst-case requests would pass the run's 1500-request cap. A Sarvam episode cannot be run without that budget, and only the six models of this plan can run. (An earlier version of this plan gave each episode the whole allowance: a reviewer found it, and a test now runs three episodes in a row against one small allowance.)
+- The checkpoint (`checkpoint_ok`) pauses the run after the first Sarvam model if its spend is above 1.5 times its estimate. The driver that calls it is not written yet: the function and the budget are, and tested.
 
 ## Spend
 
@@ -87,9 +88,9 @@ These are floors: they leave out real differences between the loops for particul
 
 1. This plan is committed and unchanged (the file hash equals the hash above).
 2. The price table was re-read from docs.sarvam.ai and confirmed: `evidence/harness-bare-check/price_table_confirmation.json` names the current table hash and is at most 3 days old.
-3. The committed ledger opens, equals origin/main, has no stop events and no uncommitted change; the allowance is at most the remaining total.
+3. The committed ledger opens, starts with origin/main's lines (local lines not yet pushed also pass; the cap stays safe), has no stop events and no uncommitted change; the allowance is above 0, equals the rule applied to the plan's own expected spend, and is at most the remaining total. A test ledger never passes.
 4. `SARVAM_API_KEY` and `OPENROUTER_API_KEY` are present, checked by name only, never printed. In this container the OpenRouter key is injected by the proxy rather than set as a variable; the owner states that with `SCW_OPENROUTER_VIA_PROXY=1`, and it has not been tested.
-5. One run at a time: no other process holds the ledger lock, and `owner_go.json` names the owner's go message and this plan's hash. After the run the ledger is committed and pushed before anything else is started.
+5. One run at a time: no other process holds the ledger lock, and `owner_go.json` names the owner's go message and this plan's hash. The go file must not be tracked by git (it is git-ignored), so that a pull request or a merge cannot supply it; it is put on the running machine by hand after the owner's go. The check cannot prove who wrote the file, only that it names this plan and did not arrive in a commit. The check is a snapshot and the lock is not held between the check and the run. The plan also records the hashes of the rule code, its two input files and the Sarvam price table, and the launch check recomputes them, so changing any of them after the plan was committed stops the run until a new plan is committed (that list includes the live transport file). After the run the ledger is committed and pushed before anything else is started.
 6. The installed Pi equals the pinned 1.12.0.
 
 ## Not done here
@@ -114,3 +115,14 @@ These are floors: they leave out real differences between the loops for particul
 | Dry run committed matches a rerun | `DryRunEndToEnd` |
 | Pi, shim, world, checker end to end; per-episode cap; translation path | `DryRunEndToEnd` (real Pi) |
 | Module imports no world, runner, checker or adapter | `Independence` |
+
+## Review findings fixed before this plan went to the owner
+
+A fresh read-only reviewer tried to break the rules, the allowance maths and the launch check. Fixed, each with a test:
+- The allowance was per episode, not per run (high). Now a shared `RunBudget` (above).
+- A leak or non-positive quantity in a row set aside as lost, or in an unscored row, was ignored (medium). Integrity is now judged on every Pi row. More than 25 percent of Pi episodes lost to the provider gives no verdict (rerun first). Rows are checked against the queue: no duplicates, repeats 1 and 2 only, every row states its zero-quantity count (a missing count is not zero).
+- A probe that errored or did not reach the end of its horizon could pass (medium). It cannot now.
+- The plan hash covered only plan.json (medium). It now also binds the rule code, inputs and price table (above).
+- The allowance check did not recompute the rule, accepted negative numbers and booleans, and `allowance_for` had no ceiling (medium). Fixed.
+- `run_episode` accepted any model (low). Only the plan's six models run.
+Known and left as is: the owner-go file cannot prove who wrote it (above); setting `SCW_OPENROUTER_VIA_PROXY=1` marks the OpenRouter key as present without checking it (the cost is bounded because only `:free` ids pass the adapter); the five screens have no multiplicity correction and treat episodes as independent (the false-alarm rate above is measured on the reference); the launch check's lock probe briefly takes and releases the ledger lock file (git-ignored).

@@ -38,7 +38,9 @@ SEED = 20261229
 EXACT_LIMIT = 16                      # at most this many non-zero cell differences are enumerated exactly; more use the seeded resample
 RESAMPLES = 20000
 MIN_CELLS = 24                        # fewer comparable (model, fixture) cells than this: the verdict is `incomplete`
-HARNESS_LOSS_LIMIT = 3                # more episodes lost to the harness than this: `invalid`
+HARNESS_LOSS_LIMIT = 3
+PROVIDER_LOSS_LIMIT = 0.25                  # more than this share of Pi episodes lost to the provider: no verdict, rerun first
+                                            # (HARNESS_LOSS_LIMIT above: more episodes lost to the harness than this is `invalid`)
 PAIRED_METRICS = (('net_cost', 'lower'), ('unit_days_late', 'lower'), ('otif_orders_met', 'higher'))
 INVALID_ACTIONS = 'invalid_actions'
 
@@ -83,11 +85,16 @@ def probe_verdict(result, provider):
     unlikely to work). Everything else: the model is excluded from the full set and reported; nobody is substituted."""
     if not isinstance(result, dict) or provider not in ('openrouter', 'sarvam'):
         raise BareCheckError('probe result must be a dict and provider openrouter or sarvam')
-    need = ('accepted_actions', 'refused_by_shim', 'leaks', 'feasible', 'replay', 'provider_stopped', 'cut_replies', 'translated')
+    need = ('accepted_actions', 'refused_by_shim', 'leaks', 'feasible', 'replay', 'provider_stopped', 'cut_replies', 'translated',
+            'harness_error', 'completed')
     for k in need:
         if k not in result:
             raise BareCheckError('probe result misses %r' % k)
     reasons = []
+    if result['harness_error'] is not False:
+        reasons.append('Pi errored or the world record is missing')
+    if result['completed'] is not True:
+        reasons.append('the probe episode did not reach the end of its horizon')
     if not _count(result['accepted_actions']) >= 3:
         reasons.append('fewer than 3 accepted actions')
     if _count(result['refused_by_shim']) > 0:
@@ -220,6 +227,15 @@ def _check_rows(rows, name):
             raise BareCheckError('%s has a row without the required fields %s' % (name, _ROW_KEYS))
         if not isinstance(r['model'], str) or r['fixture_id'] not in FIXTURES or type(r['repeat']) is not int:
             raise BareCheckError('%s has a row with a bad model, fixture or repeat' % name)
+        if name == 'pi' and not 1 <= r['repeat'] <= REPEATS:
+            raise BareCheckError('pi has a row with repeat %r: episodes are repeats 1 to %d (repeat 0 is the probe)' % (r['repeat'], REPEATS))
+        if name == 'pi':
+            z = r.get('zero_quantity_accepted')
+            if type(z) is not int or z < 0:
+                raise BareCheckError('pi: every row needs zero_quantity_accepted as an integer of at least 0 (a missing count is not zero)')
+        for k in ('harness_loss', 'provider_loss'):
+            if k in r and type(r[k]) is not bool:
+                raise BareCheckError('%s: %s must be true or false' % (name, k))
         for k in ('completed', 'scored'):
             if type(r[k]) is not bool:
                 raise BareCheckError('%s: %s must be true or false' % (name, k))
@@ -231,6 +247,9 @@ def _check_rows(rows, name):
             ia = r['invalid_actions']
             if not isinstance(ia, (int, float)) or isinstance(ia, bool) or not math.isfinite(ia) or ia < 0:
                 raise BareCheckError('%s: a scored row needs invalid_actions >= 0' % name)
+    keys = [(r['model'], r['fixture_id'], r['repeat']) for r in rows]
+    if len(set(keys)) != len(keys):
+        raise BareCheckError('%s has two rows for the same model, fixture and repeat' % name)
 
 
 def _cells(rows, key):
@@ -292,9 +311,15 @@ def decide(ref_rows, pi_rows, models=None):
     provider_lost = [r for r in pi_all if r.get('provider_loss')]
     pi = [r for r in pi_all if not r.get('harness_loss') and not r.get('provider_loss')]
     reasons, tests = [], {}
-    hard = [r for r in pi if r['scored'] and (r['feasible'] is not True or r['replay'] is not True or _leaks(r) or r.get('zero_quantity_accepted'))]
+    # integrity is judged on EVERY Pi row, including rows set aside as lost: a leak or a non-positive quantity is a problem whatever else
+    # went wrong, and a lost row that has a checker verdict must not hide it
+    hard = [r for r in pi_all if _leaks(r) or r.get('zero_quantity_accepted')
+            or (r['scored'] and (r['feasible'] is not True or r['replay'] is not True))]
     if hard:
-        reasons.append('integrity: %d scored Pi episode(s) infeasible, not replayable, leaking or with a non-positive quantity accepted' % len(hard))
+        reasons.append('integrity: %d Pi episode(s) infeasible, not replayable, leaking or with a non-positive quantity accepted' % len(hard))
+    if len(provider_lost) > PROVIDER_LOSS_LIMIT * max(1, len(pi_all)):
+        reasons.append('provider losses: %d of %d episodes lost to the provider (limit %.0f%%); rerun them first, the result says nothing yet'
+                       % (len(provider_lost), len(pi_all), 100 * PROVIDER_LOSS_LIMIT))
     if len(harness_lost) > HARNESS_LOSS_LIMIT:
         reasons.append('harness losses: %d episodes lost to the harness (limit %d)' % (len(harness_lost), HARNESS_LOSS_LIMIT))
     out = {'models': list(models), 'episodes_pi': len(pi_all), 'harness_lost': len(harness_lost), 'provider_lost': len(provider_lost),
@@ -368,10 +393,73 @@ def allowance_for(expected_inr, factor=ALLOWANCE_FACTOR, step=50):
     """Run allowance in INR: factor x the expected Sarvam spend, rounded up to a multiple of `step`."""
     if not (isinstance(expected_inr, (int, float)) and expected_inr >= 0 and math.isfinite(expected_inr)):
         raise BareCheckError('expected spend must be a finite non-negative number')
-    return int(math.ceil(expected_inr * factor / step) * step)
+    out = int(math.ceil(expected_inr * factor / step) * step)
+    if out > 10000:
+        raise BareCheckError('an allowance above the INR 10000 total is never valid')
+    return out
+
+
+def _allowance_is_the_rule(allowance, expected):
+    try:
+        return _num(expected) and allowance == allowance_for(expected)
+    except BareCheckError:
+        return False
+
+
+class RunBudget:
+    """The allowance of ONE run, shared by every episode in it. The shim's own cap is min(10000, spent so far + the allowance it is
+    given), so giving each episode the full run allowance would let a run spend it once per episode. Instead each episode is given
+    what is left: the run allowance minus what the ledger says this run has spent since it began. `spent_at_start` is the ledger's
+    total spend when the run began, read once by the driver."""
+
+    def __init__(self, allowance_inr, spent_at_start, request_cap=None):
+        for name, v in (('allowance_inr', allowance_inr), ('spent_at_start', spent_at_start)):
+            if not isinstance(v, (int, float)) or isinstance(v, bool) or not math.isfinite(v) or v < 0:
+                raise BareCheckError('%s must be a finite number of at least 0' % name)
+        if allowance_inr <= 0:
+            raise BareCheckError('the run allowance must be above 0')
+        self.allowance_inr, self.spent_at_start = float(allowance_inr), float(spent_at_start)
+        self.request_cap = PROVIDER_REQUEST_CAP if request_cap is None else request_cap
+        self.sarvam_requests = 0
+
+    def used(self, spent_now):
+        if not isinstance(spent_now, (int, float)) or isinstance(spent_now, bool) or not math.isfinite(spent_now) \
+                or spent_now < self.spent_at_start:
+            raise BareCheckError('the ledger total went down or cannot be read: the run stops')   # never read as zero spend
+        return spent_now - self.spent_at_start
+
+    def episode_allowance(self, spent_now):
+        """What the next episode may spend, in INR: 0 when the run allowance is used up."""
+        return max(0.0, self.allowance_inr - self.used(spent_now))
+
+    def may_start_sarvam_episode(self, spent_now, episode_request_cap):
+        """(ok, reason). No Sarvam episode starts when the allowance is used up or when its worst-case requests would pass the run's
+        provider request cap."""
+        if self.episode_allowance(spent_now) <= 0:
+            return False, 'the run allowance of INR %.2f is used up' % self.allowance_inr
+        if self.sarvam_requests + episode_request_cap > self.request_cap:
+            return False, 'the next episode could pass the run cap of %d Sarvam requests' % self.request_cap
+        return True, ''
+
+    def note_sarvam_requests(self, n):
+        if type(n) is not int or n < 0:
+            raise BareCheckError('request count must be an integer of at least 0')
+        self.sarvam_requests += n
+
+
+def checkpoint_ok(model_spend_inr, model_estimate_inr):
+    """After a Sarvam model's probe and 10 episodes: False (pause and report) if it spent above CHECKPOINT_FACTOR x its estimate."""
+    for v in (model_spend_inr, model_estimate_inr):
+        if not isinstance(v, (int, float)) or isinstance(v, bool) or not math.isfinite(v) or v < 0:
+            return False
+    return model_spend_inr <= CHECKPOINT_FACTOR * model_estimate_inr
 
 
 # ============================================================================ launch checks
+def _num(v):
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
+
+
 def launch_checks(state):
     """Evaluate the launch conditions from facts the launch script gathered. `state` carries only booleans, counts and short strings,
     never a key value. Returns a list of {name, ok, detail}. A missing fact is a failure, never a pass."""
@@ -387,17 +475,20 @@ def launch_checks(state):
             cur = cur[p]
         return cur
     checks = [
-        ('plan committed and unchanged', get('plan', 'committed') is True and get('plan', 'hash_matches') is True,
-         'plan.json is in the committed tree and its hash equals the hash in the plan document'),
+        ('plan committed and unchanged', get('plan', 'committed') is True and get('plan', 'hash_matches') is True
+         and get('plan', 'bound_matches') is True,
+         'plan.json is in the committed tree, its hash equals the hash in the plan document, and the rule code, inputs and price table it '
+         'names still hash to what it recorded'),
         ('price table re-read and confirmed', get('prices', 'confirmation_present') is True and get('prices', 'table_hash_matches') is True
          and get('prices', 'confirmed_age_days') is not None and 0 <= get('prices', 'confirmed_age_days') <= 3,
          'a confirmation file names the current table hash and is at most 3 days old'),
         ('ledger readable and current', get('ledger', 'opens') is True and get('ledger', 'in_sync_with_origin_main') is True
          and get('ledger', 'stop_events') == 0 and get('ledger', 'clean_worktree') is True,
          'the committed total ledger opens, equals origin/main, has no stop events and no uncommitted change'),
-        ('allowance fits the remaining total', isinstance(get('ledger', 'remaining_inr'), (int, float))
-         and isinstance(get('plan', 'allowance_inr'), (int, float)) and get('plan', 'allowance_inr') <= get('ledger', 'remaining_inr'),
-         'allowance is at most the remaining INR of the INR 10000 total'),
+        ('allowance fits the remaining total', _num(get('ledger', 'remaining_inr')) and _num(get('plan', 'allowance_inr'))
+         and 0 < get('plan', 'allowance_inr') <= get('ledger', 'remaining_inr')
+         and _allowance_is_the_rule(get('plan', 'allowance_inr'), get('plan', 'expected_sarvam_inr')),
+         'allowance is above 0, equals the rule applied to the plan\'s own expected spend, and is at most the remaining INR of the INR 10000 total'),
         ('keys present by name', get('keys', 'SARVAM_API_KEY') is True and get('keys', 'OPENROUTER_API_KEY') is True,
          'only whether each variable is set; no value is read into any output'),
         ('one run at a time', get('run', 'other_run_active') is False and get('run', 'owner_go_present') is True,
@@ -416,8 +507,9 @@ def plan_hash(plan):
     return hashlib.sha256(json.dumps(body, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
 
 
-def build_plan(*, expected_sarvam_inr, estimate, reference_sha256, dry_run_sha256, limits):
+def build_plan(*, expected_sarvam_inr, estimate, reference_sha256, dry_run_sha256, limits, rule_files_sha256=None, price_table_sha256=None):
     """The machine-readable plan. `estimate` is the projected cost table, `limits` the statistics worked out from the reference."""
+    expected_sarvam_inr = round(expected_sarvam_inr, 1)         # the plan stores this figure, so the allowance is the rule applied to it
     allowance = allowance_for(expected_sarvam_inr)
     plan = {
         'schema': SCHEMA,
@@ -444,6 +536,9 @@ def build_plan(*, expected_sarvam_inr, estimate, reference_sha256, dry_run_sha25
                  'verdicts': ['invalid', 'incomplete', 'flagged', 'consistent']},
         'estimate': estimate, 'limits_of_two_repeats': limits,
         'inputs': {'eval19_5_reference_sha256': reference_sha256, 'dry_run_sha256': dry_run_sha256},
+        # the code that judges, spends and starts the run, and the price table the estimate used: the launch check recomputes these, so
+        # changing any of them after the plan was committed (or after the owner's go) stops the run until a new plan is committed
+        'bound': {'rule_files_sha256': dict(rule_files_sha256 or {}), 'price_table_sha256': price_table_sha256},
     }
     plan['plan_sha256'] = plan_hash(plan)
     return plan
@@ -466,7 +561,7 @@ def split_half_flag_rate(ref_rows, trials=200, seed=SEED):
             rng.shuffle(rows)
             if len(rows) >= 2:
                 a.append(rows[0])
-                b.append(rows[1])
+                b.append(dict(rows[1], zero_quantity_accepted=0))
         res = decide(a, b)
         if res['verdict'] == 'incomplete':
             continue

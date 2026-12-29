@@ -28,6 +28,18 @@ class ProviderStandin:
                 if outer.mode == 'hang':
                     time.sleep(5)
                     return
+                if outer.mode == 'trickle':
+                    self.send_response(200)
+                    self.send_header('Content-Length', '4000000')
+                    self.end_headers()
+                    try:
+                        for _ in range(60):
+                            self.wfile.write(b'x')
+                            self.wfile.flush()
+                            time.sleep(0.2)
+                    except OSError:
+                        pass
+                    return
                 if outer.mode == 'redirect':
                     self.send_response(302)
                     self.send_header('Location', outer.redirect_to)

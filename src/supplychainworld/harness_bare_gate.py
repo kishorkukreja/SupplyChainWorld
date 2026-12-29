@@ -7,6 +7,7 @@ request, so deleting or changing `owner_go.json` stops a run in progress.
 The owner-go file is written only after the owner's explicit go for this run, naming the go message and the plan hash. Merging a pull
 request, or a message from another session, is not that go. Nothing in the repository writes this file.
 """
+import hashlib
 import json
 import os
 import re
@@ -24,6 +25,10 @@ CHECK = ROOT / 'evidence' / 'harness-bare-check'
 PLAN, DOC = CHECK / 'plan.json', ROOT / 'docs' / 'harness-bare-check-plan.md'
 CONFIRMATION, GO = CHECK / 'price_table_confirmation.json', CHECK / 'owner_go.json'
 KEY_NAMES = ('SARVAM_API_KEY', 'OPENROUTER_API_KEY')
+# the code that judges, spends and starts the run: the plan records their hashes and the launch check recomputes them
+BOUND_FILES = ('src/supplychainworld/harness_bare_check.py', 'src/supplychainworld/harness_bare_gate.py',
+               'src/supplychainworld/harness_sarvam_total.py', 'src/supplychainworld/harness_model_shim.py',
+               'src/supplychainworld/harness_live_transport.py', 'scripts/harness_bare_episode.py')
 PROXY_FLAG = 'SCW_OPENROUTER_VIA_PROXY'
 
 
@@ -39,17 +44,62 @@ def _load(path):
     return data if isinstance(data, dict) else None
 
 
+def _tracked(path):
+    """True if git tracks the file (it is part of some commit or the index). A path outside the repository is not tracked."""
+    try:
+        rel = str(Path(path).resolve().relative_to(ROOT))
+    except ValueError:
+        return False
+    return _git('ls-files', '--error-unmatch', '--', rel).returncode == 0
+
+
 def go_valid(go_path=None, plan_path=None):
-    """True only if the owner-go file names a go message and the hash of the plan that is on disk, and that plan is unchanged
-    (its own hash field equals the hash of its content). Anything unreadable or odd is False."""
+    """True only if the owner-go file names a go message and the hash of the plan that is on disk, that plan is unchanged (its own
+    hash field equals the hash of its content), and the go file is NOT tracked by git. A tracked go file would arrive with a merge,
+    and a merge is never the owner's go: the file must be put on the machine that runs, by hand, after the go, and is git-ignored.
+    The file cannot prove who wrote it: this check only keeps a pull request from supplying it. Anything unreadable or odd is False."""
     plan, go = _load(plan_path or PLAN), _load(go_path or GO)
-    if not plan or not go:
+    if not plan or not go or _tracked(go_path or GO):
         return False
     try:
         return (isinstance(go.get('message_id'), str) and bool(go['message_id'].strip()) and bc.plan_hash(plan) == plan.get('plan_sha256')
                 and go.get('plan_sha256') == plan.get('plan_sha256'))
     except (TypeError, ValueError):
         return False
+
+
+def bound_ok(plan):
+    """The plan's recorded hashes of the rule code, its two input files and the price table still match what is on disk now."""
+    try:
+        b = (plan or {}).get('bound') or {}
+        files = b.get('rule_files_sha256') or {}
+        if set(files) != set(BOUND_FILES) or b.get('price_table_sha256') != sat.price_table_hash():
+            return False
+        if any(hashlib.sha256((ROOT / f).read_bytes()).hexdigest() != h for f, h in files.items()):
+            return False
+        ins = plan.get('inputs') or {}
+        return (ins.get('eval19_5_reference_sha256') == hashlib.sha256((CHECK / 'eval19_5_reference.json').read_bytes()).hexdigest()
+                and ins.get('dry_run_sha256') == hashlib.sha256((CHECK / 'dry_run.json').read_bytes()).hexdigest())
+    except (OSError, TypeError, AttributeError, ValueError):
+        return False
+
+
+def plan_unchanged():
+    """True if plan.json is tracked, has no change against HEAD, and its own hash field equals the hash of its content. Cheap enough to
+    run before every request, so a plan edited after the owner's go stops the next request."""
+    plan = _load(PLAN)
+    rel = str(PLAN.relative_to(ROOT))
+    try:
+        return (bool(plan) and bc.plan_hash(plan) == plan.get('plan_sha256') and _git('ls-files', '--error-unmatch', '--', rel).returncode == 0
+                and _git('diff', '--quiet', 'HEAD', '--', rel).returncode == 0)
+    except (TypeError, ValueError):
+        return False
+
+
+def still_authorized():
+    """The per-request check of the live transport: the owner's go is on the machine, untracked, and names this plan; and the plan is
+    the committed one, unchanged."""
+    return go_valid() and plan_unchanged()
 
 
 def gather(env=None):
@@ -71,7 +121,8 @@ def gather(env=None):
     except (TypeError, ValueError):
         hash_ok = False
     queue = (plan or {}).get('queue') or []
-    state['plan'] = {'committed': bool(plan) and tracked and clean, 'hash_matches': hash_ok,
+    state['plan'] = {'committed': bool(plan) and tracked and clean, 'hash_matches': hash_ok, 'bound_matches': bound_ok(plan),
+                     'expected_sarvam_inr': ((plan or {}).get('spend') or {}).get('expected_sarvam_inr'),
                      'allowance_inr': ((plan or {}).get('spend') or {}).get('allowance_inr'),
                      'probe_first': bool(queue) and all(queue[i]['kind'] == 'probe' for i in range(0, len(queue), 1 + bc.REPEATS * len(bc.FIXTURES)))}
     conf = _load(CONFIRMATION)
@@ -83,6 +134,11 @@ def gather(env=None):
             age = None
     state['prices'] = {'confirmation_present': bool(conf) and bool(conf.get('confirmed_by')),
                        'table_hash_matches': bool(conf) and conf.get('table_sha256') == sat.price_table_hash(), 'confirmed_age_days': age}
+    if getattr(sat, '_test_mode', False) or Path(sat.LEDGER_PATH).resolve() != (ROOT / 'config' / 'sarvam_total_ledger.jsonl').resolve():
+        state['ledger'] = {'opens': False, 'error': 'not the committed project ledger (a test ledger is never a launch ledger)'}
+        state['run'] = {'other_run_active': True, 'owner_go_present': False}
+        state['pi'] = {'version': None, 'pinned_version': hc.PI_VERSION}
+        return state
     led = {'opens': False, 'in_sync_with_origin_main': False, 'stop_events': None, 'clean_worktree': False, 'remaining_inr': None}
     try:
         lines = sat._read_lines(sat.LEDGER_PATH)
