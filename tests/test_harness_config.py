@@ -34,7 +34,8 @@ class SwitchProperties(unittest.TestCase):
             self.assertEqual(hc.validate_switches({name: default})[name], default)
             for other in others:
                 if (name, other) in hc.BUILT:
-                    self.assertEqual(hc.validate_switches({name: other})[name], other)
+                    needs = {'hooks_before': 'on'} if name == 'repair_retries' else {}     # a retry limit means nothing without the check
+                    self.assertEqual(hc.validate_switches({name: other, **needs})[name], other)
                     continue
                 with self.assertRaises(hc.NotBuiltYet):
                     hc.validate_switches({name: other})

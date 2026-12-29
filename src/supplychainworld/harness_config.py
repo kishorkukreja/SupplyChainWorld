@@ -39,7 +39,7 @@ SWITCHES = {
     'plan': ('off', ('start_only', 'start_plus_weekly')),
     'skills': ('off', ('on',)),
     'hooks_before': ('off', ('on',)),
-    'repair_retries': ('off', ('0', '1', '2')),
+    'repair_retries': ('off', ('0', '1', '2')),   # with hooks_before=on: how many repeats of a blocked call are blocked again (default 1)
     'hooks_after': ('off', ('on',)),
     'hooks_day_end': ('off', ('on',)),
     'hooks_error': ('off', ('on',)),
@@ -56,7 +56,8 @@ SWITCHES = {
 
 
 # Non-default settings that are built and runnable. Everything else still raises NotBuiltYet.
-BUILT = {('tool_set', 'v0.8'), ('extra_mcp_servers', 'on'), ('state_record', 'on'), ('context_package', 'v0.8_package')}
+BUILT = {('tool_set', 'v0.8'), ('extra_mcp_servers', 'on'), ('state_record', 'on'), ('context_package', 'v0.8_package'),
+         ('hooks_before', 'on'), ('repair_retries', '0'), ('repair_retries', '1'), ('repair_retries', '2'), ('domain_tools', 'calculators')}
 
 
 class NotBuiltYet(ValueError):
@@ -82,6 +83,8 @@ def validate_switches(switches):
             out[name] = value
             continue
         raise NotBuiltYet('%s: %s=%s' % (NOT_BUILT_YET, name, value))
+    if out['repair_retries'] != 'off' and out['hooks_before'] != 'on':
+        raise ValueError('repair_retries only means something with hooks_before=on')
     return out
 
 
@@ -164,6 +167,9 @@ def build_config(switches=None, *, lockfile=None, extra_mcp=None):
     if sw['extra_mcp_servers'] == 'on' and not extra:
         raise ValueError('extra_mcp_servers=on needs at least one server named in the plan')
     prompt, tools = load_bare_inputs(sw['tool_set'])
+    if sw['domain_tools'] == 'calculators':
+        from . import harness_domain
+        tools = tools + harness_domain.DOMAIN_TOOLS       # the calculators are pinned in the hash like every other tool
     lock = Path(lockfile) if lockfile else PI_DIR / 'package-lock.json'
     return {
         'schema': CONFIG_SCHEMA,
@@ -179,6 +185,37 @@ def build_config(switches=None, *, lockfile=None, extra_mcp=None):
         'tools': [{'name': t['name'], 'description': t['description'], 'inputSchema': t['inputSchema']} for t in tools],
         'switches': sw,
     }
+
+
+CHECKED_SERVER_MODULE = 'supplychainworld.world_mcp_checked'
+
+
+def checked_server_args(switches, fixture_id, out_dir):
+    """The arguments of the stage 3 world server for these switches (issue #59), so a hash can only describe a server that was run."""
+    sw = validate_switches(switches)
+    return ['-m', CHECKED_SERVER_MODULE, '--fixture', fixture_id, '--dir', str(out_dir), '--tool-set', sw['tool_set'],
+            '--hooks-before', sw['hooks_before'], '--retries', sw['repair_retries'] if sw['repair_retries'] != 'off' else '1',
+            '--domain-tools', sw['domain_tools']]
+
+
+def check_checked_server_args(switches, mcp_args):
+    """Refuse a stage 3 world server whose settings differ from the switches (the same fault as a hash that says one thing and a
+    server that does another). A server that is not the stage 3 module must have both stage 3 switches off."""
+    sw = validate_switches(switches)
+    args = list(mcp_args or [])
+
+    def value(flag, default):
+        return args[args.index(flag) + 1] if flag in args and args.index(flag) + 1 < len(args) else default
+
+    if CHECKED_SERVER_MODULE not in args:
+        if sw['hooks_before'] != 'off' or sw['domain_tools'] != 'off':
+            raise ValueError('hooks_before or domain_tools is on but the world server is not the stage 3 server')
+        return
+    retries = sw['repair_retries'] if sw['repair_retries'] != 'off' else '1'
+    for flag, default, wanted in (('--hooks-before', 'off', sw['hooks_before']), ('--domain-tools', 'off', sw['domain_tools']),
+                                  ('--retries', '1', retries)):
+        if value(flag, default) != wanted:
+            raise ValueError('the world server %s differs from the switches' % flag)
 
 
 def hm_validate(extra):
