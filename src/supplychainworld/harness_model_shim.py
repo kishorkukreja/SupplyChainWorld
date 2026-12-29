@@ -1,0 +1,325 @@
+"""Model shim: a local OpenAI-compatible service in front of our adapters (harness stage 1c, issue #102).
+
+Stock Pi gets this service as its only model provider, with a dummy key. Every model request from Pi (turns, compaction,
+advisor, sub-agents) arrives here, and nothing else can reach a model. Real keys exist only in the Python process that
+builds the shim, and only for the providers the plan names.
+
+The money rules are enforced by the EXISTING guards, not by new copies of them:
+* OpenRouter models are admitted only through `llm_adapter.AdapterConfig` (ids ending in ':free', USD 0 ceiling).
+* Sarvam models are admitted only through `sarvam_adapter.SarvamConfig` (price-table ids) and every call goes through
+  `SarvamTransport` (reserve the worst case before sending, hard cap INR 10000, restart-safe ledger).
+* Both providers sit behind `eval19.Guard` (request cap, per-model breaker, throttle, private-marker scan).
+* Calls go through `llm_adapter.chat_request` (bounded retries, error classes). Length-aware handling uses
+  `llm_adapter_v2.LengthPolicy`, `is_cut_reply` and `LENGTH_NUDGE`: a cut reply is retried at a larger output cap, never
+  above the ceiling, and each retry is a counted, reserved call.
+Anything unclear is refused and nothing is sent: unknown or missing model, a model not in the plan, a malformed request,
+a provider with no transport, a stopped provider. USD (OpenRouter) and INR (Sarvam) are separate counters, never added.
+
+This module has NO network code. The caller passes the base transports. Tests pass mocks. A live run needs Kish's go and a
+committed plan, and builds its transports outside this module. Nothing here says anything about model ability.
+"""
+import json
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+from . import eval19 as ev
+from . import llm_adapter as la
+from . import llm_adapter_v2 as lv2
+from . import sarvam_adapter as sa
+
+PROVIDERS = ('openrouter', 'sarvam')
+MAX_REQUEST_BYTES = 2_000_000
+FORWARDED_FIELDS = ('messages', 'tools', 'tool_choice', 'temperature')
+PHASE = 'run'
+
+
+class PlanError(ValueError):
+    pass
+
+
+class Plan:
+    """The models a run may use. Built only through the adapters' own guards, so a bad entry cannot exist."""
+
+    def __init__(self, models, *, cap_inr=sa.CAP_INR, max_requests=500, max_output_tokens=1024, length_policy=None,
+                 max_retries=3):
+        if not isinstance(models, (list, tuple)) or not models:
+            raise PlanError('the plan needs a non-empty list of models')
+        self.cap_inr, self.max_requests, self.max_retries = cap_inr, max_requests, max_retries
+        self.length_policy = length_policy or lv2.LengthPolicy()
+        self.models, self.configs, self.translation = {}, {}, {}
+        for entry in models:
+            if not isinstance(entry, dict) or set(entry) - {'id', 'provider', 'translation'}:
+                raise PlanError('a model entry is {id, provider, translation?}')
+            mid, provider, tr = entry.get('id'), entry.get('provider'), entry.get('translation')
+            if provider not in PROVIDERS or not isinstance(mid, str):
+                raise PlanError('provider must be one of %s and id a string' % (PROVIDERS,))
+            if mid in self.models:
+                raise PlanError('duplicate model %r' % mid)
+            if tr not in (None, 'json_in_text'):
+                raise PlanError('translation must be null or json_in_text')
+            try:
+                if provider == 'openrouter':
+                    cfg = la.AdapterConfig(mid, max_output_tokens=max_output_tokens, max_retries=max_retries)
+                else:
+                    cfg = sa.SarvamConfig(mid, cap_inr=cap_inr, max_output_tokens=max_output_tokens, max_retries=max_retries)
+            except (la.ModelNotAllowedError, ValueError) as exc:
+                raise PlanError('model %r refused by its adapter: %s' % (mid, exc)) from exc
+            self.models[mid], self.configs[mid], self.translation[mid] = provider, cfg, tr
+        self.max_output_tokens = max_output_tokens
+
+    def as_dict(self):
+        """Machine-independent description, for the config hash and the run record."""
+        return {'models': [{'id': m, 'provider': p, 'translation': self.translation[m]} for m, p in sorted(self.models.items())],
+                'cap_inr': self.cap_inr, 'max_requests': self.max_requests, 'max_output_tokens': self.max_output_tokens,
+                'max_retries': self.max_retries, 'length_policy': self.length_policy.as_dict()}
+
+
+def no_transport(request):
+    """Used when a provider has no transport: nothing is sent."""
+    return 599, {}, json.dumps({'error': {'message': 'no transport configured for this provider; not sent', 'code': 599}}).encode()
+
+
+def translate_json_in_text(content, tool_names):
+    """For a model without native tool calls: read a reply that is JSON like {"tool": name, "arguments": {...}}.
+    Returns an OpenAI tool_call dict, or None when the text is not exactly such a call (never guesses)."""
+    if not isinstance(content, str):
+        return None
+    text = content.strip()
+    if text.startswith('```'):
+        text = text.strip('`')
+        text = text[text.index('\n') + 1:] if '\n' in text else text
+        text = text.strip().rstrip('`').strip()
+    try:
+        data = json.loads(text)
+    except ValueError:
+        return None
+    if not isinstance(data, dict):
+        return None
+    name = data.get('tool', data.get('name'))
+    args = data.get('arguments', data.get('args', {}))
+    if not isinstance(name, str) or name not in tool_names or not isinstance(args, dict):
+        return None
+    if set(data) - {'tool', 'name', 'arguments', 'args'}:
+        return None
+    return {'id': 'call_t1', 'type': 'function', 'function': {'name': name, 'arguments': json.dumps(args)}}
+
+
+class ModelShim:
+    def __init__(self, plan, transports=None, *, keys=None, ledger_dir=None, sleep=time.sleep, clock=time.monotonic,
+                 min_interval=ev.MIN_INTERVAL_SECONDS):
+        self.plan, self._keys = plan, dict(keys or {})
+        self._sleep, self._clock = sleep, clock
+        transports = dict(transports or {})
+        self._lock = threading.Lock()
+        self.spend = sa.SarvamSpend(plan.cap_inr, f'{ledger_dir}/sarvam_ledger.jsonl' if ledger_dir else None)
+        self.guards = {}
+        for provider in PROVIDERS:
+            base = transports.get(provider) or no_transport
+            if provider == 'sarvam':
+                base = sa.SarvamTransport(base, self.spend)
+            self.guards[provider] = ev.Guard(base, total_cap=plan.max_requests, sleep=sleep, clock=clock, min_interval=min_interval,
+                                             ledger_path=f'{ledger_dir}/{provider}_requests.jsonl' if ledger_dir else None,
+                                             private_strings=[k for k in self._keys.values() if k])
+            self.guards[provider].phase = PHASE
+        self.stopped = {}                       # provider -> reason
+        self.counts = {p: {'requests': 0, 'refused': 0, 'cut_replies': 0, 'translated': 0} for p in PROVIDERS}
+        self.usd_reported = 0.0                 # OpenRouter only, as reported; the rule is that it stays 0
+
+    # ---- accounting views (separate currencies, never added)
+    def accounting(self):
+        return {'openrouter': dict(self.counts['openrouter'], usd_reported=self.usd_reported, usd_ceiling=0.0,
+                                   stopped=self.stopped.get('openrouter')),
+                'sarvam': dict(self.counts['sarvam'], inr_spent=round(self.spend.spent_inr, 6), inr_cap=self.plan.cap_inr,
+                               stopped=self.stopped.get('sarvam') or self.spend.exhausted)}
+
+    # ---- one request
+    @staticmethod
+    def _error(status, message, provider=None):
+        return status, {'error': {'message': message, 'type': 'shim_refusal', 'code': status}}
+
+    def _refuse(self, provider, status, message):
+        if provider:
+            self.counts[provider]['refused'] += 1
+        return self._error(status, message)
+
+    def parse(self, raw):
+        """Validate what Pi sent. Returns (request, None) or (None, (status, message))."""
+        if len(raw) > MAX_REQUEST_BYTES:
+            return None, (413, 'request too large; not sent')
+        try:
+            body = json.loads(raw)
+        except ValueError:
+            return None, (400, 'request is not JSON; not sent')
+        if not isinstance(body, dict):
+            return None, (400, 'request is not an object; not sent')
+        model = body.get('model')
+        if not isinstance(model, str) or model not in self.plan.models:
+            return None, (403, 'model is not in the plan; not sent')
+        msgs = body.get('messages')
+        if not isinstance(msgs, list) or not msgs or not all(isinstance(m, dict) and isinstance(m.get('role'), str) for m in msgs):
+            return None, (400, 'messages must be a non-empty list of role objects; not sent')
+        tools = body.get('tools')
+        if tools is not None and (not isinstance(tools, list) or not all(isinstance(t, dict) for t in tools)):
+            return None, (400, 'tools must be a list; not sent')
+        asked = body.get('max_completion_tokens', body.get('max_tokens'))
+        if asked is not None and (type(asked) is not int or asked < 1):
+            return None, (400, 'max tokens must be a positive integer; not sent')
+        cap = min(asked or self.plan.max_output_tokens, self.plan.max_output_tokens)
+        temp = body.get('temperature', 0)
+        if isinstance(temp, bool) or not isinstance(temp, (int, float)):
+            return None, (400, 'temperature must be a number; not sent')
+        return {'model': model, 'messages': msgs, 'tools': tools or [], 'cap': cap, 'stream': bool(body.get('stream')),
+                'temperature': float(temp)}, None
+
+    def complete(self, req):
+        """Run one logical completion for a validated request. Returns (status, openai_body)."""
+        model = req['model']
+        provider, cfg = self.plan.models[model], self.plan.configs[model]
+        with self._lock:
+            if provider in self.stopped:
+                return self._refuse(provider, 402, 'provider stopped: %s; not sent' % self.stopped[provider])
+            if provider == 'sarvam' and self.spend.exhausted:
+                return self._refuse(provider, 402, 'sarvam spend stopped: %s; not sent' % self.spend.exhausted)
+            guard, pol = self.guards[provider], self.plan.length_policy
+            guard.model = model
+            cfg.temperature = req['temperature']
+            messages, cuts, key = list(req['messages']), 0, self._keys.get(provider, '')
+            while True:
+                cap = pol.cap_for(req['cap'], cuts)
+                self.counts[provider]['requests'] += 1
+                try:
+                    res = la.chat_request(cfg, messages, req['tools'], transport=guard, api_key=key, sleep=self._sleep,
+                                          clock=self._clock, max_tokens=cap)
+                except la.RateLimitedError as exc:
+                    return 429, self._wrap_error(429, exc, key)
+                except la.ContextLimitError as exc:
+                    return 400, self._wrap_error(400, exc, key)
+                except la.AdapterError as exc:
+                    if str(exc).startswith('HTTP 402'):
+                        return 402, self._wrap_error(402, exc, key)
+                    refused = guard.refused
+                    guard.refused = None
+                    return (403 if refused else 502), self._wrap_error(403 if refused else 502, exc if not refused else refused, key)
+                body = res['body']
+                choices = body.get('choices')
+                if not isinstance(choices, list) or not choices or not isinstance(choices[0], dict) \
+                        or not isinstance(choices[0].get('message'), dict):
+                    return 502, self._wrap_error(502, 'response has no choices[0].message', key)
+                usage = la.extract_usage(body)
+                if provider == 'openrouter' and usage and usage.get('reported_cost_usd', 0) > 0:
+                    self.usd_reported += usage['reported_cost_usd']
+                    self.stopped['openrouter'] = 'a non-zero cost was reported; the USD ceiling is 0'
+                choice = choices[0]
+                if lv2.is_cut_reply(choice, choice['message']):
+                    self.counts[provider]['cut_replies'] += 1
+                    if cuts < pol.max_length_nudges and provider not in self.stopped and not (provider == 'sarvam' and self.spend.exhausted):
+                        cuts += 1
+                        messages = list(req['messages']) + [{'role': 'user', 'content': lv2.LENGTH_NUDGE}]
+                        continue
+                return 200, self._shape(body, model, req)
+
+    def _wrap_error(self, status, exc, key):
+        return {'error': {'message': la.redact_text(str(exc), (key,))[:300], 'type': 'shim_error', 'code': status}}
+
+    def _shape(self, body, model, req):
+        """What Pi receives: only the fields it needs, redacted, with the model it asked for."""
+        choice = body['choices'][0]
+        msg = dict(choice['message'])
+        msg = {'role': 'assistant', 'content': msg.get('content') if isinstance(msg.get('content'), str) else None,
+               **({'tool_calls': msg['tool_calls']} if isinstance(msg.get('tool_calls'), list) and msg['tool_calls'] else {})}
+        finish = choice.get('finish_reason') if isinstance(choice.get('finish_reason'), str) else 'stop'
+        tr = self.plan.translation[model]
+        if tr == 'json_in_text' and 'tool_calls' not in msg:
+            names = {t.get('function', {}).get('name') for t in req['tools'] if isinstance(t.get('function'), dict)}
+            call = translate_json_in_text(msg['content'], names)
+            if call:
+                msg, finish = {'role': 'assistant', 'content': None, 'tool_calls': [call]}, 'tool_calls'
+                self.counts[self.plan.models[model]]['translated'] += 1
+        usage = la.extract_usage(body) or {}
+        out = {'id': 'shim-1', 'object': 'chat.completion', 'model': model,
+               'choices': [{'index': 0, 'message': msg, 'finish_reason': finish}],
+               'usage': {k: usage[k] for k in ('prompt_tokens', 'completion_tokens', 'total_tokens') if k in usage}}
+        return out
+
+    def handle(self, method, path, raw=b''):
+        """HTTP-level entry. Returns (status, json_body)."""
+        if method == 'GET' and path.rstrip('/') == '/v1/models':
+            return 200, {'object': 'list', 'data': [{'id': m, 'object': 'model'} for m in sorted(self.plan.models)]}
+        if method != 'POST' or path.rstrip('/') != '/v1/chat/completions':
+            return self._error(404, 'not found')
+        req, bad = self.parse(raw)
+        if bad:
+            return self._error(*bad)
+        return self.complete(req)
+
+
+# ------------------------------------------------------------------ the local HTTP service
+
+def sse_chunks(body):
+    """An OpenAI chat.completion as server-sent events (Pi asks for a stream; the adapters answer whole)."""
+    choice, base = body['choices'][0], {'id': body['id'], 'object': 'chat.completion.chunk', 'model': body['model']}
+    msg = choice['message']
+    delta = {'role': 'assistant'}
+    if msg.get('tool_calls'):
+        delta['tool_calls'] = [dict(tc, index=i) for i, tc in enumerate(msg['tool_calls'])]
+    else:
+        delta['content'] = msg.get('content') or ''
+    chunks = [dict(base, choices=[{'index': 0, 'delta': delta, 'finish_reason': None}]),
+              dict(base, choices=[{'index': 0, 'delta': {}, 'finish_reason': choice['finish_reason']}]),
+              dict(base, choices=[], usage=body.get('usage') or {})]
+    return ''.join('data: %s\n\n' % json.dumps(c) for c in chunks) + 'data: [DONE]\n\n'
+
+
+class ShimServer:
+    def __init__(self, shim, port=0):
+        owner = self
+
+        class Handler(BaseHTTPRequestHandler):
+            def log_message(self, *a):
+                pass
+
+            def _send(self, status, payload, ctype='application/json'):
+                data = payload if isinstance(payload, bytes) else json.dumps(payload).encode()
+                self.send_response(status)
+                self.send_header('Content-Type', ctype)
+                self.send_header('Content-Length', str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+
+            def do_GET(self):
+                self._send(*owner.shim.handle('GET', self.path))
+
+            def do_POST(self):
+                try:
+                    n = int(self.headers.get('Content-Length') or 0)
+                except ValueError:
+                    n = -1
+                if n < 0 or n > MAX_REQUEST_BYTES:
+                    return self._send(413, {'error': {'message': 'request too large; not sent', 'code': 413}})
+                raw = self.rfile.read(n)
+                status, body = owner.shim.handle('POST', self.path, raw)
+                try:
+                    stream = status == 200 and bool(json.loads(raw).get('stream'))
+                except (ValueError, AttributeError):
+                    stream = False
+                if stream:
+                    self._send(200, sse_chunks(body).encode(), 'text/event-stream')
+                else:
+                    self._send(status, body)
+
+        self.shim = shim
+        self._httpd = ThreadingHTTPServer(('127.0.0.1', port), Handler)
+        self._thread = threading.Thread(target=self._httpd.serve_forever, daemon=True)
+
+    @property
+    def base_url(self):
+        return 'http://127.0.0.1:%d/v1' % self._httpd.server_address[1]
+
+    def __enter__(self):
+        self._thread.start()
+        return self
+
+    def __exit__(self, *exc):
+        self._httpd.shutdown()
+        self._httpd.server_close()
