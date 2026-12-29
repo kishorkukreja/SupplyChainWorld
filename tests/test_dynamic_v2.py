@@ -50,25 +50,6 @@ class ScenarioValidationTests(unittest.TestCase):
 
 
 class ParityAndPenaltyTests(unittest.TestCase):
-    def test_full_lot_choices_match_the_v01_costs(self):
-        # v0.1 hand-worked 5-day costs 120 / 24 / 40 are reproduced by whole-lot v0.2 commitments (salvage aside).
-        v1 = {p: run_baseline(OperationalWorld(5), p).scorecard['comparison_cost'] for p in ('maintain', 'expedite', 'alternate')}
-        self.assertEqual(v1, {'maintain': 120, 'expedite': 24, 'alternate': 40})
-        w = world('s02-sudden-5d')
-        for _ in range(5):
-            day(w)
-        self.assertEqual(w.scorecard()['cost']['net_cost'], 120)
-        w = world('s02-sudden-5d')
-        self.assertTrue(w.choose_recovery('expedite', 8)['accepted'])
-        for _ in range(5):
-            day(w)
-        self.assertEqual(w.scorecard()['cost']['net_cost'], 24)
-        w = world('s02-sudden-5d')
-        self.assertTrue(w.choose_recovery('alternate', 8)['accepted'])
-        for _ in range(5):
-            day(w)
-        c = w.scorecard()['cost']
-        self.assertEqual((c['recovery_spend'], c['service_penalties'], c['salvage_credit'], c['net_cost']), (40, 0, 16, 24))
 
     def _maintain_penalty(self, **order):
         sc = deepcopy(FIX['s02-sudden-5d']['scenario'])
@@ -77,25 +58,6 @@ class ParityAndPenaltyTests(unittest.TestCase):
         for _ in range(5):
             day(w)
         return w.scorecard()
-
-    def test_each_penalty_contract_term_by_hand(self):
-        # Maintain: undelivered at closes of days 3, 4, 5 is 8, 4, 0 units; unit value 10.
-        per_day = self._maintain_penalty(penalty_type='per_unit_per_day', penalty_rate=10)
-        self.assertEqual(per_day['cost']['service_penalties'], 120)            # (8 + 4) x 10
-        fixed = self._maintain_penalty(penalty_type='fixed_per_unit', penalty_rate=6)
-        self.assertEqual(fixed['cost']['service_penalties'], 48)               # 8 undelivered at the due close, once
-        pct = self._maintain_penalty(penalty_type='percent_of_value', penalty_rate=10)
-        self.assertEqual(pct['cost']['service_penalties'], 12)                 # 8 x 10 x 10% + 4 x 10 x 10%
-        self.assertEqual(pct['service']['unit_days_late'], 12)
-
-    def test_salvage_rate_changes_only_the_salvage_credit(self):
-        w = world('s02-sudden-5d', salvage_per_component=5)
-        w.choose_recovery('alternate', 8)
-        for _ in range(5):
-            day(w)
-        c = w.scorecard()['cost']
-        self.assertEqual((c['salvage_credit'], c['net_cost']), (40, 0))
-
 
 class RecoveryTests(unittest.TestCase):
     def test_partial_expedite_splits_the_lot(self):
@@ -125,20 +87,6 @@ class RecoveryTests(unittest.TestCase):
         self.assertEqual((r['accepted'], 'budget' in r['reason']), (False, True))
         self.assertEqual(w.snapshot(), before)
         self.assertTrue(w.choose_recovery('alternate', 3)['accepted'])     # +15 = 39
-
-    def test_each_commitment_executes_once(self):
-        w = world('s02-sudden-5d')
-        self.assertTrue(w.choose_recovery('alternate', 2, commit_id='x1')['accepted'])
-        before = w.snapshot()
-        r = w.choose_recovery('alternate', 2, commit_id='x1')
-        self.assertFalse(r['accepted'])
-        self.assertIn('duplicate', r['reason'])
-        self.assertEqual(w.snapshot(), before)
-        self.assertEqual(w.snapshot()['incremental_spend'], 10)
-        for _ in range(5):
-            day(w)
-        receipts = [e for e in w.history() if e['kind'] == 'receipt' and e['details']['lot'] == 'alt1']
-        self.assertEqual(len(receipts), 1)
 
     def test_invalid_recovery_is_rejected_without_mutation(self):
         w = world('s02-sudden-5d')
@@ -185,39 +133,6 @@ class RecoveryTests(unittest.TestCase):
 
 
 class TierAndCancellationTests(unittest.TestCase):
-    def test_standard_tier_cancels_while_key_tier_backlogs(self):
-        w = world('s02-multitier-cancel-10d')
-        for _ in range(10):
-            day(w)
-        card, s = w.scorecard(), w.snapshot()
-        orders = {o['order_id']: o for o in s['orders']}
-        self.assertEqual((orders['K1']['status'], orders['K1']['delivered'], orders['K1']['cancelled']), ('complete', 8, 0))
-        self.assertEqual((orders['S1']['status'], orders['S1']['delivered'], orders['S1']['cancelled']), ('cancelled', 0, 8))
-        close5 = next(e for e in w.history() if e['kind'] == 'day_close' and e['day'] == 5)
-        self.assertEqual(close5['details']['cancelled'], {'S1': 8})
-        self.assertEqual(card['downstream'], {'cancelled_units': 8, 'cancelled_order_value': 160, 'undelivered_at_end': 0})
-        # No penalty is assessed after the cancellation close.
-        self.assertEqual(close5['state']['penalties'], s['penalties'])
-
-    def test_key_tier_ships_first_when_stock_is_short(self):
-        w = world('s02-multitier-cancel-10d')
-        w.choose_recovery('expedite', 8)
-        for _ in range(3):
-            day(w)
-        close3 = next(e for e in w.history() if e['kind'] == 'day_close' and e['day'] == 3)
-        self.assertEqual(close3['details']['shipments'], {'K1': 8, 'S1': 4})
-
-    def test_tier_blocks_do_not_collapse_into_one_number(self):
-        w = world('s02-multitier-cancel-10d')
-        for _ in range(10):
-            day(w)
-        card = w.scorecard()
-        self.assertEqual(set(card), {'schema', 'cost', 'service', 'tier_impact', 'downstream', 'supply_risk', 'values_status'})
-        self.assertEqual(set(card['tier_impact']['by_tier']), {'key', 'standard'})
-        self.assertIn('PROVISIONAL', card['values_status'])
-        flat = json.dumps(card).lower()
-        for banned in ('overall', 'total_score', 'composite', 'best_policy', 'winner'):
-            self.assertNotIn(banned, flat)
 
     def test_scorecard_requires_a_completed_episode(self):
         with self.assertRaises(ValueError):

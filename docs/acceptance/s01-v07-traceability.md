@@ -84,3 +84,13 @@ commands.
   no failing example survived as an unfixed bug. The loaders are wired and checked.
 - No practitioner review of v0.7. Software tests prove the arithmetic and the checks, not that the line helps a
   model; no claim about model ability is made.
+
+## Gaps found by mutation testing (stage 1, 2026-11-30)
+
+These tests close behaviours that the mutation probe showed no test pinned (see `docs/reviews/2026-11-30-mutation-testing-stage1.md`). File: `tests/test_s01_v7_gaps_fuzz.py`. Each test fails when the matching one-line bug is planted in the source (checked by hand).
+
+| Criterion | Tests |
+|---|---|
+| Checker names a wrong-day action event `event_day_mismatch` | `CheckerNamesTheDayMismatch` (property) |
+| A delta naming an unknown section, or whose `changes` is not an object, is refused | `DeltaSections` (fuzz) |
+| The per-day attempt limit is exact; attempt numbers have no gaps, also for an agent failure | `AttemptLimitAndNumbering` (property) |

@@ -1,0 +1,1730 @@
+{
+ "tests/test_agent_runner.py::EpisodeTests::test_agent_failure_history_preserved_and_replays": {
+  "covered_by_others": 6,
+  "kills": 6,
+  "sampled": 10,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_agent_runner.py::EpisodeTests::test_agent_view_is_detached_from_world": {
+  "covered_by_others": 1,
+  "kills": 1,
+  "sampled": 5,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_agent_runner.py::EpisodeTests::test_failed_episode_with_rejections_keeps_rejected_attempts": {
+  "covered_by_others": 2,
+  "kills": 2,
+  "sampled": 8,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_agent_runner.py::EpisodeTests::test_recovery_changes_actual_future_events": {
+  "covered_by_others": 6,
+  "kills": 6,
+  "sampled": 13,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_agent_runner.py::EpisodeTests::test_replay_includes_rejections_and_detects_tampering": {
+  "covered_by_others": 4,
+  "kills": 4,
+  "sampled": 11,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_agent_runner.py::EpisodeTests::test_replay_reproduces_complete_interaction": {
+  "covered_by_others": 0,
+  "kills": 0,
+  "sampled": 14,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_agent_runner.py::EpisodeTests::test_scripted_policies_match_known_ledgers_on_5_and_15_days": {
+  "covered_by_others": 0,
+  "kills": 0,
+  "sampled": 13,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_agent_runner.py::EpisodeTests::test_transcript_is_chronological_with_outcomes_and_state_changes": {
+  "covered_by_others": 4,
+  "kills": 4,
+  "sampled": 11,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_agent_runner.py::RejectionTests::test_hidden_state_leaks_rejected": {
+  "covered_by_others": 2,
+  "kills": 2,
+  "sampled": 6,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_agent_runner.py::RejectionTests::test_invalid_actions_rejected_without_mutation": {
+  "covered_by_others": 5,
+  "kills": 5,
+  "sampled": 9,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_agent_runner.py::RejectionTests::test_over_budget_recovery_rejected": {
+  "covered_by_others": 3,
+  "kills": 3,
+  "sampled": 9,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_agent_runner.py::RejectionTests::test_per_day_attempt_limit": {
+  "covered_by_others": 3,
+  "kills": 3,
+  "sampled": 7,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_agent_runner.py::RejectionTests::test_premature_or_closed_actions_rejected": {
+  "covered_by_others": 3,
+  "kills": 3,
+  "sampled": 13,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_agent_runner.py::RejectionTests::test_production_without_material_or_overproduction_rejected": {
+  "covered_by_others": 3,
+  "kills": 3,
+  "sampled": 9,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_agent_runner.py::RejectionTests::test_repeated_commitments_rejected_no_duplicate_charge": {
+  "covered_by_others": 4,
+  "kills": 4,
+  "sampled": 9,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_agent_runner.py::RejectionTests::test_reused_action_id_rejected": {
+  "covered_by_others": 2,
+  "kills": 2,
+  "sampled": 6,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_agent_runner.py::RejectionTests::test_scorecard_unavailable_until_complete": {
+  "covered_by_others": 2,
+  "kills": 2,
+  "sampled": 6,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_agent_runner.py::RejectionTests::test_total_attempt_budget_stops_runaway_agent": {
+  "covered_by_others": 2,
+  "kills": 2,
+  "sampled": 6,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_agent_runner.py::RejectionTests::test_views_never_contain_hidden_mechanics": {
+  "covered_by_others": 1,
+  "kills": 1,
+  "sampled": 11,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_agent_runner.py::ToolAndClockTests::test_authority_classes_enforced": {
+  "covered_by_others": 2,
+  "kills": 2,
+  "sampled": 6,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_agent_runner.py::ToolAndClockTests::test_deadline_visible_only_after_notice_and_enforced": {
+  "covered_by_others": 2,
+  "kills": 2,
+  "sampled": 9,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_agent_runner.py::ToolAndClockTests::test_read_does_not_advance_or_charge": {
+  "covered_by_others": 1,
+  "kills": 1,
+  "sampled": 6,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_agent_runner.py::ToolAndClockTests::test_view_exposes_horizon_clock_and_tool_rules": {
+  "covered_by_others": 0,
+  "kills": 0,
+  "sampled": 3,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_agent_runner_v2.py::PolicyAndReplayTests::test_every_policy_completes_on_every_scenario_and_replays_exactly": {
+  "covered_by_others": 11,
+  "kills": 11,
+  "sampled": 17,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_agent_runner_v2.py::PolicyAndReplayTests::test_policies_read_only_the_visible_view": {
+  "covered_by_others": 1,
+  "kills": 1,
+  "sampled": 12,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_agent_runner_v2.py::PolicyAndReplayTests::test_policy_behaviour_on_a_warned_no_delay_scenario": {
+  "covered_by_others": 5,
+  "kills": 5,
+  "sampled": 13,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_agent_runner_v2.py::PolicyAndReplayTests::test_replay_detects_a_changed_transcript": {
+  "covered_by_others": 8,
+  "kills": 8,
+  "sampled": 16,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_agent_runner_v2.py::ToolInterfaceTests::test_authority_classes_are_enforced": {
+  "covered_by_others": 0,
+  "kills": 0,
+  "sampled": 5,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_agent_runner_v2.py::ToolInterfaceTests::test_combined_commitments_through_the_tools_and_no_duplicate_charge": {
+  "covered_by_others": 1,
+  "kills": 1,
+  "sampled": 8,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_agent_runner_v2.py::ToolInterfaceTests::test_rejections_are_audited_and_leave_state_unchanged": {
+  "covered_by_others": 2,
+  "kills": 2,
+  "sampled": 9,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_agent_runner_v2.py::ToolInterfaceTests::test_tool_names_are_the_v01_names_with_an_extended_commit": {
+  "covered_by_others": 1,
+  "kills": 1,
+  "sampled": 3,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_agent_runner_v2.py::ToolInterfaceTests::test_view_hides_the_hidden_plan": {
+  "covered_by_others": 0,
+  "kills": 0,
+  "sampled": 4,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_agent_runner_v3.py::PolicyAndReplayTests::test_every_policy_completes_on_every_scenario_and_replays_exactly": {
+  "covered_by_others": 13,
+  "kills": 13,
+  "sampled": 19,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_agent_runner_v3.py::PolicyAndReplayTests::test_policies_by_net_cost_on_the_slow_expedite_scenario": {
+  "covered_by_others": 9,
+  "kills": 9,
+  "sampled": 17,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_agent_runner_v3.py::PolicyAndReplayTests::test_policies_read_only_the_visible_view": {
+  "covered_by_others": 4,
+  "kills": 4,
+  "sampled": 13,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_agent_runner_v3.py::PolicyAndReplayTests::test_policy_behaviour_on_a_warned_no_delay_scenario": {
+  "covered_by_others": 8,
+  "kills": 8,
+  "sampled": 15,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_agent_runner_v3.py::PolicyAndReplayTests::test_replay_detects_a_changed_transcript": {
+  "covered_by_others": 9,
+  "kills": 9,
+  "sampled": 18,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_agent_runner_v3.py::PolicyAndReplayTests::test_the_agent_view_shows_a_level_and_the_rate_card_basis_but_no_percent_hint": {
+  "covered_by_others": 2,
+  "kills": 2,
+  "sampled": 3,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_agent_runner_v3.py::ToolInterfaceTests::test_authority_classes_are_enforced": {
+  "covered_by_others": 2,
+  "kills": 2,
+  "sampled": 4,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_agent_runner_v3.py::ToolInterfaceTests::test_combined_commitments_through_the_tools_and_no_duplicate_charge": {
+  "covered_by_others": 7,
+  "kills": 7,
+  "sampled": 11,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_agent_runner_v3.py::ToolInterfaceTests::test_rejections_are_audited_and_leave_state_unchanged": {
+  "covered_by_others": 5,
+  "kills": 5,
+  "sampled": 9,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_agent_runner_v3.py::ToolInterfaceTests::test_tool_names_are_the_v01_names_with_an_extended_commit": {
+  "covered_by_others": 2,
+  "kills": 2,
+  "sampled": 3,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_agent_runner_v3.py::ToolInterfaceTests::test_view_hides_the_hidden_plan": {
+  "covered_by_others": 2,
+  "kills": 2,
+  "sampled": 3,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_agent_runner_v4.py::PolicyAndReplayTests::test_every_policy_completes_on_every_scenario_and_replays_exactly": {
+  "covered_by_others": 19,
+  "kills": 19,
+  "sampled": 28,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_agent_runner_v4.py::PolicyAndReplayTests::test_policies_by_net_cost_on_the_slow_expedite_scenario": {
+  "covered_by_others": 11,
+  "kills": 11,
+  "sampled": 20,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_agent_runner_v4.py::PolicyAndReplayTests::test_policies_read_only_the_visible_view": {
+  "covered_by_others": 6,
+  "kills": 6,
+  "sampled": 16,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_agent_runner_v4.py::PolicyAndReplayTests::test_policy_behaviour_on_a_warned_no_delay_scenario": {
+  "covered_by_others": 10,
+  "kills": 10,
+  "sampled": 18,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_agent_runner_v4.py::PolicyAndReplayTests::test_replay_detects_a_changed_transcript": {
+  "covered_by_others": 11,
+  "kills": 11,
+  "sampled": 27,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_agent_runner_v4.py::PolicyAndReplayTests::test_the_agent_view_shows_a_level_and_the_rate_card_basis_but_no_percent_hint": {
+  "covered_by_others": 2,
+  "kills": 2,
+  "sampled": 4,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_agent_runner_v4.py::ToolInterfaceTests::test_authority_classes_are_enforced": {
+  "covered_by_others": 2,
+  "kills": 2,
+  "sampled": 5,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_agent_runner_v4.py::ToolInterfaceTests::test_combined_commitments_through_the_tools_and_no_duplicate_charge": {
+  "covered_by_others": 9,
+  "kills": 9,
+  "sampled": 14,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_agent_runner_v4.py::ToolInterfaceTests::test_rejections_are_audited_and_leave_state_unchanged": {
+  "covered_by_others": 5,
+  "kills": 5,
+  "sampled": 10,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_agent_runner_v4.py::ToolInterfaceTests::test_tool_names_are_the_v01_names_with_an_extended_commit": {
+  "covered_by_others": 2,
+  "kills": 2,
+  "sampled": 4,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_agent_runner_v4.py::ToolInterfaceTests::test_view_hides_the_hidden_plan": {
+  "covered_by_others": 2,
+  "kills": 2,
+  "sampled": 4,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic.py::OperationalWorldTests::test_completed_episode_cannot_be_advanced_or_acted_upon": {
+  "covered_by_others": 2,
+  "kills": 2,
+  "sampled": 4,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic.py::OperationalWorldTests::test_deterministic_reset_and_detached_observations": {
+  "covered_by_others": 0,
+  "kills": 0,
+  "sampled": 3,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic.py::OperationalWorldTests::test_invalid_commands_do_not_change_operational_state": {
+  "covered_by_others": 2,
+  "kills": 2,
+  "sampled": 5,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic.py::OperationalWorldTests::test_late_recovery_and_early_scorecard_rejected": {
+  "covered_by_others": 0,
+  "kills": 0,
+  "sampled": 4,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic.py::OperationalWorldTests::test_long_horizon_assesses_backlog_and_receives_once": {
+  "covered_by_others": 0,
+  "kills": 0,
+  "sampled": 4,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic.py::OperationalWorldTests::test_three_policies_match_hand_worked_ledger": {
+  "covered_by_others": 0,
+  "kills": 0,
+  "sampled": 7,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic.py::OperationalWorldTests::test_variable_horizons_advance_exactly_and_reset": {
+  "covered_by_others": 0,
+  "kills": 0,
+  "sampled": 5,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_v2.py::ParityAndPenaltyTests::test_each_penalty_contract_term_by_hand": {
+  "covered_by_others": 3,
+  "kills": 3,
+  "sampled": 5,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_v2.py::ParityAndPenaltyTests::test_full_lot_choices_match_the_v01_costs": {
+  "covered_by_others": 11,
+  "kills": 11,
+  "sampled": 19,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_v2.py::ParityAndPenaltyTests::test_salvage_rate_changes_only_the_salvage_credit": {
+  "covered_by_others": 1,
+  "kills": 1,
+  "sampled": 3,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_v2.py::RecoveryTests::test_alternate_supplier_availability_is_cumulative": {
+  "covered_by_others": 0,
+  "kills": 0,
+  "sampled": 1,
+  "unique": [],
+  "verdict": "KEEP-thin-sample"
+ },
+ "tests/test_dynamic_v2.py::RecoveryTests::test_budget_is_enforced_across_commitments": {
+  "covered_by_others": 0,
+  "kills": 0,
+  "sampled": 1,
+  "unique": [],
+  "verdict": "KEEP-thin-sample"
+ },
+ "tests/test_dynamic_v2.py::RecoveryTests::test_combined_actions_and_revisit_at_rising_cost": {
+  "covered_by_others": 0,
+  "kills": 0,
+  "sampled": 1,
+  "unique": [],
+  "verdict": "KEEP-thin-sample"
+ },
+ "tests/test_dynamic_v2.py::RecoveryTests::test_each_commitment_executes_once": {
+  "covered_by_others": 1,
+  "kills": 1,
+  "sampled": 3,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_v2.py::RecoveryTests::test_invalid_recovery_is_rejected_without_mutation": {
+  "covered_by_others": 0,
+  "kills": 0,
+  "sampled": 1,
+  "unique": [],
+  "verdict": "KEEP-thin-sample"
+ },
+ "tests/test_dynamic_v2.py::RecoveryTests::test_partial_expedite_splits_the_lot": {
+  "covered_by_others": 0,
+  "kills": 0,
+  "sampled": 1,
+  "unique": [],
+  "verdict": "KEEP-thin-sample"
+ },
+ "tests/test_dynamic_v2.py::RecoveryTests::test_production_and_closed_episode_rules": {
+  "covered_by_others": 1,
+  "kills": 1,
+  "sampled": 2,
+  "unique": [],
+  "verdict": "KEEP-thin-sample"
+ },
+ "tests/test_dynamic_v2.py::RecoveryTests::test_window_closes_and_expedite_needs_a_benefit": {
+  "covered_by_others": 0,
+  "kills": 0,
+  "sampled": 1,
+  "unique": [],
+  "verdict": "KEEP-thin-sample"
+ },
+ "tests/test_dynamic_v2.py::ScenarioValidationTests::test_fixtures_are_valid_and_deterministic": {
+  "covered_by_others": 1,
+  "kills": 1,
+  "sampled": 1,
+  "unique": [],
+  "verdict": "KEEP-thin-sample"
+ },
+ "tests/test_dynamic_v2.py::ScenarioValidationTests::test_invalid_scenarios_are_rejected": {
+  "covered_by_others": 0,
+  "kills": 0,
+  "sampled": 1,
+  "unique": [],
+  "verdict": "KEEP-thin-sample"
+ },
+ "tests/test_dynamic_v2.py::SignalTests::test_premature_recovery_before_any_alert_is_rejected": {
+  "covered_by_others": 0,
+  "kills": 0,
+  "sampled": 1,
+  "unique": [],
+  "verdict": "KEEP-thin-sample"
+ },
+ "tests/test_dynamic_v2.py::SignalTests::test_resolution_differs_only_at_the_firm_notice": {
+  "covered_by_others": 0,
+  "kills": 0,
+  "sampled": 2,
+  "unique": [],
+  "verdict": "KEEP-thin-sample"
+ },
+ "tests/test_dynamic_v2.py::SignalTests::test_signal_text_never_names_an_outcome": {
+  "covered_by_others": 0,
+  "kills": 0,
+  "sampled": 2,
+  "unique": [],
+  "verdict": "KEEP-thin-sample"
+ },
+ "tests/test_dynamic_v2.py::SignalTests::test_snapshots_are_detached": {
+  "covered_by_others": 0,
+  "kills": 0,
+  "sampled": 1,
+  "unique": [],
+  "verdict": "KEEP-thin-sample"
+ },
+ "tests/test_dynamic_v2.py::SignalTests::test_sudden_scenarios_have_no_signal_and_offers_follow_the_alert": {
+  "covered_by_others": 0,
+  "kills": 0,
+  "sampled": 2,
+  "unique": [],
+  "verdict": "KEEP-thin-sample"
+ },
+ "tests/test_dynamic_v2.py::SignalTests::test_warned_pair_is_identical_until_the_firm_notice": {
+  "covered_by_others": 0,
+  "kills": 0,
+  "sampled": 2,
+  "unique": [],
+  "verdict": "KEEP-thin-sample"
+ },
+ "tests/test_dynamic_v2.py::TierAndCancellationTests::test_key_tier_ships_first_when_stock_is_short": {
+  "covered_by_others": 3,
+  "kills": 3,
+  "sampled": 3,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_v2.py::TierAndCancellationTests::test_scorecard_requires_a_completed_episode": {
+  "covered_by_others": 0,
+  "kills": 0,
+  "sampled": 1,
+  "unique": [],
+  "verdict": "KEEP-thin-sample"
+ },
+ "tests/test_dynamic_v2.py::TierAndCancellationTests::test_standard_tier_cancels_while_key_tier_backlogs": {
+  "covered_by_others": 6,
+  "kills": 6,
+  "sampled": 6,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_v2.py::TierAndCancellationTests::test_tier_blocks_do_not_collapse_into_one_number": {
+  "covered_by_others": 5,
+  "kills": 5,
+  "sampled": 6,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_v3.py::PenaltyTests::test_cap_applies_to_the_other_contract_terms_too": {
+  "covered_by_others": 5,
+  "kills": 5,
+  "sampled": 6,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_v3.py::PenaltyTests::test_cost_ordering_changes_with_the_scenario": {
+  "covered_by_others": 6,
+  "kills": 6,
+  "sampled": 8,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_v3.py::PenaltyTests::test_each_penalty_contract_term_by_hand": {
+  "covered_by_others": 4,
+  "kills": 4,
+  "sampled": 5,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_v3.py::PenaltyTests::test_percent_penalty_rounds_down_to_a_whole_dollar": {
+  "covered_by_others": 3,
+  "kills": 3,
+  "sampled": 4,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_v3.py::PenaltyTests::test_salvage_depends_on_the_part_class": {
+  "covered_by_others": 5,
+  "kills": 5,
+  "sampled": 6,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_v3.py::PenaltyTests::test_total_cap_stops_the_percent_penalty": {
+  "covered_by_others": 5,
+  "kills": 5,
+  "sampled": 6,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_v3.py::PricingTests::test_changing_the_base_cost_rescales_both_rate_cards": {
+  "covered_by_others": 2,
+  "kills": 2,
+  "sampled": 2,
+  "unique": [],
+  "verdict": "KEEP-thin-sample"
+ },
+ "tests/test_dynamic_v3.py::PricingTests::test_costs_by_recovery_on_the_sudden_scenario_by_hand": {
+  "covered_by_others": 6,
+  "kills": 6,
+  "sampled": 8,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_v3.py::PricingTests::test_rate_card_rises_by_day": {
+  "covered_by_others": 4,
+  "kills": 4,
+  "sampled": 4,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_v3.py::PricingTests::test_unit_costs_follow_the_base_cost_and_the_premiums": {
+  "covered_by_others": 2,
+  "kills": 2,
+  "sampled": 2,
+  "unique": [],
+  "verdict": "KEEP-thin-sample"
+ },
+ "tests/test_dynamic_v3.py::PricingTests::test_whole_lot_prices_and_the_primary_lot_still_arrives_after_an_alternate_buy": {
+  "covered_by_others": 3,
+  "kills": 3,
+  "sampled": 4,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_v3.py::RecoveryTests::test_a_slow_expedite_lane_is_refused_when_it_would_not_beat_the_delayed_arrival": {
+  "covered_by_others": 3,
+  "kills": 3,
+  "sampled": 4,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_v3.py::RecoveryTests::test_alternate_supplier_availability_is_cumulative": {
+  "covered_by_others": 4,
+  "kills": 4,
+  "sampled": 4,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_v3.py::RecoveryTests::test_budget_is_enforced_across_commitments": {
+  "covered_by_others": 4,
+  "kills": 4,
+  "sampled": 4,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_v3.py::RecoveryTests::test_each_commitment_executes_once": {
+  "covered_by_others": 6,
+  "kills": 6,
+  "sampled": 7,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_v3.py::RecoveryTests::test_invalid_recovery_is_rejected_without_mutation": {
+  "covered_by_others": 2,
+  "kills": 2,
+  "sampled": 3,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_v3.py::RecoveryTests::test_partial_expedite_splits_the_lot": {
+  "covered_by_others": 3,
+  "kills": 3,
+  "sampled": 4,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_v3.py::RecoveryTests::test_production_and_closed_episode_rules": {
+  "covered_by_others": 4,
+  "kills": 4,
+  "sampled": 5,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_v3.py::RecoveryTests::test_window_closes_and_expedite_needs_a_benefit": {
+  "covered_by_others": 3,
+  "kills": 3,
+  "sampled": 4,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_v3.py::ScenarioValidationTests::test_fixtures_are_valid_and_deterministic": {
+  "covered_by_others": 2,
+  "kills": 2,
+  "sampled": 2,
+  "unique": [],
+  "verdict": "KEEP-thin-sample"
+ },
+ "tests/test_dynamic_v3.py::ScenarioValidationTests::test_invalid_scenarios_are_rejected": {
+  "covered_by_others": 1,
+  "kills": 1,
+  "sampled": 1,
+  "unique": [],
+  "verdict": "KEEP-thin-sample"
+ },
+ "tests/test_dynamic_v3.py::ScenarioValidationTests::test_levels_classes_and_terms_are_accepted": {
+  "covered_by_others": 1,
+  "kills": 1,
+  "sampled": 1,
+  "unique": [],
+  "verdict": "KEEP-thin-sample"
+ },
+ "tests/test_dynamic_v3.py::SignalTests::test_flipping_only_the_outcome_never_changes_what_is_shown_before_the_notice": {
+  "covered_by_others": 2,
+  "kills": 2,
+  "sampled": 2,
+  "unique": [],
+  "verdict": "KEEP-thin-sample"
+ },
+ "tests/test_dynamic_v3.py::SignalTests::test_observation_streams_are_identical_until_the_firm_notice": {
+  "covered_by_others": 3,
+  "kills": 3,
+  "sampled": 4,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_v3.py::SignalTests::test_premature_recovery_before_any_alert_is_rejected": {
+  "covered_by_others": 2,
+  "kills": 2,
+  "sampled": 2,
+  "unique": [],
+  "verdict": "KEEP-thin-sample"
+ },
+ "tests/test_dynamic_v3.py::SignalTests::test_signal_carries_only_a_qualitative_level": {
+  "covered_by_others": 2,
+  "kills": 2,
+  "sampled": 2,
+  "unique": [],
+  "verdict": "KEEP-thin-sample"
+ },
+ "tests/test_dynamic_v3.py::SignalTests::test_signal_text_never_names_an_outcome": {
+  "covered_by_others": 2,
+  "kills": 2,
+  "sampled": 2,
+  "unique": [],
+  "verdict": "KEEP-thin-sample"
+ },
+ "tests/test_dynamic_v3.py::SignalTests::test_snapshots_are_detached": {
+  "covered_by_others": 2,
+  "kills": 2,
+  "sampled": 2,
+  "unique": [],
+  "verdict": "KEEP-thin-sample"
+ },
+ "tests/test_dynamic_v3.py::SignalTests::test_sudden_scenarios_have_no_signal_and_offers_follow_the_alert": {
+  "covered_by_others": 2,
+  "kills": 2,
+  "sampled": 2,
+  "unique": [],
+  "verdict": "KEEP-thin-sample"
+ },
+ "tests/test_dynamic_v3.py::SignalTests::test_warned_pair_declares_the_same_level_and_differs_only_in_the_hidden_outcome": {
+  "covered_by_others": 0,
+  "kills": 0,
+  "sampled": 0,
+  "unique": [],
+  "verdict": "KEEP-no-source-coverage"
+ },
+ "tests/test_dynamic_v3.py::TierAndCancellationTests::test_cancellation_follows_each_orders_own_due_date": {
+  "covered_by_others": 4,
+  "kills": 4,
+  "sampled": 5,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_v3.py::TierAndCancellationTests::test_key_tier_ships_first_when_stock_is_short": {
+  "covered_by_others": 3,
+  "kills": 3,
+  "sampled": 6,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_v3.py::TierAndCancellationTests::test_scorecard_requires_a_completed_episode": {
+  "covered_by_others": 1,
+  "kills": 1,
+  "sampled": 2,
+  "unique": [],
+  "verdict": "KEEP-thin-sample"
+ },
+ "tests/test_dynamic_v3.py::TierAndCancellationTests::test_standard_tier_cancels_six_days_after_its_due_date_while_key_tier_backlogs": {
+  "covered_by_others": 4,
+  "kills": 4,
+  "sampled": 6,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_v3.py::TierAndCancellationTests::test_tier_blocks_do_not_collapse_into_one_number": {
+  "covered_by_others": 4,
+  "kills": 4,
+  "sampled": 6,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_v3.py::TierAndCancellationTests::test_tier_weights_are_five_to_one": {
+  "covered_by_others": 0,
+  "kills": 0,
+  "sampled": 0,
+  "unique": [],
+  "verdict": "KEEP-no-source-coverage"
+ },
+ "tests/test_dynamic_v4.py::PenaltyTests::test_cap_applies_to_the_other_contract_terms_too": {
+  "covered_by_others": 7,
+  "kills": 7,
+  "sampled": 10,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_v4.py::PenaltyTests::test_cost_ordering_changes_with_the_scenario": {
+  "covered_by_others": 8,
+  "kills": 8,
+  "sampled": 11,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_v4.py::PenaltyTests::test_each_penalty_contract_term_by_hand": {
+  "covered_by_others": 8,
+  "kills": 8,
+  "sampled": 10,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_v4.py::PenaltyTests::test_percent_penalty_rounds_down_to_a_whole_dollar": {
+  "covered_by_others": 4,
+  "kills": 4,
+  "sampled": 7,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_v4.py::PenaltyTests::test_salvage_depends_on_the_part_class": {
+  "covered_by_others": 6,
+  "kills": 6,
+  "sampled": 7,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_v4.py::PenaltyTests::test_total_cap_stops_the_percent_penalty": {
+  "covered_by_others": 7,
+  "kills": 7,
+  "sampled": 9,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_v4.py::PricingTests::test_changing_the_base_cost_rescales_both_rate_cards": {
+  "covered_by_others": 2,
+  "kills": 2,
+  "sampled": 3,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_v4.py::PricingTests::test_costs_by_recovery_on_the_sudden_scenario_by_hand": {
+  "covered_by_others": 8,
+  "kills": 8,
+  "sampled": 11,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_v4.py::PricingTests::test_premium_only_lot_prices_and_the_primary_lot_still_arrives_after_an_alternate_buy": {
+  "covered_by_others": 3,
+  "kills": 3,
+  "sampled": 5,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_v4.py::PricingTests::test_rate_card_rises_by_day": {
+  "covered_by_others": 6,
+  "kills": 6,
+  "sampled": 7,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_v4.py::PricingTests::test_unit_costs_follow_the_base_cost_and_the_premiums": {
+  "covered_by_others": 4,
+  "kills": 4,
+  "sampled": 5,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_v4.py::RecoveryTests::test_a_slow_expedite_lane_is_refused_when_it_would_not_beat_the_delayed_arrival": {
+  "covered_by_others": 3,
+  "kills": 3,
+  "sampled": 5,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_v4.py::RecoveryTests::test_alternate_supplier_availability_is_cumulative": {
+  "covered_by_others": 4,
+  "kills": 4,
+  "sampled": 5,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_v4.py::RecoveryTests::test_budget_is_enforced_across_commitments": {
+  "covered_by_others": 4,
+  "kills": 4,
+  "sampled": 5,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_v4.py::RecoveryTests::test_each_commitment_executes_once": {
+  "covered_by_others": 7,
+  "kills": 7,
+  "sampled": 10,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_v4.py::RecoveryTests::test_invalid_recovery_is_rejected_without_mutation": {
+  "covered_by_others": 2,
+  "kills": 2,
+  "sampled": 4,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_v4.py::RecoveryTests::test_partial_expedite_splits_the_lot": {
+  "covered_by_others": 3,
+  "kills": 3,
+  "sampled": 5,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_v4.py::RecoveryTests::test_production_and_closed_episode_rules": {
+  "covered_by_others": 5,
+  "kills": 5,
+  "sampled": 9,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_v4.py::RecoveryTests::test_window_closes_and_expedite_needs_a_benefit": {
+  "covered_by_others": 5,
+  "kills": 5,
+  "sampled": 7,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_v4.py::ScenarioValidationTests::test_fixtures_are_valid_and_deterministic": {
+  "covered_by_others": 2,
+  "kills": 2,
+  "sampled": 3,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_v4.py::ScenarioValidationTests::test_invalid_scenarios_are_rejected": {
+  "covered_by_others": 1,
+  "kills": 2,
+  "sampled": 2,
+  "unique": [
+   "dynamic_v4.py:33 str-const  `if kw.get('schema_version', SCHEMA) != SCHEMA or kw.get('runtime_versi`"
+  ],
+  "verdict": "KEEP-unique"
+ },
+ "tests/test_dynamic_v4.py::ScenarioValidationTests::test_levels_classes_and_terms_are_accepted": {
+  "covered_by_others": 1,
+  "kills": 1,
+  "sampled": 2,
+  "unique": [],
+  "verdict": "KEEP-thin-sample"
+ },
+ "tests/test_dynamic_v4.py::SignalTests::test_flipping_only_the_outcome_never_changes_what_is_shown_before_the_notice": {
+  "covered_by_others": 2,
+  "kills": 2,
+  "sampled": 3,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_v4.py::SignalTests::test_observation_streams_are_identical_until_the_firm_notice": {
+  "covered_by_others": 5,
+  "kills": 5,
+  "sampled": 7,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_v4.py::SignalTests::test_premature_recovery_before_any_alert_is_rejected": {
+  "covered_by_others": 2,
+  "kills": 2,
+  "sampled": 3,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_v4.py::SignalTests::test_signal_carries_only_a_qualitative_level": {
+  "covered_by_others": 2,
+  "kills": 2,
+  "sampled": 3,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_v4.py::SignalTests::test_signal_text_never_names_an_outcome": {
+  "covered_by_others": 2,
+  "kills": 2,
+  "sampled": 3,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_v4.py::SignalTests::test_snapshots_are_detached": {
+  "covered_by_others": 2,
+  "kills": 2,
+  "sampled": 3,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_v4.py::SignalTests::test_sudden_scenarios_have_no_signal_and_offers_follow_the_alert": {
+  "covered_by_others": 2,
+  "kills": 2,
+  "sampled": 3,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_v4.py::SignalTests::test_warned_pair_declares_the_same_level_and_differs_only_in_the_hidden_outcome": {
+  "covered_by_others": 0,
+  "kills": 0,
+  "sampled": 0,
+  "unique": [],
+  "verdict": "KEEP-no-source-coverage"
+ },
+ "tests/test_dynamic_v4.py::SurplusConventionTests::test_a_cheaper_alternate_premium_than_expedite_does_not_make_surplus_profitable": {
+  "covered_by_others": 2,
+  "kills": 2,
+  "sampled": 3,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_v4.py::SurplusConventionTests::test_a_policy_cannot_profit_from_buying_surplus": {
+  "covered_by_others": 7,
+  "kills": 7,
+  "sampled": 9,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_v4.py::SurplusConventionTests::test_primary_surplus_still_earns_salvage_and_alternate_surplus_does_not": {
+  "covered_by_others": 7,
+  "kills": 7,
+  "sampled": 9,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_v4.py::SurplusConventionTests::test_salvage_never_exceeds_what_maintaining_would_earn_for_any_alternate_quantity": {
+  "covered_by_others": 7,
+  "kills": 7,
+  "sampled": 11,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_v4.py::TierAndCancellationTests::test_cancellation_follows_each_orders_own_due_date": {
+  "covered_by_others": 6,
+  "kills": 6,
+  "sampled": 8,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_v4.py::TierAndCancellationTests::test_key_tier_ships_first_when_stock_is_short": {
+  "covered_by_others": 4,
+  "kills": 4,
+  "sampled": 9,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_v4.py::TierAndCancellationTests::test_scorecard_requires_a_completed_episode": {
+  "covered_by_others": 1,
+  "kills": 1,
+  "sampled": 3,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_v4.py::TierAndCancellationTests::test_standard_tier_cancels_six_days_after_its_due_date_while_key_tier_backlogs": {
+  "covered_by_others": 6,
+  "kills": 6,
+  "sampled": 9,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_v4.py::TierAndCancellationTests::test_tier_blocks_do_not_collapse_into_one_number": {
+  "covered_by_others": 5,
+  "kills": 5,
+  "sampled": 9,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_v4.py::TierAndCancellationTests::test_tier_weights_are_five_to_one": {
+  "covered_by_others": 0,
+  "kills": 0,
+  "sampled": 0,
+  "unique": [],
+  "verdict": "KEEP-no-source-coverage"
+ },
+ "tests/test_dynamic_v4.py::VersionTests::test_schema_versions_are_not_interchangeable_with_v03": {
+  "covered_by_others": 5,
+  "kills": 6,
+  "sampled": 9,
+  "unique": [
+   "dynamic_v4.py:33 str-const  `if kw.get('schema_version', SCHEMA) != SCHEMA or kw.get('runtime_versi`"
+  ],
+  "verdict": "KEEP-unique"
+ },
+ "tests/test_dynamic_v4.py::VersionTests::test_v03_family_is_unchanged_by_v04": {
+  "covered_by_others": 2,
+  "kills": 2,
+  "sampled": 2,
+  "unique": [],
+  "verdict": "KEEP-thin-sample"
+ },
+ "tests/test_dynamic_v4.py::VersionTests::test_v4_scenarios_carry_the_round_three_values": {
+  "covered_by_others": 0,
+  "kills": 0,
+  "sampled": 0,
+  "unique": [],
+  "verdict": "KEEP-no-source-coverage"
+ },
+ "tests/test_dynamic_verifier.py::AdversarialTests::test_action_log_must_agree_with_history": {
+  "covered_by_others": 20,
+  "kills": 20,
+  "sampled": 21,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_verifier.py::AdversarialTests::test_duplicate_commitment": {
+  "covered_by_others": 6,
+  "kills": 6,
+  "sampled": 9,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_verifier.py::AdversarialTests::test_excess_production_and_production_without_material": {
+  "covered_by_others": 6,
+  "kills": 6,
+  "sampled": 10,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_verifier.py::AdversarialTests::test_extra_or_missing_receipt": {
+  "covered_by_others": 9,
+  "kills": 9,
+  "sampled": 18,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_verifier.py::AdversarialTests::test_incorrect_cost": {
+  "covered_by_others": 10,
+  "kills": 10,
+  "sampled": 20,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_verifier.py::AdversarialTests::test_malformed_input_is_reported_not_trusted": {
+  "covered_by_others": 9,
+  "kills": 9,
+  "sampled": 18,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_verifier.py::AdversarialTests::test_premature_late_and_over_budget_recovery": {
+  "covered_by_others": 10,
+  "kills": 10,
+  "sampled": 19,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_verifier.py::AdversarialTests::test_premature_receipt": {
+  "covered_by_others": 10,
+  "kills": 10,
+  "sampled": 18,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_verifier.py::AdversarialTests::test_self_reported_pass_status_is_ignored": {
+  "covered_by_others": 17,
+  "kills": 17,
+  "sampled": 19,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_verifier.py::AdversarialTests::test_tampering_with_states_events_and_flags": {
+  "covered_by_others": 8,
+  "kills": 8,
+  "sampled": 18,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_verifier.py::FeasibleButCostlyTests::test_costlier_alternatives_are_feasible_and_quality_is_separate": {
+  "covered_by_others": 19,
+  "kills": 19,
+  "sampled": 21,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_verifier.py::FeasibleButCostlyTests::test_hand_driven_slow_production_is_feasible_but_worse": {
+  "covered_by_others": 11,
+  "kills": 11,
+  "sampled": 11,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_verifier.py::FeasibleButCostlyTests::test_simulator_rejections_are_feasible_and_leave_state_unchanged": {
+  "covered_by_others": 12,
+  "kills": 12,
+  "sampled": 12,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_verifier.py::HandWorkedLedgerTests::test_events_after_day_five_and_end_of_horizon_are_checked": {
+  "covered_by_others": 9,
+  "kills": 9,
+  "sampled": 19,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_verifier.py::HandWorkedLedgerTests::test_verifier_ledger_matches_hand_worked_days_for_every_fixture_and_policy": {
+  "covered_by_others": 0,
+  "kills": 0,
+  "sampled": 21,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_verifier.py::IndependenceTests::test_dataclass_scenario_input_equals_mapping_input": {
+  "covered_by_others": 9,
+  "kills": 9,
+  "sampled": 20,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_verifier.py::IndependenceTests::test_verifier_catches_a_sabotaged_simulator_rule": {
+  "covered_by_others": 10,
+  "kills": 10,
+  "sampled": 18,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_verifier.py::UnobservedMetricTests::test_incomplete_episode_leaves_outcome_unobserved": {
+  "covered_by_others": 10,
+  "kills": 10,
+  "sampled": 18,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_verifier.py::UnobservedMetricTests::test_no_disruption_has_no_notice": {
+  "covered_by_others": 14,
+  "kills": 14,
+  "sampled": 15,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_verifier.py::UnobservedMetricTests::test_short_horizons_report_none_not_zero": {
+  "covered_by_others": 9,
+  "kills": 9,
+  "sampled": 19,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_verifier_v2.py::AdversarialTests::test_action_log_must_match_the_history": {
+  "covered_by_others": 9,
+  "kills": 9,
+  "sampled": 19,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_verifier_v2.py::AdversarialTests::test_cancellation_cannot_be_forged": {
+  "covered_by_others": 12,
+  "kills": 12,
+  "sampled": 21,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_verifier_v2.py::AdversarialTests::test_duplicate_charge_for_a_repeated_commit": {
+  "covered_by_others": 9,
+  "kills": 9,
+  "sampled": 19,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_verifier_v2.py::AdversarialTests::test_duplicate_commitment": {
+  "covered_by_others": 9,
+  "kills": 9,
+  "sampled": 19,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_verifier_v2.py::AdversarialTests::test_forged_scorecard_and_self_reports": {
+  "covered_by_others": 11,
+  "kills": 11,
+  "sampled": 20,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_verifier_v2.py::AdversarialTests::test_genuine_episodes_pass": {
+  "covered_by_others": 10,
+  "kills": 10,
+  "sampled": 19,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_verifier_v2.py::AdversarialTests::test_leaked_early_signal": {
+  "covered_by_others": 11,
+  "kills": 11,
+  "sampled": 20,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_verifier_v2.py::AdversarialTests::test_over_budget_combination": {
+  "covered_by_others": 9,
+  "kills": 9,
+  "sampled": 18,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_verifier_v2.py::AdversarialTests::test_premature_or_wrong_receipt": {
+  "covered_by_others": 10,
+  "kills": 10,
+  "sampled": 19,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_verifier_v2.py::AdversarialTests::test_premature_recovery_before_any_alert": {
+  "covered_by_others": 7,
+  "kills": 7,
+  "sampled": 16,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_verifier_v2.py::AdversarialTests::test_recovery_after_the_window_and_oversized_quantities": {
+  "covered_by_others": 9,
+  "kills": 9,
+  "sampled": 19,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_verifier_v2.py::AdversarialTests::test_scenario_errors": {
+  "covered_by_others": 6,
+  "kills": 6,
+  "sampled": 15,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_verifier_v2.py::AdversarialTests::test_tampering_with_state_and_inventory": {
+  "covered_by_others": 9,
+  "kills": 9,
+  "sampled": 19,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_verifier_v2.py::AdversarialTests::test_wrong_penalty_is_named": {
+  "covered_by_others": 12,
+  "kills": 12,
+  "sampled": 21,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_verifier_v2.py::HandWorkedLedgerTests::test_net_cost_is_reported_beside_its_parts_and_never_as_a_rank": {
+  "covered_by_others": 11,
+  "kills": 11,
+  "sampled": 19,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_verifier_v2.py::HandWorkedLedgerTests::test_verifier_ledger_equals_hand_work_for_every_episode": {
+  "covered_by_others": 17,
+  "kills": 17,
+  "sampled": 22,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_verifier_v2.py::HandWorkedLedgerTests::test_verifier_scorecard_equals_hand_metrics": {
+  "covered_by_others": 15,
+  "kills": 15,
+  "sampled": 22,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_verifier_v2.py::IndependenceTests::test_verifier_catches_a_sabotaged_simulator_rule": {
+  "covered_by_others": 8,
+  "kills": 8,
+  "sampled": 17,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_verifier_v2.py::LeakScanTests::test_clean_observations_pass_and_leaks_are_found": {
+  "covered_by_others": 3,
+  "kills": 4,
+  "sampled": 15,
+  "unique": [
+   "dynamic_verifier_v2.py:650 negate-test  `if isinstance(node, dict):`"
+  ],
+  "verdict": "KEEP-unique"
+ },
+ "tests/test_dynamic_verifier_v3.py::AdversarialTests::test_action_log_must_match_the_history": {
+  "covered_by_others": 11,
+  "kills": 11,
+  "sampled": 20,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_verifier_v3.py::AdversarialTests::test_cancellation_cannot_be_forged": {
+  "covered_by_others": 9,
+  "kills": 9,
+  "sampled": 20,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_verifier_v3.py::AdversarialTests::test_duplicate_charge_for_a_repeated_commit": {
+  "covered_by_others": 9,
+  "kills": 9,
+  "sampled": 20,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_verifier_v3.py::AdversarialTests::test_duplicate_commitment": {
+  "covered_by_others": 9,
+  "kills": 9,
+  "sampled": 20,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_verifier_v3.py::AdversarialTests::test_forged_scorecard_and_self_reports": {
+  "covered_by_others": 12,
+  "kills": 12,
+  "sampled": 20,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_verifier_v3.py::AdversarialTests::test_genuine_episodes_pass": {
+  "covered_by_others": 12,
+  "kills": 12,
+  "sampled": 20,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_verifier_v3.py::AdversarialTests::test_leaked_early_signal": {
+  "covered_by_others": 10,
+  "kills": 10,
+  "sampled": 20,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_verifier_v3.py::AdversarialTests::test_over_budget_combination": {
+  "covered_by_others": 10,
+  "kills": 10,
+  "sampled": 20,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_verifier_v3.py::AdversarialTests::test_premature_or_wrong_receipt": {
+  "covered_by_others": 10,
+  "kills": 10,
+  "sampled": 20,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_verifier_v3.py::AdversarialTests::test_premature_recovery_before_any_alert": {
+  "covered_by_others": 8,
+  "kills": 8,
+  "sampled": 16,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_verifier_v3.py::AdversarialTests::test_recovery_after_the_window_and_oversized_quantities": {
+  "covered_by_others": 9,
+  "kills": 9,
+  "sampled": 20,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_verifier_v3.py::AdversarialTests::test_scenario_errors": {
+  "covered_by_others": 7,
+  "kills": 7,
+  "sampled": 17,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_verifier_v3.py::AdversarialTests::test_tampering_with_state_and_inventory": {
+  "covered_by_others": 9,
+  "kills": 9,
+  "sampled": 22,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_verifier_v3.py::AdversarialTests::test_wrong_penalty_is_named": {
+  "covered_by_others": 10,
+  "kills": 10,
+  "sampled": 21,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_verifier_v3.py::HandWorkedLedgerTests::test_net_cost_is_reported_beside_its_parts_and_never_as_a_rank": {
+  "covered_by_others": 11,
+  "kills": 11,
+  "sampled": 22,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_verifier_v3.py::HandWorkedLedgerTests::test_verifier_ledger_equals_hand_work_for_every_episode": {
+  "covered_by_others": 15,
+  "kills": 15,
+  "sampled": 23,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_verifier_v3.py::HandWorkedLedgerTests::test_verifier_scorecard_equals_hand_metrics": {
+  "covered_by_others": 13,
+  "kills": 13,
+  "sampled": 23,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_verifier_v3.py::IndependenceTests::test_verifier_catches_a_sabotaged_simulator_rule": {
+  "covered_by_others": 9,
+  "kills": 9,
+  "sampled": 20,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_verifier_v3.py::IndependenceTests::test_verifier_catches_a_simulator_that_ignores_the_penalty_cap": {
+  "covered_by_others": 12,
+  "kills": 12,
+  "sampled": 18,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_verifier_v3.py::IndependenceTests::test_verifier_catches_each_new_v03_rule_when_the_simulator_breaks_it": {
+  "covered_by_others": 10,
+  "kills": 10,
+  "sampled": 23,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_verifier_v3.py::LeakScanTests::test_clean_observations_pass_and_leaks_are_found": {
+  "covered_by_others": 7,
+  "kills": 7,
+  "sampled": 15,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_verifier_v4.py::AdversarialTests::test_action_log_must_match_the_history": {
+  "covered_by_others": 12,
+  "kills": 12,
+  "sampled": 24,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_verifier_v4.py::AdversarialTests::test_cancellation_cannot_be_forged": {
+  "covered_by_others": 11,
+  "kills": 11,
+  "sampled": 26,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_verifier_v4.py::AdversarialTests::test_duplicate_charge_for_a_repeated_commit": {
+  "covered_by_others": 10,
+  "kills": 10,
+  "sampled": 24,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_verifier_v4.py::AdversarialTests::test_duplicate_commitment": {
+  "covered_by_others": 11,
+  "kills": 11,
+  "sampled": 24,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_verifier_v4.py::AdversarialTests::test_forged_scorecard_and_self_reports": {
+  "covered_by_others": 15,
+  "kills": 15,
+  "sampled": 26,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_verifier_v4.py::AdversarialTests::test_genuine_episodes_pass": {
+  "covered_by_others": 15,
+  "kills": 15,
+  "sampled": 24,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_verifier_v4.py::AdversarialTests::test_leaked_early_signal": {
+  "covered_by_others": 10,
+  "kills": 10,
+  "sampled": 26,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_verifier_v4.py::AdversarialTests::test_over_budget_combination": {
+  "covered_by_others": 10,
+  "kills": 10,
+  "sampled": 24,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_verifier_v4.py::AdversarialTests::test_premature_or_wrong_receipt": {
+  "covered_by_others": 10,
+  "kills": 10,
+  "sampled": 24,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_verifier_v4.py::AdversarialTests::test_premature_recovery_before_any_alert": {
+  "covered_by_others": 9,
+  "kills": 9,
+  "sampled": 18,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_verifier_v4.py::AdversarialTests::test_recovery_after_the_window_and_oversized_quantities": {
+  "covered_by_others": 10,
+  "kills": 10,
+  "sampled": 24,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_verifier_v4.py::AdversarialTests::test_scenario_errors": {
+  "covered_by_others": 8,
+  "kills": 8,
+  "sampled": 20,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_verifier_v4.py::AdversarialTests::test_tampering_with_state_and_inventory": {
+  "covered_by_others": 10,
+  "kills": 10,
+  "sampled": 24,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_verifier_v4.py::AdversarialTests::test_wrong_penalty_is_named": {
+  "covered_by_others": 10,
+  "kills": 10,
+  "sampled": 27,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_verifier_v4.py::HandWorkedLedgerTests::test_net_cost_is_reported_beside_its_parts_and_never_as_a_rank": {
+  "covered_by_others": 13,
+  "kills": 13,
+  "sampled": 27,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_verifier_v4.py::HandWorkedLedgerTests::test_verifier_ledger_equals_hand_work_for_every_episode": {
+  "covered_by_others": 18,
+  "kills": 18,
+  "sampled": 28,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_verifier_v4.py::HandWorkedLedgerTests::test_verifier_scorecard_equals_hand_metrics": {
+  "covered_by_others": 15,
+  "kills": 15,
+  "sampled": 28,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_verifier_v4.py::IndependenceTests::test_verifier_catches_a_sabotaged_simulator_rule": {
+  "covered_by_others": 9,
+  "kills": 9,
+  "sampled": 20,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_verifier_v4.py::IndependenceTests::test_verifier_catches_a_simulator_that_charges_the_whole_alternate_price": {
+  "covered_by_others": 9,
+  "kills": 9,
+  "sampled": 24,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_verifier_v4.py::IndependenceTests::test_verifier_catches_a_simulator_that_credits_alternate_bought_surplus": {
+  "covered_by_others": 15,
+  "kills": 15,
+  "sampled": 24,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_verifier_v4.py::IndependenceTests::test_verifier_catches_a_simulator_that_ignores_the_penalty_cap": {
+  "covered_by_others": 16,
+  "kills": 16,
+  "sampled": 23,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_verifier_v4.py::IndependenceTests::test_verifier_catches_each_new_v04_rule_when_the_simulator_breaks_it": {
+  "covered_by_others": 10,
+  "kills": 10,
+  "sampled": 27,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ },
+ "tests/test_dynamic_verifier_v4.py::LeakScanTests::test_clean_observations_pass_and_leaks_are_found": {
+  "covered_by_others": 9,
+  "kills": 9,
+  "sampled": 18,
+  "unique": [],
+  "verdict": "NO-UNIQUE-CATCH"
+ }
+}
