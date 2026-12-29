@@ -352,9 +352,13 @@ class ShimServer:
     (Pi sends its configured apiKey that way), a Host of this server, and no Origin header (a browser always sends one on a
     cross-site request; Pi does not). The token is random per server, never logged, and never part of a run record."""
 
-    def __init__(self, shim, port=0, token=None):
+    def __init__(self, shim, port=0, token=None, expected_tools=None):
         owner = self
         self.token = token or secrets.token_urlsafe(24)
+        # expected_tools: {tool name: (description, input schema)}. When given, a request whose tool list differs from it in any
+        # way is refused before any model sees it, the run is marked invalid, and every later request is refused too.
+        self.expected_tools = expected_tools
+        self.violations = []
 
         class Handler(BaseHTTPRequestHandler):
             timeout = 30          # a client that promises more bytes than it sends cannot hold a thread for ever
@@ -399,6 +403,10 @@ class ShimServer:
                 if n < 0 or n > MAX_REQUEST_BYTES:
                     return self._send(413, {'error': {'message': 'request too large; not sent', 'code': 413}})
                 raw = self.rfile.read(n)
+                if owner.expected_tools is not None:
+                    problems = owner._tool_problems(raw)
+                    if problems:
+                        return self._send(409, {'error': {'message': 'tool list does not match the plan; not sent', 'code': 409}})
                 status, body = owner.shim.handle('POST', self.path, raw)
                 try:
                     stream = status == 200 and bool(json.loads(raw).get('stream'))
@@ -421,6 +429,19 @@ class ShimServer:
     @property
     def base_url(self):
         return 'http://127.0.0.1:%d/v1' % self._httpd.server_address[1]
+
+    def _tool_problems(self, raw):
+        from . import harness_mcp
+        if self.violations:                         # fail closed: after one mismatch nothing more is sent
+            return list(self.violations)
+        try:
+            tools = json.loads(raw).get('tools')
+        except (ValueError, AttributeError):
+            tools = None
+        problems = harness_mcp.request_tool_problems(self.expected_tools, tools if tools is not None else [])
+        if problems:
+            self.violations.extend(problems)
+        return problems
 
     def __enter__(self):
         self._thread.start()

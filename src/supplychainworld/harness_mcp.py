@@ -116,3 +116,35 @@ def check_live_tools(pinned, live):
 
 def dumps(extra):
     return json.dumps(validate_extra_servers(extra), sort_keys=True)
+
+
+def expected_request_tools(world_tools, extra):
+    """What the model may be offered, by the name Pi gives each tool (`mcp__<server>__<tool>`): the pinned world tools and
+    the pinned tools of the plan's extra servers, each as (description, input schema)."""
+    out = {}
+    for t in world_tools:
+        out['mcp__%s__%s' % (WORLD_SERVER, t['name'])] = (t['description'], t['inputSchema'])
+    for server, entry in (extra or {}).items():
+        for t in entry['tools']:
+            out['mcp__%s__%s' % (server, t['name'])] = (t['description'], t['inputSchema'])
+    return out
+
+
+def request_tool_problems(expected, tools):
+    """Compare the `tools` of one model request with the pinned set. Returns the problems; empty means the request may go."""
+    if not isinstance(tools, list):
+        return ['tools is not a list']
+    seen, problems = set(), []
+    for t in tools:
+        fn = t.get('function') if isinstance(t, dict) else None
+        name = fn.get('name') if isinstance(fn, dict) else None
+        if not isinstance(name, str):
+            problems.append('a tool has no name')
+            continue
+        seen.add(name)
+        if name not in expected:
+            problems.append('unpinned tool offered: %s' % name)
+        elif (fn.get('description'), fn.get('parameters')) != expected[name]:
+            problems.append('pinned tool changed: %s' % name)
+    problems += ['pinned tool missing: %s' % n for n in sorted(set(expected) - seen)]
+    return problems

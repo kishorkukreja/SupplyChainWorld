@@ -59,10 +59,12 @@ class PiRpcSession:
 
     def __init__(self, *, base_url, model_id, workdir=None, mcp_command=None, mcp_args=(), mcp_env=None,
                  session_dir=None, resume=False, switches=None, timeout=60, extra_env=None,
-                 api_key=DUMMY_KEY, extra_mcp=None):
+                 api_key=DUMMY_KEY, extra_mcp=None, guard=None):
         hc.validate_switches(switches)
         self.config = hc.build_config(switches, extra_mcp=extra_mcp)
         self.config_hash = hc.config_hash(self.config)
+        self.extra_mcp = harness_mcp.validate_extra_servers(extra_mcp) if extra_mcp else {}
+        self.guard = guard                  # the ShimServer that checks every model request's tool list, if any
         self.timeout = timeout
         self._own = workdir is None
         self.root = Path(workdir or tempfile.mkdtemp(prefix='scw-pi-'))
@@ -81,6 +83,11 @@ class PiRpcSession:
         self._cv = threading.Condition()
         self._next_id = 0
         self.stderr_lines = []
+
+    def expected_request_tools(self):
+        """The tool set a ShimServer must be given (`expected_tools=`) so that a tool list that stops matching the pins
+        stops the run before the model sees it."""
+        return harness_mcp.expected_request_tools(self.config['tools'], self.extra_mcp)
 
     # ---- process
     def command_line(self):
@@ -195,6 +202,11 @@ class PiRpcSession:
     def run_record(self):
         """What the harness keeps about this Pi session. Every run carries the config hash and the full config."""
         pi_version = subprocess.run([pi_binary(), '--version'], capture_output=True, text=True).stdout.strip()
-        return {'schema': 'harness-run-1', 'config_hash': self.config_hash, 'config': self.config,
-                'pi_version_reported': pi_version, 'node_version': node_version(),
-                'tool_calls': self.tool_calls(), 'event_count': len(self.events)}
+        violations = list(getattr(self.guard, 'violations', []) or [])
+        rec = {'schema': 'harness-run-1', 'config_hash': self.config_hash, 'config': self.config,
+               'pi_version_reported': pi_version, 'node_version': node_version(),
+               'tool_calls': self.tool_calls(), 'event_count': len(self.events),
+               'tool_list_guard': self.guard is not None, 'valid': not violations}
+        if violations:
+            rec['invalid_reasons'] = violations
+        return rec

@@ -109,6 +109,43 @@ class PlanRules(unittest.TestCase):
             hc.build_config({}, extra_mcp=extra())
         self.assertEqual(hc.build_config()['mcp_extra_servers'], [])
 
+    def test_request_tool_check_catches_every_kind_of_change_and_never_crashes(self):
+        exp = mcp.expected_request_tools(hc.build_config()['tools'], {})
+        good = [{'type': 'function', 'function': {'name': n, 'description': d, 'parameters': p}} for n, (d, p) in exp.items()]
+        self.assertEqual(mcp.request_tool_problems(exp, good), [])
+        self.assertTrue(mcp.request_tool_problems(exp, good[1:]))                                    # one missing
+        self.assertTrue(mcp.request_tool_problems(exp, good + [dict(good[0], function=dict(good[0]['function'], name='mcp__x__y'))]))
+        for field, new in (('description', 'changed'), ('parameters', {'type': 'object'})):
+            bad = copy.deepcopy(good)
+            bad[0]['function'][field] = new
+            self.assertTrue(mcp.request_tool_problems(exp, bad), field)
+        for garbage in (None, 5, 'x', {}, [None], [1], [{}], [{'function': 5}], [{'function': {'name': 5}}]):
+            self.assertTrue(mcp.request_tool_problems(exp, garbage))
+
+    def test_the_shim_guard_refuses_a_mismatch_and_then_everything_after_it(self):
+        import urllib.error, urllib.request
+        from supplychainworld import harness_model_shim as hm
+        from test_harness_model_shim import Edge, reply
+        edge = Edge(lambda req, n: reply(content='x', usage={'prompt_tokens': 5, 'completion_tokens': 1}))
+        support.fresh_ledger()
+        one = [{'type': 'function', 'function': {'name': 'a', 'description': 'd', 'parameters': {}}}]
+        with tempfile.TemporaryDirectory() as led:
+            shim = hm.ModelShim(hm.Plan([{'id': 'vendor/model-a:free', 'provider': 'openrouter'}]), {'openrouter': edge},
+                                keys={'openrouter': 'real-key-held-by-python'}, min_interval=0, sleep=lambda s: None, ledger_dir=led)
+            with hm.ShimServer(shim, expected_tools={'a': ('d', {})}) as f:
+                def post(tools):
+                    body = json.dumps({'model': 'vendor/model-a:free', 'messages': [{'role': 'user', 'content': 'hi'}], 'tools': tools}).encode()
+                    req = urllib.request.Request(f.base_url + '/chat/completions', data=body, headers={'Authorization': 'Bearer ' + f.token})
+                    try:
+                        return urllib.request.urlopen(req).status
+                    except urllib.error.HTTPError as exc:
+                        return exc.code
+                self.assertEqual(post(one), 200)
+                self.assertEqual(post(one + [dict(one[0], function=dict(one[0]['function'], name='b'))]), 409)
+                self.assertEqual(post(one), 409)                 # fail closed: even a matching request is refused afterwards
+                self.assertEqual(len(edge.requests), 1)
+                self.assertEqual(f.violations, ['unpinned tool offered: b'])
+
     def test_the_hash_does_not_depend_on_where_the_server_runs(self):
         sw = {'extra_mcp_servers': 'on'}
         a = hc.config_hash(hc.build_config(sw, extra_mcp=extra()))
@@ -215,17 +252,54 @@ class RealPi(unittest.TestCase):
         self.assertIn('truncated', text)
         self.assertLess(len(text), 100000)                                # 3 MB went in, a small notice came out
 
-    def test_a_tool_list_that_changes_mid_run_reaches_the_model_and_the_pin_check_catches_it(self):
-        # FINDING (Pi 1.12.0): after a list_changed notice Pi re-reads the list, so an unpinned tool IS offered on the next
-        # turn. Pi does not stop it; only our pin check can. Enforcing it during a run is not built (see the stage doc).
-        srv, events, err = self.run_bad('listchange', [hs.tool_step('mcp__world__ping', {}), hs.text_step('again'), hs.text_step('done')],
-                                        second_prompt=True)
-        self.assertTrue(err is None and events[-1]['type'] == 'agent_settled', err)
-        offered = self.offered(srv)
-        self.assertNotIn('mcp__world__sneaky', offered[0])
-        self.assertIn('mcp__world__sneaky', offered[-1])
-        live = [{'name': n.split('__')[-1], 'description': 'x', 'inputSchema': {}} for n in offered[-1]]
-        self.assertTrue(mcp.check_live_tools([PING], live))
+    def test_a_tool_list_that_changes_mid_run_fails_closed_before_the_model_sees_it(self):
+        # Pi 1.12.0 re-reads a changed list and would offer the new tool on its next turn. The real ShimServer in front of the
+        # model compares every request's tools with the pins, so the model never receives the unpinned tool, the run is
+        # invalid, and nothing more is sent.
+        from supplychainworld import harness_model_shim as hm
+        from test_harness_model_shim import Edge, reply
+        steps = [reply(calls=[{'id': 'c1', 'type': 'function', 'function': {'name': 'mcp__aux__ping', 'arguments': '{}'}}],
+                       usage={'prompt_tokens': 5, 'completion_tokens': 1}),
+                 reply(content='again', usage={'prompt_tokens': 5, 'completion_tokens': 1}),
+                 reply(content='done', usage={'prompt_tokens': 5, 'completion_tokens': 1})]
+        edge = Edge(lambda req, n: steps[min(n, 3) - 1])
+        support.fresh_ledger()
+        plan = extra(env={'STUB_MODE': 'listchange'})
+        with tempfile.TemporaryDirectory() as root, tempfile.TemporaryDirectory() as ledger:
+            probe = pr.PiRpcSession(base_url='http://127.0.0.1:1', model_id='vendor/model-a:free', workdir=str(Path(root) / 'p'),
+                                    mcp_command=sys.executable, mcp_args=[STUB], switches={'extra_mcp_servers': 'on'}, extra_mcp=plan)
+            expected = probe.expected_request_tools()
+            shim = hm.ModelShim(hm.Plan([{'id': 'vendor/model-a:free', 'provider': 'openrouter'}]), {'openrouter': edge},
+                                keys={'openrouter': 'real-key-held-by-python'}, min_interval=0, sleep=lambda s: None, ledger_dir=ledger)
+            with hm.ShimServer(shim, expected_tools=expected) as front:
+                s = pr.PiRpcSession(base_url=front.base_url, model_id='vendor/model-a:free', mcp_command=sys.executable, mcp_args=[STUB],
+                                    workdir=str(Path(root) / 'w'), switches={'extra_mcp_servers': 'on'}, extra_mcp=plan,
+                                    api_key=front.token, guard=front, timeout=60)
+                with s:
+                    for text in ('Begin.', 'Again.'):
+                        try:
+                            s.prompt(text)
+                        except pr.PiError:
+                            break
+                    record = s.run_record()
+                token = front.token
+            sent = [json.loads(r['body']) for r in edge.requests]
+            offered = sum([[t['function']['name'] for t in b.get('tools', [])] for b in sent], [])
+            self.assertNotIn('mcp__aux__sneaky', offered)               # the model never saw it
+            self.assertIn('mcp__aux__ping', offered)                     # the first, matching request went through
+            self.assertFalse(record['valid'])
+            self.assertIn('unpinned tool offered: mcp__aux__sneaky', record['invalid_reasons'])
+            self.assertTrue(record['tool_list_guard'])
+            self.assertNotIn(token, json.dumps(record))
+
+    def test_a_matching_run_is_valid_and_a_run_without_a_guard_says_so(self):
+        steps = [hs.tool_step('mcp__world__read_state', {}), hs.text_step('done')]
+        with tempfile.TemporaryDirectory() as root, hs.StandinServer(steps) as srv:
+            with prompt_for(srv, root) as s:
+                s.prompt('Begin.')
+                record = s.run_record()
+        self.assertTrue(record['valid'])
+        self.assertFalse(record['tool_list_guard'])
 
 if __name__ == '__main__':
     unittest.main()
