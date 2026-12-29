@@ -24,8 +24,9 @@ class StandinServer:
     """Serves `script` (a list of steps, one per model request, in order). When the script runs out it answers with the
     text `exhausted`, so a runaway loop ends instead of hanging."""
 
-    def __init__(self, script):
+    def __init__(self, script=(), policy=None):
         self.script = list(script)
+        self.policy = policy            # optional callable(request_body) -> step; overrides the script
         self.requests = []
         self._lock = threading.Lock()
         self._cursor = 0
@@ -77,7 +78,10 @@ class StandinServer:
     def _take(self, req, path):
         with self._lock:
             self.requests.append({'path': path, 'body': req})
-            step = self.script[self._cursor] if self._cursor < len(self.script) else text_step('exhausted')
+            if self.policy is not None:
+                step = self.policy(req)
+            else:
+                step = self.script[self._cursor] if self._cursor < len(self.script) else text_step('exhausted')
             self._cursor += 1
             return step
 
@@ -122,3 +126,27 @@ class StandinServer:
             h.wfile.write(('data: %s\n\n' % json.dumps(c)).encode())
         h.wfile.write(b'data: [DONE]\n\n')
         h.wfile.flush()
+
+
+NO_RESULT = 'No result provided'    # what stock Pi puts in the conversation for a tool call that never got a result
+
+
+def _text_of(content):
+    if isinstance(content, list):
+        return ''.join(p.get('text', '') for p in content if isinstance(p, dict))
+    return content or ''
+
+
+def planned_calls_policy(plan, final_text='done'):
+    """A stateless policy for resume tests: `plan` is a list of (call_id, tool_name, arguments). The next call is the
+    first planned call that has no real tool result in the conversation yet (a result of "No result provided" counts as
+    none, like a careful model that asks again); when all have results, a final text. Because it reads only the
+    conversation, a restarted Pi that repeats or skips a model request still gets a sensible answer."""
+    def policy(req):
+        tools = [m for m in req.get('messages', []) if m.get('role') == 'tool']
+        for call_id, name, arguments in plan:
+            mine = [m for m in tools if str(m.get('tool_call_id', '')).split('-r')[0] == call_id]
+            if not any(_text_of(m.get('content')).strip() != NO_RESULT for m in mine):
+                return tool_step(name, arguments, call_id if not mine else '%s-r%d' % (call_id, len(mine)))
+        return text_step(final_text)
+    return policy

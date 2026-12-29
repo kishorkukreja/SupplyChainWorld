@@ -15,6 +15,10 @@ from pathlib import Path
 TOOLS = json.loads((Path(__file__).resolve().parents[2] / 'harness' / 'pi' / 'bare' / 'world_tools.json').read_text())
 LOG = os.environ.get('STUB_LOG')
 SEEN = {}
+if LOG and os.path.exists(LOG):   # a restarted stub remembers what was applied (the real world rebuilds by replay)
+    for _line in open(LOG):
+        _rec = json.loads(_line)
+        SEEN.setdefault(_rec['key'], 'ok: %s done' % _rec['tool'])
 
 
 def send(obj):
@@ -30,6 +34,8 @@ def call_key(name, args):
 def handle(msg):
     method, mid = msg.get('method'), msg.get('id')
     if method == 'initialize':
+        if os.environ.get('STUB_ENV_DUMP'):
+            Path(os.environ['STUB_ENV_DUMP']).write_text(json.dumps(sorted(os.environ)))
         send({'jsonrpc': '2.0', 'id': mid, 'result': {
             'protocolVersion': msg['params'].get('protocolVersion', '2025-06-18'),
             'capabilities': {'tools': {}}, 'serverInfo': {'name': 'scw-stub', 'version': '0'}}})

@@ -57,7 +57,7 @@ class PiRpcSession:
     """A Pi RPC process. Use as a context manager; `prompt()` runs one prompt to the end and returns its events."""
 
     def __init__(self, *, base_url, model_id, workdir=None, mcp_command=None, mcp_args=(), mcp_env=None,
-                 session_dir=None, resume=False, switches=None, timeout=60):
+                 session_dir=None, resume=False, switches=None, timeout=60, extra_env=None):
         hc.validate_switches(switches)
         self.config = hc.build_config(switches)
         self.config_hash = hc.config_hash(self.config)
@@ -74,6 +74,7 @@ class PiRpcSession:
         prompt, _ = hc.load_bare_inputs()
         self.system_prompt = prompt
         self.resume = resume
+        self.extra_env = dict(extra_env or {})
         self.events, self._pending, self._proc = [], {}, None
         self._cv = threading.Condition()
         self._next_id = 0
@@ -96,6 +97,7 @@ class PiRpcSession:
                if not k.endswith('_API_KEY') and not k.endswith('_TOKEN') and k not in ('HTTP_PROXY', 'HTTPS_PROXY', 'http_proxy', 'https_proxy')}
         env['PI_OFFLINE'] = '1'
         env['NO_PROXY'] = '127.0.0.1,localhost'
+        env.update(self.extra_env)
         self._proc = subprocess.Popen(self.command_line(), cwd=self.cwd, env=env, stdin=subprocess.PIPE,
                                       stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         threading.Thread(target=self._read_stdout, daemon=True).start()
@@ -182,3 +184,15 @@ class PiRpcSession:
             return self.events[start:]
         self._wait(lambda: any(e.get('type') == 'agent_settled' for e in self.events[start:]), 'agent_settled')
         return self.events[start:]
+
+    # ---- the harness's own record of a session (not the evidence: the world's record is)
+    def tool_calls(self):
+        return [{'id': e.get('toolCallId'), 'name': e.get('toolName'), 'args': e.get('args')}
+                for e in self.events if e.get('type') == 'tool_execution_start']
+
+    def run_record(self):
+        """What the harness keeps about this Pi session. Every run carries the config hash and the full config."""
+        pi_version = subprocess.run([pi_binary(), '--version'], capture_output=True, text=True).stdout.strip()
+        return {'schema': 'harness-run-1', 'config_hash': self.config_hash, 'config': self.config,
+                'pi_version_reported': pi_version, 'node_version': node_version(),
+                'tool_calls': self.tool_calls(), 'event_count': len(self.events)}
