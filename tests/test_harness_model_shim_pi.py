@@ -28,6 +28,7 @@ class PiThroughTheShim(unittest.TestCase):
                                 sleep=lambda s: None, ledger_dir=ledger)
             srv = hm.ShimServer(shim)
             srv.__enter__()
+            self.token = srv.token
             try:
                 return self._pi(shim, edge, srv, root, model)
             finally:
@@ -36,8 +37,10 @@ class PiThroughTheShim(unittest.TestCase):
     def _pi(self, shim, edge, srv, root, model):
         if True:
             with pr.PiRpcSession(base_url=srv.base_url, model_id=model, workdir=str(Path(root) / 'w'),
-                                 mcp_command=sys.executable, mcp_args=[STUB]) as s:
+                                 mcp_command=sys.executable, mcp_args=[STUB], api_key=srv.token) as s:
                 events = s.prompt('Begin.')
+                self.assertNotIn(srv.token, json.dumps(s.run_record()))
+                self.assertNotIn(srv.token, '\n'.join(s.stderr_lines))
         return shim, edge, events
 
     def test_both_providers_through_real_pi(self):
@@ -50,7 +53,7 @@ class PiThroughTheShim(unittest.TestCase):
                     sent = json.loads(r['body'])
                     self.assertEqual(sent['model'], model)
                     self.assertEqual([t['function']['name'] for t in sent['tools']], SIX)
-                    self.assertNotIn(pr.DUMMY_KEY, r['body'].decode() + json.dumps(r['headers']))               # Pi's dummy key goes nowhere
+                    self.assertNotIn(self.token, r['body'].decode() + json.dumps(r['headers']))                    # the run token goes nowhere upstream
                     self.assertEqual(r['headers']['Authorization'], 'Bearer real-key-held-by-python')
                     self.assertTrue(set(sent) <= {'model', 'messages', 'tools', 'tool_choice', 'temperature', 'max_tokens', 'parallel_tool_calls'})
                 self.assertEqual(shim.accounting()[provider]['requests'], 2)
@@ -76,7 +79,7 @@ class NoOtherNetworkCallThroughTheShim(unittest.TestCase):
                 with hm.ShimServer(shim) as srv:
                     px = {'HTTP_PROXY': canary.url, 'HTTPS_PROXY': canary.url, 'ALL_PROXY': canary.url}
                     with pr.PiRpcSession(base_url=srv.base_url, model_id='sarvam-105b', workdir=str(Path(root) / 'w'),
-                                         mcp_command=sys.executable, mcp_args=[STUB], extra_env=px) as s:
+                                         mcp_command=sys.executable, mcp_args=[STUB], extra_env=px, api_key=srv.token) as s:
                         s.prompt('Begin.')
             self.assertEqual(len(edge.requests), 1)         # the shim's mock edge is the only place a request went
             self.assertEqual(canary.hits, 0)                # nothing else tried to leave the machine

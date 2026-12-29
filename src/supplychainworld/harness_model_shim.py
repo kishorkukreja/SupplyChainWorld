@@ -19,6 +19,8 @@ This module has NO network code. The caller passes the base transports. Tests pa
 committed plan, and builds its transports outside this module. Nothing here says anything about model ability.
 """
 import fcntl
+import hmac
+import secrets
 import json
 import os
 import threading
@@ -107,6 +109,26 @@ def translate_json_in_text(content, tool_names):
     return {'id': 'call_t1', 'type': 'function', 'function': {'name': name, 'arguments': json.dumps(args)}}
 
 
+# HTTP 4xx statuses that clearly mean "the provider refused the request before generating anything". Any other 4xx (408
+# request timeout, 499 client closed, 409, 425, 5xx-like oddities) may have been processed and billed.
+CLEARLY_NOT_BILLED = frozenset({400, 401, 403, 404, 405, 413, 415, 422, 429})
+
+
+class BillingSafeTransport:
+    """Sits under the frozen `SarvamTransport` (which stays as it is). A 4xx that is not clearly a pre-generation refusal is
+    reported upward as a 504, which the frozen transport already counts at the worst case. 402 passes through (credits
+    exhausted, handled by the frozen transport)."""
+
+    def __init__(self, base):
+        self.base = base
+
+    def __call__(self, request):
+        status, headers, raw = self.base(request)
+        if isinstance(status, int) and 400 <= status < 500 and status != 402 and status not in CLEARLY_NOT_BILLED:
+            return 504, headers, raw
+        return status, headers, raw
+
+
 class ModelShim:
     def __init__(self, plan, transports=None, *, keys=None, ledger_dir=None, sleep=time.sleep, clock=time.monotonic,
                  min_interval=ev.MIN_INTERVAL_SECONDS):
@@ -130,7 +152,7 @@ class ModelShim:
         for provider in PROVIDERS:
             base = transports.get(provider) or no_transport
             if provider == 'sarvam':
-                base = sa.SarvamTransport(base, self.spend)
+                base = sa.SarvamTransport(BillingSafeTransport(base), self.spend)
             self.guards[provider] = ev.Guard(base, total_cap=plan.max_requests, sleep=sleep, clock=clock, min_interval=min_interval,
                                              ledger_path=f'{ledger_dir}/{provider}_requests.jsonl' if ledger_dir else None,
                                              private_strings=[k for k in self._keys.values() if k])
@@ -301,8 +323,13 @@ def sse_chunks(body):
 
 
 class ShimServer:
-    def __init__(self, shim, port=0):
+    """Local service for the Pi process our runner starts. Every request must carry the per-run token as a bearer key
+    (Pi sends its configured apiKey that way), a Host of this server, and no Origin header (a browser always sends one on a
+    cross-site request; Pi does not). The token is random per server, never logged, and never part of a run record."""
+
+    def __init__(self, shim, port=0, token=None):
         owner = self
+        self.token = token or secrets.token_urlsafe(24)
 
         class Handler(BaseHTTPRequestHandler):
             timeout = 30          # a client that promises more bytes than it sends cannot hold a thread for ever
@@ -318,10 +345,26 @@ class ShimServer:
                 self.end_headers()
                 self.wfile.write(data)
 
+            def _allowed(self):
+                port = owner._httpd.server_address[1]
+                if self.headers.get('Host') not in ('127.0.0.1:%d' % port, 'localhost:%d' % port):
+                    return self._send(403, {'error': {'message': 'host not allowed; not sent', 'code': 403}}) and False
+                if self.headers.get('Origin') is not None:
+                    return self._send(403, {'error': {'message': 'cross-origin request refused; not sent', 'code': 403}}) and False
+                auth = self.headers.get('Authorization') or ''
+                given = auth[7:] if auth.startswith('Bearer ') else ''
+                if not hmac.compare_digest(given.encode(), owner.token.encode()):
+                    return self._send(401, {'error': {'message': 'caller not recognised; not sent', 'code': 401}}) and False
+                return True
+
             def do_GET(self):
+                if not self._allowed():
+                    return
                 self._send(*owner.shim.handle('GET', self.path))
 
             def do_POST(self):
+                if not self._allowed():
+                    return
                 try:
                     n = int(self.headers.get('Content-Length') or 0)
                 except ValueError:

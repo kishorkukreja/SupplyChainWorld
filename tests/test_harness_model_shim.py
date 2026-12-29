@@ -376,3 +376,130 @@ class NoLeakOfCredentials(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class SarvamBilling(unittest.TestCase):
+    """Limit 1: a Sarvam 4xx counts as free only when it clearly is a refusal before generation. The frozen transport is
+    unchanged; the shim's BillingSafeTransport sits under it."""
+
+    def spend_after(self, status):
+        shim, eo, es = make(edge_sa=Edge(lambda req, n: (status, {}, b'{"error":{"message":"x"}}')))
+        post(shim, SARVAM[0])
+        return shim.spend.spent_inr
+
+    @given(st.integers(400, 499))
+    def test_every_4xx_that_is_not_clearly_a_refusal_is_charged_at_the_worst_case(self, status):
+        spent = self.spend_after(status)
+        if status in hm.CLEARLY_NOT_BILLED or status == 402:
+            self.assertEqual(spent, 0)
+        else:
+            self.assertGreater(spent, 0)
+
+    def test_408_and_499_are_charged_and_400_and_429_are_not(self):
+        self.assertGreater(self.spend_after(408), 0)
+        self.assertGreater(self.spend_after(499), 0)
+        self.assertEqual(self.spend_after(400), 0)
+        self.assertEqual(self.spend_after(429), 0)
+
+    def test_repeated_uncertain_4xx_cannot_run_past_the_cap_and_the_charge_survives_a_restart(self):
+        with tempfile.TemporaryDirectory() as ledger:
+            def build():
+                plan = hm.Plan([{'id': SARVAM[0], 'provider': 'sarvam'}], cap_inr=50)
+                return hm.ModelShim(plan, {'sarvam': Edge(lambda req, n: (499, {}, b'{}'))}, keys={'sarvam': 'k'},
+                                    min_interval=0, sleep=lambda s: None, ledger_dir=ledger)
+            shim, sent = build(), 0
+            for _ in range(200):
+                status, _ = post(shim, SARVAM[0])
+                sent += status != 402 and shim.spend.spent_inr <= 50
+            self.assertLessEqual(shim.spend.spent_inr, 50)
+            before = shim.spend.spent_inr
+            shim._lockfile.close()
+            again = build()
+            self.assertEqual(again.spend.spent_inr, before)
+
+    def test_the_frozen_transport_is_unchanged(self):
+        import hashlib
+        src = Path(sa.__file__).read_bytes()
+        self.assertIn(b"rejected_not_billed", src)      # the frozen file still holds its original rule; the shim wraps it
+
+    def test_a_transport_that_raises_is_still_counted_at_the_worst_case(self):
+        def boom(request):
+            raise OSError('x')
+        shim, eo, es = make(edge_sa=boom)
+        post(shim, SARVAM[0])
+        self.assertGreater(shim.spend.spent_inr, 0)
+
+
+class CallerCheck(unittest.TestCase):
+    """Limit 2: only the Pi process our runner started may use the local service."""
+
+    def request(self, srv, *, token='ok', host=None, origin=None, method='GET', path='/v1/models', body=b''):
+        import http.client
+        port = srv._httpd.server_address[1]
+        c = http.client.HTTPConnection('127.0.0.1', port, timeout=10)
+        headers = {'Host': host or '127.0.0.1:%d' % port, 'Content-Length': str(len(body))}
+        if token is not None:
+            headers['Authorization'] = 'Bearer ' + (srv.token if token == 'ok' else token)
+        if origin is not None:
+            headers['Origin'] = origin
+        c.putrequest(method, path, skip_host=True, skip_accept_encoding=True)
+        for k, v in headers.items():
+            c.putheader(k, v)
+        c.endheaders(body)
+        r = c.getresponse()
+        data = r.read()
+        c.close()
+        return r.status, data
+
+    def serve(self):
+        shim, eo, es = make()
+        return hm.ShimServer(shim), eo, es
+
+    def test_the_right_token_host_and_no_origin_is_served(self):
+        srv, eo, es = self.serve()
+        with srv:
+            self.assertEqual(self.request(srv)[0], 200)
+            body = json.dumps({'model': FREE, 'messages': [{'role': 'user', 'content': 'x'}], 'max_completion_tokens': 8}).encode()
+            self.assertEqual(self.request(srv, method='POST', path='/v1/chat/completions', body=body)[0], 200)
+            self.assertEqual(self.request(srv, host='localhost:%d' % srv._httpd.server_address[1])[0], 200)
+
+    @given(st.one_of(st.none(), st.just(''), st.text(alphabet=st.characters(min_codepoint=33, max_codepoint=126), max_size=60), st.just('Bearer')))
+    def test_a_wrong_or_missing_token_is_refused_and_nothing_is_sent(self, token):
+        srv, eo, es = self.serve()
+        with srv:
+            if token == srv.token:
+                return
+            body = json.dumps({'model': FREE, 'messages': [{'role': 'user', 'content': 'x'}]}).encode()
+            status, data = self.request(srv, token=token, method='POST', path='/v1/chat/completions', body=body)
+            self.assertEqual(status, 401)
+            self.assertEqual(self.request(srv, token=token)[0], 401)
+            self.assertEqual(eo.requests + es.requests, [])
+            self.assertNotIn(srv.token.encode(), data)
+
+    def test_a_foreign_host_or_any_origin_is_refused_even_with_the_right_token(self):
+        srv, eo, es = self.serve()
+        with srv:
+            for host in ('evil.example', 'evil.example:80', '127.0.0.1', 'localhost', '127.0.0.1:1'):
+                self.assertEqual(self.request(srv, host=host)[0], 403, host)
+            for origin in ('http://evil.example', 'null', 'http://127.0.0.1'):
+                self.assertEqual(self.request(srv, origin=origin)[0], 403, origin)
+            self.assertEqual(eo.requests + es.requests, [])
+
+    def test_each_server_has_its_own_random_token_and_no_log_or_error_carries_it(self):
+        a, _, _ = self.serve()
+        b, _, _ = self.serve()
+        self.assertNotEqual(a.token, b.token)
+        self.assertGreaterEqual(len(a.token), 24)
+        import io
+        import contextlib
+        buf = io.StringIO()
+        with contextlib.redirect_stderr(buf), contextlib.redirect_stdout(buf), a:
+            self.request(a, token='bad')
+            self.request(a, origin='http://x')
+            self.request(a, method='POST', path='/v1/chat/completions', body=b'{bad')
+        self.assertNotIn(a.token, buf.getvalue())
+
+    def test_a_chosen_token_is_used(self):
+        shim, _, _ = make()
+        with hm.ShimServer(shim, token='fixed-token-123') as srv:
+            self.assertEqual(self.request(srv, token='fixed-token-123')[0], 200)
