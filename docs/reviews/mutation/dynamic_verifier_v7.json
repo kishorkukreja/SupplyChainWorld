@@ -1,0 +1,1300 @@
+{
+ "module": "src/supplychainworld/dynamic_verifier_v7.py",
+ "sites_total": 1004,
+ "sites_covered": 892,
+ "sites_uncovered": 112,
+ "sampled": 60,
+ "formatting_sensitive": [],
+ "mutants": [
+  {
+   "line": 83,
+   "kind": "str-const",
+   "status": "survived",
+   "tests_run": 15,
+   "seconds": 29.7,
+   "killed_files": [],
+   "survived_files": [
+    "tests/test_s01_v7_e2e.py",
+    "tests/test_s01_v7_observations_property.py",
+    "tests/test_s01_v7_property.py",
+    "tests/test_s01_v7_quantity_property.py"
+   ],
+   "first_failure_per_file": {}
+  },
+  {
+   "line": 90,
+   "kind": "str-const",
+   "status": "killed",
+   "tests_run": 60,
+   "seconds": 316.7,
+   "killed_files": [
+    "tests/test_eval19_v5.py",
+    "tests/test_s01_v7_e2e.py",
+    "tests/test_s01_v7_observations_property.py",
+    "tests/test_s01_v7_property.py",
+    "tests/test_s01_v7_quantity_property.py"
+   ],
+   "survived_files": [
+    "tests/test_dynamic_v7.py",
+    "tests/test_eval19_v5_run_e2e.py",
+    "tests/test_eval19_v5_run_fuzz.py",
+    "tests/test_tracing_v2.py"
+   ],
+   "first_failure_per_file": {
+    "tests/test_eval19_v5.py": "tests/test_eval19_v5.py::E2E::test_a_zero_quantity_release_is_refused_by_the_world_changes_nothing_and_the_episode_goes_on",
+    "tests/test_s01_v7_e2e.py": "tests/test_s01_v7_e2e.py::AllTwentyFiveEpisodes::test_every_corruption_case_is_rejected_as_expected",
+    "tests/test_s01_v7_observations_property.py": "tests/test_s01_v7_observations_property.py::ChangesOnlyObservations::test_read_state_returns_the_complete_current_view_and_does_not_disturb_the_chain",
+    "tests/test_s01_v7_property.py": "tests/test_s01_v7_property.py::Properties_v07::test_replay_reproduces_state_and_scorecard_and_verifier_accepts",
+    "tests/test_s01_v7_quantity_property.py": "tests/test_s01_v7_quantity_property.py::QuantityProperties::test_a_record_that_accepted_a_non_positive_quantity_is_rejected_by_the_checker"
+   }
+  },
+  {
+   "line": 96,
+   "kind": "return-none",
+   "status": "killed",
+   "tests_run": 41,
+   "seconds": 316.4,
+   "killed_files": [
+    "tests/test_eval19_v5.py",
+    "tests/test_s01_v7_e2e.py",
+    "tests/test_s01_v7_observations_property.py",
+    "tests/test_s01_v7_property.py"
+   ],
+   "survived_files": [
+    "tests/test_dynamic_v7.py",
+    "tests/test_eval19_v5_run_e2e.py",
+    "tests/test_eval19_v5_run_fuzz.py",
+    "tests/test_s01_v7_quantity_property.py",
+    "tests/test_tracing_v2.py"
+   ],
+   "first_failure_per_file": {
+    "tests/test_eval19_v5.py": "tests/test_eval19_v5.py::E2E::test_a_zero_quantity_release_is_refused_by_the_world_changes_nothing_and_the_episode_goes_on",
+    "tests/test_s01_v7_e2e.py": "tests/test_s01_v7_e2e.py::AllTwentyFiveEpisodes::test_every_corruption_case_is_rejected_as_expected",
+    "tests/test_s01_v7_observations_property.py": "tests/test_s01_v7_observations_property.py::ChangesOnlyObservations::test_the_recorded_transcript_replays_exactly_and_the_whole_run_passes_the_checker",
+    "tests/test_s01_v7_property.py": "tests/test_s01_v7_property.py::Properties_v07::test_replay_reproduces_state_and_scorecard_and_verifier_accepts"
+   }
+  },
+  {
+   "line": 111,
+   "kind": "negate-test",
+   "status": "killed",
+   "tests_run": 52,
+   "seconds": 317.4,
+   "killed_files": [
+    "tests/test_eval19_v5.py",
+    "tests/test_s01_v7_e2e.py",
+    "tests/test_s01_v7_observations_property.py",
+    "tests/test_s01_v7_property.py",
+    "tests/test_s01_v7_quantity_property.py"
+   ],
+   "survived_files": [
+    "tests/test_dynamic_v7.py",
+    "tests/test_eval19_v5_run_e2e.py",
+    "tests/test_eval19_v5_run_fuzz.py",
+    "tests/test_tracing_v2.py"
+   ],
+   "first_failure_per_file": {
+    "tests/test_eval19_v5.py": "tests/test_eval19_v5.py::E2E::test_a_zero_quantity_release_is_refused_by_the_world_changes_nothing_and_the_episode_goes_on",
+    "tests/test_s01_v7_e2e.py": "tests/test_s01_v7_e2e.py::AllTwentyFiveEpisodes::test_every_corruption_case_is_rejected_as_expected",
+    "tests/test_s01_v7_observations_property.py": "tests/test_s01_v7_observations_property.py::ChangesOnlyObservations::test_the_recorded_transcript_replays_exactly_and_the_whole_run_passes_the_checker",
+    "tests/test_s01_v7_property.py": "tests/test_s01_v7_property.py::Properties_v07::test_replay_reproduces_state_and_scorecard_and_verifier_accepts",
+    "tests/test_s01_v7_quantity_property.py": "tests/test_s01_v7_quantity_property.py::QuantityProperties::test_a_record_that_accepted_a_non_positive_quantity_is_rejected_by_the_checker"
+   }
+  },
+  {
+   "line": 147,
+   "kind": "compare",
+   "status": "survived",
+   "tests_run": 45,
+   "seconds": 18.2,
+   "killed_files": [],
+   "survived_files": [
+    "tests/test_dynamic_v7.py",
+    "tests/test_eval19_v5.py",
+    "tests/test_eval19_v5_run_e2e.py",
+    "tests/test_eval19_v5_run_fuzz.py",
+    "tests/test_s01_v7_e2e.py",
+    "tests/test_s01_v7_observations_property.py",
+    "tests/test_s01_v7_property.py",
+    "tests/test_s01_v7_quantity_property.py",
+    "tests/test_tracing_v2.py"
+   ],
+   "first_failure_per_file": {}
+  },
+  {
+   "line": 149,
+   "kind": "str-const",
+   "status": "killed",
+   "tests_run": 45,
+   "seconds": 26.4,
+   "killed_files": [
+    "tests/test_eval19_v5.py",
+    "tests/test_s01_v7_e2e.py",
+    "tests/test_s01_v7_observations_property.py",
+    "tests/test_s01_v7_property.py",
+    "tests/test_s01_v7_quantity_property.py"
+   ],
+   "survived_files": [
+    "tests/test_dynamic_v7.py",
+    "tests/test_eval19_v5_run_e2e.py",
+    "tests/test_eval19_v5_run_fuzz.py",
+    "tests/test_tracing_v2.py"
+   ],
+   "first_failure_per_file": {
+    "tests/test_eval19_v5.py": "tests/test_eval19_v5.py::E2E::test_a_zero_quantity_release_is_refused_by_the_world_changes_nothing_and_the_episode_goes_on",
+    "tests/test_s01_v7_e2e.py": "tests/test_s01_v7_e2e.py::AllTwentyFiveEpisodes::test_every_corruption_case_is_rejected_as_expected",
+    "tests/test_s01_v7_observations_property.py": "tests/test_s01_v7_observations_property.py::ChangesOnlyObservations::test_the_recorded_transcript_replays_exactly_and_the_whole_run_passes_the_checker",
+    "tests/test_s01_v7_property.py": "tests/test_s01_v7_property.py::Properties_v07::test_replay_reproduces_state_and_scorecard_and_verifier_accepts",
+    "tests/test_s01_v7_quantity_property.py": "tests/test_s01_v7_quantity_property.py::QuantityProperties::test_a_record_that_accepted_a_non_positive_quantity_is_rejected_by_the_checker"
+   }
+  },
+  {
+   "line": 150,
+   "kind": "negate-test",
+   "status": "killed",
+   "tests_run": 45,
+   "seconds": 316.8,
+   "killed_files": [
+    "tests/test_eval19_v5.py",
+    "tests/test_s01_v7_e2e.py",
+    "tests/test_s01_v7_observations_property.py",
+    "tests/test_s01_v7_property.py",
+    "tests/test_s01_v7_quantity_property.py"
+   ],
+   "survived_files": [
+    "tests/test_dynamic_v7.py",
+    "tests/test_eval19_v5_run_e2e.py",
+    "tests/test_eval19_v5_run_fuzz.py",
+    "tests/test_tracing_v2.py"
+   ],
+   "first_failure_per_file": {
+    "tests/test_eval19_v5.py": "tests/test_eval19_v5.py::E2E::test_a_zero_quantity_release_is_refused_by_the_world_changes_nothing_and_the_episode_goes_on",
+    "tests/test_s01_v7_e2e.py": "tests/test_s01_v7_e2e.py::AllTwentyFiveEpisodes::test_every_corruption_case_is_rejected_as_expected",
+    "tests/test_s01_v7_observations_property.py": "tests/test_s01_v7_observations_property.py::ChangesOnlyObservations::test_the_recorded_transcript_replays_exactly_and_the_whole_run_passes_the_checker",
+    "tests/test_s01_v7_property.py": "tests/test_s01_v7_property.py::Properties_v07::test_replay_reproduces_state_and_scorecard_and_verifier_accepts",
+    "tests/test_s01_v7_quantity_property.py": "tests/test_s01_v7_quantity_property.py::PinnedExamples::test_the_v06_world_accepted_zero_and_the_v07_checker_would_not_pass_that_record"
+   }
+  },
+  {
+   "line": 159,
+   "kind": "not",
+   "status": "killed",
+   "tests_run": 14,
+   "seconds": 11.3,
+   "killed_files": [
+    "tests/test_s01_v7_quantity_property.py"
+   ],
+   "survived_files": [
+    "tests/test_eval19_v5.py",
+    "tests/test_s01_v7_e2e.py",
+    "tests/test_s01_v7_observations_property.py",
+    "tests/test_s01_v7_property.py"
+   ],
+   "first_failure_per_file": {
+    "tests/test_s01_v7_quantity_property.py": "tests/test_s01_v7_quantity_property.py::QuantityProperties::test_a_record_that_accepted_a_non_positive_quantity_is_rejected_by_the_checker"
+   }
+  },
+  {
+   "line": 160,
+   "kind": "str-const",
+   "status": "killed",
+   "tests_run": 12,
+   "seconds": 33.1,
+   "killed_files": [
+    "tests/test_s01_v7_e2e.py",
+    "tests/test_s01_v7_observations_property.py",
+    "tests/test_s01_v7_property.py",
+    "tests/test_s01_v7_quantity_property.py"
+   ],
+   "survived_files": [],
+   "first_failure_per_file": {
+    "tests/test_s01_v7_e2e.py": "tests/test_s01_v7_e2e.py::AllTwentyFiveEpisodes::test_the_gates_pass_except_the_practitioner_review_gate",
+    "tests/test_s01_v7_observations_property.py": "tests/test_s01_v7_observations_property.py::ChangesOnlyObservations::test_the_recorded_transcript_replays_exactly_and_the_whole_run_passes_the_checker",
+    "tests/test_s01_v7_property.py": "tests/test_s01_v7_property.py::Properties_v07::test_replay_reproduces_state_and_scorecard_and_verifier_accepts",
+    "tests/test_s01_v7_quantity_property.py": "tests/test_s01_v7_quantity_property.py::QuantityProperties::test_a_record_that_accepted_a_non_positive_quantity_is_rejected_by_the_checker"
+   }
+  },
+  {
+   "line": 170,
+   "kind": "boolop",
+   "status": "killed",
+   "tests_run": 15,
+   "seconds": 26.2,
+   "killed_files": [
+    "tests/test_eval19_v5.py",
+    "tests/test_s01_v7_e2e.py",
+    "tests/test_s01_v7_observations_property.py",
+    "tests/test_s01_v7_property.py",
+    "tests/test_s01_v7_quantity_property.py"
+   ],
+   "survived_files": [],
+   "first_failure_per_file": {
+    "tests/test_eval19_v5.py": "tests/test_eval19_v5.py::E2E::test_a_zero_quantity_release_is_refused_by_the_world_changes_nothing_and_the_episode_goes_on",
+    "tests/test_s01_v7_e2e.py": "tests/test_s01_v7_e2e.py::AllTwentyFiveEpisodes::test_the_gates_pass_except_the_practitioner_review_gate",
+    "tests/test_s01_v7_observations_property.py": "tests/test_s01_v7_observations_property.py::ChangesOnlyObservations::test_the_recorded_transcript_replays_exactly_and_the_whole_run_passes_the_checker",
+    "tests/test_s01_v7_property.py": "tests/test_s01_v7_property.py::Properties_v07::test_replay_reproduces_state_and_scorecard_and_verifier_accepts",
+    "tests/test_s01_v7_quantity_property.py": "tests/test_s01_v7_quantity_property.py::QuantityProperties::test_a_record_that_accepted_a_non_positive_quantity_is_rejected_by_the_checker"
+   }
+  },
+  {
+   "line": 190,
+   "kind": "str-const",
+   "status": "survived",
+   "tests_run": 52,
+   "seconds": 19.8,
+   "killed_files": [],
+   "survived_files": [
+    "tests/test_dynamic_v7.py",
+    "tests/test_eval19_v5.py",
+    "tests/test_eval19_v5_run_e2e.py",
+    "tests/test_eval19_v5_run_fuzz.py",
+    "tests/test_s01_v7_e2e.py",
+    "tests/test_s01_v7_observations_property.py",
+    "tests/test_s01_v7_property.py",
+    "tests/test_s01_v7_quantity_property.py",
+    "tests/test_tracing_v2.py"
+   ],
+   "first_failure_per_file": {}
+  },
+  {
+   "line": 191,
+   "kind": "str-const",
+   "status": "survived",
+   "tests_run": 2,
+   "seconds": 9.5,
+   "killed_files": [],
+   "survived_files": [
+    "tests/test_s01_v7_e2e.py"
+   ],
+   "first_failure_per_file": {}
+  },
+  {
+   "line": 196,
+   "kind": "negate-test",
+   "status": "killed",
+   "tests_run": 52,
+   "seconds": 317.6,
+   "killed_files": [
+    "tests/test_eval19_v5.py",
+    "tests/test_s01_v7_e2e.py",
+    "tests/test_s01_v7_observations_property.py",
+    "tests/test_s01_v7_property.py",
+    "tests/test_s01_v7_quantity_property.py"
+   ],
+   "survived_files": [
+    "tests/test_dynamic_v7.py",
+    "tests/test_eval19_v5_run_e2e.py",
+    "tests/test_eval19_v5_run_fuzz.py",
+    "tests/test_tracing_v2.py"
+   ],
+   "first_failure_per_file": {
+    "tests/test_eval19_v5.py": "tests/test_eval19_v5.py::E2E::test_a_zero_quantity_release_is_refused_by_the_world_changes_nothing_and_the_episode_goes_on",
+    "tests/test_s01_v7_e2e.py": "tests/test_s01_v7_e2e.py::AllTwentyFiveEpisodes::test_every_corruption_case_is_rejected_as_expected",
+    "tests/test_s01_v7_observations_property.py": "tests/test_s01_v7_observations_property.py::ChangesOnlyObservations::test_the_recorded_transcript_replays_exactly_and_the_whole_run_passes_the_checker",
+    "tests/test_s01_v7_property.py": "tests/test_s01_v7_property.py::Properties_v07::test_replay_reproduces_state_and_scorecard_and_verifier_accepts",
+    "tests/test_s01_v7_quantity_property.py": "tests/test_s01_v7_quantity_property.py::QuantityProperties::test_a_record_that_accepted_a_non_positive_quantity_is_rejected_by_the_checker"
+   }
+  },
+  {
+   "line": 200,
+   "kind": "str-const",
+   "status": "survived",
+   "tests_run": 52,
+   "seconds": 19.0,
+   "killed_files": [],
+   "survived_files": [
+    "tests/test_dynamic_v7.py",
+    "tests/test_eval19_v5.py",
+    "tests/test_eval19_v5_run_e2e.py",
+    "tests/test_eval19_v5_run_fuzz.py",
+    "tests/test_s01_v7_e2e.py",
+    "tests/test_s01_v7_observations_property.py",
+    "tests/test_s01_v7_property.py",
+    "tests/test_s01_v7_quantity_property.py",
+    "tests/test_tracing_v2.py"
+   ],
+   "first_failure_per_file": {}
+  },
+  {
+   "line": 205,
+   "kind": "str-const",
+   "status": "killed",
+   "tests_run": 52,
+   "seconds": 59.2,
+   "killed_files": [
+    "tests/test_eval19_v5.py",
+    "tests/test_s01_v7_e2e.py",
+    "tests/test_s01_v7_observations_property.py",
+    "tests/test_s01_v7_property.py",
+    "tests/test_s01_v7_quantity_property.py"
+   ],
+   "survived_files": [
+    "tests/test_dynamic_v7.py",
+    "tests/test_eval19_v5_run_e2e.py",
+    "tests/test_eval19_v5_run_fuzz.py",
+    "tests/test_tracing_v2.py"
+   ],
+   "first_failure_per_file": {
+    "tests/test_eval19_v5.py": "tests/test_eval19_v5.py::E2E::test_a_zero_quantity_release_is_refused_by_the_world_changes_nothing_and_the_episode_goes_on",
+    "tests/test_s01_v7_e2e.py": "tests/test_s01_v7_e2e.py::AllTwentyFiveEpisodes::test_every_corruption_case_is_rejected_as_expected",
+    "tests/test_s01_v7_observations_property.py": "tests/test_s01_v7_observations_property.py::ChangesOnlyObservations::test_the_recorded_transcript_replays_exactly_and_the_whole_run_passes_the_checker",
+    "tests/test_s01_v7_property.py": "tests/test_s01_v7_property.py::Properties_v07::test_replay_reproduces_state_and_scorecard_and_verifier_accepts",
+    "tests/test_s01_v7_quantity_property.py": "tests/test_s01_v7_quantity_property.py::QuantityProperties::test_a_record_that_accepted_a_non_positive_quantity_is_rejected_by_the_checker"
+   }
+  },
+  {
+   "line": 206,
+   "kind": "str-const",
+   "status": "killed",
+   "tests_run": 3,
+   "seconds": 4.4,
+   "killed_files": [
+    "tests/test_s01_v7_e2e.py"
+   ],
+   "survived_files": [
+    "tests/test_s01_v7_property.py"
+   ],
+   "first_failure_per_file": {
+    "tests/test_s01_v7_e2e.py": "tests/test_s01_v7_e2e.py::AllTwentyFiveEpisodes::test_every_corruption_case_is_rejected_as_expected"
+   }
+  },
+  {
+   "line": 206,
+   "kind": "str-const",
+   "status": "killed",
+   "tests_run": 3,
+   "seconds": 4.7,
+   "killed_files": [
+    "tests/test_s01_v7_e2e.py"
+   ],
+   "survived_files": [
+    "tests/test_s01_v7_property.py"
+   ],
+   "first_failure_per_file": {
+    "tests/test_s01_v7_e2e.py": "tests/test_s01_v7_e2e.py::AllTwentyFiveEpisodes::test_every_corruption_case_is_rejected_as_expected"
+   }
+  },
+  {
+   "line": 219,
+   "kind": "str-const",
+   "status": "survived",
+   "tests_run": 4,
+   "seconds": 8.6,
+   "killed_files": [],
+   "survived_files": [
+    "tests/test_dynamic_v7.py",
+    "tests/test_s01_v7_e2e.py",
+    "tests/test_s01_v7_property.py"
+   ],
+   "first_failure_per_file": {}
+  },
+  {
+   "line": 222,
+   "kind": "compare",
+   "status": "killed",
+   "tests_run": 52,
+   "seconds": 318.2,
+   "killed_files": [
+    "tests/test_eval19_v5.py",
+    "tests/test_s01_v7_e2e.py",
+    "tests/test_s01_v7_observations_property.py",
+    "tests/test_s01_v7_property.py",
+    "tests/test_s01_v7_quantity_property.py"
+   ],
+   "survived_files": [
+    "tests/test_dynamic_v7.py",
+    "tests/test_eval19_v5_run_e2e.py",
+    "tests/test_eval19_v5_run_fuzz.py",
+    "tests/test_tracing_v2.py"
+   ],
+   "first_failure_per_file": {
+    "tests/test_eval19_v5.py": "tests/test_eval19_v5.py::E2E::test_a_zero_quantity_release_is_refused_by_the_world_changes_nothing_and_the_episode_goes_on",
+    "tests/test_s01_v7_e2e.py": "tests/test_s01_v7_e2e.py::AllTwentyFiveEpisodes::test_every_corruption_case_is_rejected_as_expected",
+    "tests/test_s01_v7_observations_property.py": "tests/test_s01_v7_observations_property.py::ChangesOnlyObservations::test_the_recorded_transcript_replays_exactly_and_the_whole_run_passes_the_checker",
+    "tests/test_s01_v7_property.py": "tests/test_s01_v7_property.py::Properties_v07::test_replay_reproduces_state_and_scorecard_and_verifier_accepts",
+    "tests/test_s01_v7_quantity_property.py": "tests/test_s01_v7_quantity_property.py::QuantityProperties::test_a_record_that_accepted_a_non_positive_quantity_is_rejected_by_the_checker"
+   }
+  },
+  {
+   "line": 230,
+   "kind": "str-const",
+   "status": "survived",
+   "tests_run": 52,
+   "seconds": 19.8,
+   "killed_files": [],
+   "survived_files": [
+    "tests/test_dynamic_v7.py",
+    "tests/test_eval19_v5.py",
+    "tests/test_eval19_v5_run_e2e.py",
+    "tests/test_eval19_v5_run_fuzz.py",
+    "tests/test_s01_v7_e2e.py",
+    "tests/test_s01_v7_observations_property.py",
+    "tests/test_s01_v7_property.py",
+    "tests/test_s01_v7_quantity_property.py",
+    "tests/test_tracing_v2.py"
+   ],
+   "first_failure_per_file": {}
+  },
+  {
+   "line": 234,
+   "kind": "negate-test",
+   "status": "killed",
+   "tests_run": 52,
+   "seconds": 317.7,
+   "killed_files": [
+    "tests/test_eval19_v5.py",
+    "tests/test_s01_v7_e2e.py",
+    "tests/test_s01_v7_observations_property.py",
+    "tests/test_s01_v7_property.py",
+    "tests/test_s01_v7_quantity_property.py"
+   ],
+   "survived_files": [
+    "tests/test_dynamic_v7.py",
+    "tests/test_eval19_v5_run_e2e.py",
+    "tests/test_eval19_v5_run_fuzz.py",
+    "tests/test_tracing_v2.py"
+   ],
+   "first_failure_per_file": {
+    "tests/test_eval19_v5.py": "tests/test_eval19_v5.py::E2E::test_a_zero_quantity_release_is_refused_by_the_world_changes_nothing_and_the_episode_goes_on",
+    "tests/test_s01_v7_e2e.py": "tests/test_s01_v7_e2e.py::AllTwentyFiveEpisodes::test_every_corruption_case_is_rejected_as_expected",
+    "tests/test_s01_v7_observations_property.py": "tests/test_s01_v7_observations_property.py::ChangesOnlyObservations::test_the_recorded_transcript_replays_exactly_and_the_whole_run_passes_the_checker",
+    "tests/test_s01_v7_property.py": "tests/test_s01_v7_property.py::Properties_v07::test_replay_reproduces_state_and_scorecard_and_verifier_accepts",
+    "tests/test_s01_v7_quantity_property.py": "tests/test_s01_v7_quantity_property.py::QuantityProperties::test_a_record_that_accepted_a_non_positive_quantity_is_rejected_by_the_checker"
+   }
+  },
+  {
+   "line": 252,
+   "kind": "compare",
+   "status": "killed",
+   "tests_run": 45,
+   "seconds": 26.5,
+   "killed_files": [
+    "tests/test_eval19_v5.py",
+    "tests/test_s01_v7_e2e.py",
+    "tests/test_s01_v7_observations_property.py",
+    "tests/test_s01_v7_property.py"
+   ],
+   "survived_files": [
+    "tests/test_eval19_v5_run_e2e.py",
+    "tests/test_eval19_v5_run_fuzz.py",
+    "tests/test_tracing_v2.py"
+   ],
+   "first_failure_per_file": {
+    "tests/test_eval19_v5.py": "tests/test_eval19_v5.py::E2E::test_a_zero_quantity_release_is_refused_by_the_world_changes_nothing_and_the_episode_goes_on",
+    "tests/test_s01_v7_e2e.py": "tests/test_s01_v7_e2e.py::AllTwentyFiveEpisodes::test_the_gates_pass_except_the_practitioner_review_gate",
+    "tests/test_s01_v7_observations_property.py": "tests/test_s01_v7_observations_property.py::ChangesOnlyObservations::test_the_recorded_transcript_replays_exactly_and_the_whole_run_passes_the_checker",
+    "tests/test_s01_v7_property.py": "tests/test_s01_v7_property.py::Properties_v07::test_replay_reproduces_state_and_scorecard_and_verifier_accepts"
+   }
+  },
+  {
+   "line": 255,
+   "kind": "boolop",
+   "status": "killed",
+   "tests_run": 38,
+   "seconds": 27.9,
+   "killed_files": [
+    "tests/test_eval19_v5.py",
+    "tests/test_s01_v7_e2e.py",
+    "tests/test_s01_v7_observations_property.py",
+    "tests/test_s01_v7_property.py"
+   ],
+   "survived_files": [
+    "tests/test_eval19_v5_run_e2e.py",
+    "tests/test_eval19_v5_run_fuzz.py",
+    "tests/test_tracing_v2.py"
+   ],
+   "first_failure_per_file": {
+    "tests/test_eval19_v5.py": "tests/test_eval19_v5.py::E2E::test_a_zero_quantity_release_is_refused_by_the_world_changes_nothing_and_the_episode_goes_on",
+    "tests/test_s01_v7_e2e.py": "tests/test_s01_v7_e2e.py::MockedModelAtTheEdge::test_bad_replies_are_refused_cleanly_and_the_whole_run_still_verifies_and_replays",
+    "tests/test_s01_v7_observations_property.py": "tests/test_s01_v7_observations_property.py::ChangesOnlyObservations::test_the_recorded_transcript_replays_exactly_and_the_whole_run_passes_the_checker",
+    "tests/test_s01_v7_property.py": "tests/test_s01_v7_property.py::Properties_v07::test_replay_reproduces_state_and_scorecard_and_verifier_accepts"
+   }
+  },
+  {
+   "line": 273,
+   "kind": "not",
+   "status": "killed",
+   "tests_run": 56,
+   "seconds": 52.7,
+   "killed_files": [
+    "tests/test_dynamic_v7.py",
+    "tests/test_eval19_v5.py",
+    "tests/test_s01_v7_e2e.py",
+    "tests/test_s01_v7_fuzz.py",
+    "tests/test_s01_v7_observations_property.py",
+    "tests/test_s01_v7_property.py"
+   ],
+   "survived_files": [
+    "tests/test_eval19_v5_run_e2e.py",
+    "tests/test_eval19_v5_run_fuzz.py",
+    "tests/test_tracing_v2.py"
+   ],
+   "first_failure_per_file": {
+    "tests/test_dynamic_v7.py": "tests/test_dynamic_v7.py::ExamplesTests::test_a_pinned_lateness_line_hand_worked",
+    "tests/test_eval19_v5.py": "tests/test_eval19_v5.py::E2E::test_a_zero_quantity_release_is_refused_by_the_world_changes_nothing_and_the_episode_goes_on",
+    "tests/test_s01_v7_e2e.py": "tests/test_s01_v7_e2e.py::AllTwentyFiveEpisodes::test_the_gates_pass_except_the_practitioner_review_gate",
+    "tests/test_s01_v7_fuzz.py": "tests/test_s01_v7_fuzz.py::LatenessLineFuzz::test_arbitrary_junk_in_place_of_the_line_is_reported_never_crashes_and_is_never_clean",
+    "tests/test_s01_v7_observations_property.py": "tests/test_s01_v7_observations_property.py::ChangesOnlyObservations::test_read_state_returns_the_complete_current_view_and_does_not_disturb_the_chain",
+    "tests/test_s01_v7_property.py": "tests/test_s01_v7_property.py::LatenessLine::test_the_checker_flags_a_wrong_missing_or_early_line"
+   }
+  },
+  {
+   "line": 273,
+   "kind": "str-const",
+   "status": "killed",
+   "tests_run": 56,
+   "seconds": 17.5,
+   "killed_files": [
+    "tests/test_s01_v7_e2e.py",
+    "tests/test_s01_v7_observations_property.py",
+    "tests/test_s01_v7_property.py"
+   ],
+   "survived_files": [
+    "tests/test_dynamic_v7.py",
+    "tests/test_eval19_v5.py",
+    "tests/test_eval19_v5_run_e2e.py",
+    "tests/test_eval19_v5_run_fuzz.py",
+    "tests/test_s01_v7_fuzz.py",
+    "tests/test_tracing_v2.py"
+   ],
+   "first_failure_per_file": {
+    "tests/test_s01_v7_e2e.py": "tests/test_s01_v7_e2e.py::AllTwentyFiveEpisodes::test_the_gates_pass_except_the_practitioner_review_gate",
+    "tests/test_s01_v7_observations_property.py": "tests/test_s01_v7_observations_property.py::ChangesOnlyObservations::test_read_state_returns_the_complete_current_view_and_does_not_disturb_the_chain",
+    "tests/test_s01_v7_property.py": "tests/test_s01_v7_property.py::LatenessLine::test_the_line_equals_the_penalty_rule_on_visible_quantities_at_every_step"
+   }
+  },
+  {
+   "line": 275,
+   "kind": "str-const",
+   "status": "killed",
+   "tests_run": 56,
+   "seconds": 14.9,
+   "killed_files": [
+    "tests/test_dynamic_v7.py",
+    "tests/test_eval19_v5.py",
+    "tests/test_s01_v7_e2e.py",
+    "tests/test_s01_v7_fuzz.py",
+    "tests/test_s01_v7_observations_property.py",
+    "tests/test_s01_v7_property.py"
+   ],
+   "survived_files": [
+    "tests/test_eval19_v5_run_e2e.py",
+    "tests/test_eval19_v5_run_fuzz.py",
+    "tests/test_tracing_v2.py"
+   ],
+   "first_failure_per_file": {
+    "tests/test_dynamic_v7.py": "tests/test_dynamic_v7.py::ExamplesTests::test_a_pinned_lateness_line_hand_worked",
+    "tests/test_eval19_v5.py": "tests/test_eval19_v5.py::E2E::test_a_zero_quantity_release_is_refused_by_the_world_changes_nothing_and_the_episode_goes_on",
+    "tests/test_s01_v7_e2e.py": "tests/test_s01_v7_e2e.py::AllTwentyFiveEpisodes::test_the_gates_pass_except_the_practitioner_review_gate",
+    "tests/test_s01_v7_fuzz.py": "tests/test_s01_v7_fuzz.py::LatenessLineFuzz::test_the_good_line_is_clean_and_json_safe",
+    "tests/test_s01_v7_observations_property.py": "tests/test_s01_v7_observations_property.py::ChangesOnlyObservations::test_read_state_returns_the_complete_current_view_and_does_not_disturb_the_chain",
+    "tests/test_s01_v7_property.py": "tests/test_s01_v7_property.py::LatenessLine::test_the_checker_flags_a_wrong_missing_or_early_line"
+   }
+  },
+  {
+   "line": 282,
+   "kind": "str-const",
+   "status": "killed",
+   "tests_run": 56,
+   "seconds": 15.8,
+   "killed_files": [
+    "tests/test_dynamic_v7.py",
+    "tests/test_eval19_v5.py",
+    "tests/test_s01_v7_e2e.py",
+    "tests/test_s01_v7_fuzz.py",
+    "tests/test_s01_v7_observations_property.py",
+    "tests/test_s01_v7_property.py"
+   ],
+   "survived_files": [
+    "tests/test_eval19_v5_run_e2e.py",
+    "tests/test_eval19_v5_run_fuzz.py",
+    "tests/test_tracing_v2.py"
+   ],
+   "first_failure_per_file": {
+    "tests/test_dynamic_v7.py": "tests/test_dynamic_v7.py::ExamplesTests::test_a_pinned_lateness_line_hand_worked",
+    "tests/test_eval19_v5.py": "tests/test_eval19_v5.py::E2E::test_a_zero_quantity_release_is_refused_by_the_world_changes_nothing_and_the_episode_goes_on",
+    "tests/test_s01_v7_e2e.py": "tests/test_s01_v7_e2e.py::AllTwentyFiveEpisodes::test_the_gates_pass_except_the_practitioner_review_gate",
+    "tests/test_s01_v7_fuzz.py": "tests/test_s01_v7_fuzz.py::LatenessLineFuzz::test_the_good_line_is_clean_and_json_safe",
+    "tests/test_s01_v7_observations_property.py": "tests/test_s01_v7_observations_property.py::ChangesOnlyObservations::test_read_state_returns_the_complete_current_view_and_does_not_disturb_the_chain",
+    "tests/test_s01_v7_property.py": "tests/test_s01_v7_property.py::LatenessLine::test_the_checker_flags_a_wrong_missing_or_early_line"
+   }
+  },
+  {
+   "line": 282,
+   "kind": "arith",
+   "status": "killed",
+   "tests_run": 56,
+   "seconds": 16.3,
+   "killed_files": [
+    "tests/test_dynamic_v7.py",
+    "tests/test_eval19_v5.py",
+    "tests/test_s01_v7_e2e.py",
+    "tests/test_s01_v7_fuzz.py",
+    "tests/test_s01_v7_observations_property.py",
+    "tests/test_s01_v7_property.py"
+   ],
+   "survived_files": [
+    "tests/test_eval19_v5_run_e2e.py",
+    "tests/test_eval19_v5_run_fuzz.py",
+    "tests/test_tracing_v2.py"
+   ],
+   "first_failure_per_file": {
+    "tests/test_dynamic_v7.py": "tests/test_dynamic_v7.py::ExamplesTests::test_a_pinned_lateness_line_hand_worked",
+    "tests/test_eval19_v5.py": "tests/test_eval19_v5.py::E2E::test_a_zero_quantity_release_is_refused_by_the_world_changes_nothing_and_the_episode_goes_on",
+    "tests/test_s01_v7_e2e.py": "tests/test_s01_v7_e2e.py::AllTwentyFiveEpisodes::test_the_gates_pass_except_the_practitioner_review_gate",
+    "tests/test_s01_v7_fuzz.py": "tests/test_s01_v7_fuzz.py::LatenessLineFuzz::test_the_good_line_is_clean_and_json_safe",
+    "tests/test_s01_v7_observations_property.py": "tests/test_s01_v7_observations_property.py::ChangesOnlyObservations::test_read_state_returns_the_complete_current_view_and_does_not_disturb_the_chain",
+    "tests/test_s01_v7_property.py": "tests/test_s01_v7_property.py::LatenessLine::test_the_checker_flags_a_wrong_missing_or_early_line"
+   }
+  },
+  {
+   "line": 285,
+   "kind": "str-const",
+   "status": "killed",
+   "tests_run": 56,
+   "seconds": 15.4,
+   "killed_files": [
+    "tests/test_dynamic_v7.py",
+    "tests/test_eval19_v5.py",
+    "tests/test_s01_v7_e2e.py",
+    "tests/test_s01_v7_fuzz.py",
+    "tests/test_s01_v7_observations_property.py",
+    "tests/test_s01_v7_property.py"
+   ],
+   "survived_files": [
+    "tests/test_eval19_v5_run_e2e.py",
+    "tests/test_eval19_v5_run_fuzz.py",
+    "tests/test_tracing_v2.py"
+   ],
+   "first_failure_per_file": {
+    "tests/test_dynamic_v7.py": "tests/test_dynamic_v7.py::ExamplesTests::test_a_pinned_lateness_line_hand_worked",
+    "tests/test_eval19_v5.py": "tests/test_eval19_v5.py::E2E::test_a_zero_quantity_release_is_refused_by_the_world_changes_nothing_and_the_episode_goes_on",
+    "tests/test_s01_v7_e2e.py": "tests/test_s01_v7_e2e.py::AllTwentyFiveEpisodes::test_the_gates_pass_except_the_practitioner_review_gate",
+    "tests/test_s01_v7_fuzz.py": "tests/test_s01_v7_fuzz.py::LatenessLineFuzz::test_the_good_line_is_clean_and_json_safe",
+    "tests/test_s01_v7_observations_property.py": "tests/test_s01_v7_observations_property.py::ChangesOnlyObservations::test_read_state_returns_the_complete_current_view_and_does_not_disturb_the_chain",
+    "tests/test_s01_v7_property.py": "tests/test_s01_v7_property.py::LatenessLine::test_the_checker_flags_a_wrong_missing_or_early_line"
+   }
+  },
+  {
+   "line": 287,
+   "kind": "return-none",
+   "status": "killed",
+   "tests_run": 56,
+   "seconds": 17.2,
+   "killed_files": [
+    "tests/test_dynamic_v7.py",
+    "tests/test_eval19_v5.py",
+    "tests/test_s01_v7_e2e.py",
+    "tests/test_s01_v7_fuzz.py",
+    "tests/test_s01_v7_observations_property.py",
+    "tests/test_s01_v7_property.py"
+   ],
+   "survived_files": [
+    "tests/test_eval19_v5_run_e2e.py",
+    "tests/test_eval19_v5_run_fuzz.py",
+    "tests/test_tracing_v2.py"
+   ],
+   "first_failure_per_file": {
+    "tests/test_dynamic_v7.py": "tests/test_dynamic_v7.py::ExamplesTests::test_a_pinned_lateness_line_hand_worked",
+    "tests/test_eval19_v5.py": "tests/test_eval19_v5.py::E2E::test_a_zero_quantity_release_is_refused_by_the_world_changes_nothing_and_the_episode_goes_on",
+    "tests/test_s01_v7_e2e.py": "tests/test_s01_v7_e2e.py::AllTwentyFiveEpisodes::test_the_gates_pass_except_the_practitioner_review_gate",
+    "tests/test_s01_v7_fuzz.py": "tests/test_s01_v7_fuzz.py::LatenessLineFuzz::test_arbitrary_junk_in_place_of_the_line_is_reported_never_crashes_and_is_never_clean",
+    "tests/test_s01_v7_observations_property.py": "tests/test_s01_v7_observations_property.py::ChangesOnlyObservations::test_read_state_returns_the_complete_current_view_and_does_not_disturb_the_chain",
+    "tests/test_s01_v7_property.py": "tests/test_s01_v7_property.py::LatenessLine::test_the_checker_flags_a_wrong_missing_or_early_line"
+   }
+  },
+  {
+   "line": 345,
+   "kind": "compare",
+   "status": "killed",
+   "tests_run": 11,
+   "seconds": 64.0,
+   "killed_files": [
+    "tests/test_s01_v7_e2e.py",
+    "tests/test_s01_v7_observations_property.py"
+   ],
+   "survived_files": [],
+   "first_failure_per_file": {
+    "tests/test_s01_v7_e2e.py": "tests/test_s01_v7_e2e.py::AllTwentyFiveEpisodes::test_every_corruption_case_is_rejected_as_expected",
+    "tests/test_s01_v7_observations_property.py": "tests/test_s01_v7_observations_property.py::ChangesOnlyObservations::test_read_state_returns_the_complete_current_view_and_does_not_disturb_the_chain"
+   }
+  },
+  {
+   "line": 371,
+   "kind": "boolop",
+   "status": "killed",
+   "tests_run": 43,
+   "seconds": 29.9,
+   "killed_files": [
+    "tests/test_s01_v7_observations_property.py"
+   ],
+   "survived_files": [
+    "tests/test_eval19_v5.py",
+    "tests/test_eval19_v5_run_e2e.py",
+    "tests/test_eval19_v5_run_fuzz.py",
+    "tests/test_s01_v7_e2e.py",
+    "tests/test_tracing_v2.py"
+   ],
+   "first_failure_per_file": {
+    "tests/test_s01_v7_observations_property.py": "tests/test_s01_v7_observations_property.py::DeltaFormat::test_a_damaged_change_is_refused_not_guessed_at"
+   }
+  },
+  {
+   "line": 395,
+   "kind": "str-const",
+   "status": "survived",
+   "tests_run": 1,
+   "seconds": 4.1,
+   "killed_files": [],
+   "survived_files": [
+    "tests/test_s01_v7_observations_property.py"
+   ],
+   "first_failure_per_file": {}
+  },
+  {
+   "line": 397,
+   "kind": "not",
+   "status": "killed",
+   "tests_run": 41,
+   "seconds": 14.3,
+   "killed_files": [
+    "tests/test_eval19_v5.py",
+    "tests/test_s01_v7_e2e.py",
+    "tests/test_s01_v7_observations_property.py"
+   ],
+   "survived_files": [
+    "tests/test_eval19_v5_run_e2e.py",
+    "tests/test_eval19_v5_run_fuzz.py",
+    "tests/test_tracing_v2.py"
+   ],
+   "first_failure_per_file": {
+    "tests/test_eval19_v5.py": "tests/test_eval19_v5.py::E2E::test_a_zero_quantity_release_is_refused_by_the_world_changes_nothing_and_the_episode_goes_on",
+    "tests/test_s01_v7_e2e.py": "tests/test_s01_v7_e2e.py::AllTwentyFiveEpisodes::test_every_corruption_case_is_rejected_as_expected",
+    "tests/test_s01_v7_observations_property.py": "tests/test_s01_v7_observations_property.py::ChangesOnlyObservations::test_read_state_returns_the_complete_current_view_and_does_not_disturb_the_chain"
+   }
+  },
+  {
+   "line": 399,
+   "kind": "str-const",
+   "status": "survived",
+   "tests_run": 1,
+   "seconds": 4.5,
+   "killed_files": [],
+   "survived_files": [
+    "tests/test_s01_v7_observations_property.py"
+   ],
+   "first_failure_per_file": {}
+  },
+  {
+   "line": 404,
+   "kind": "negate-test",
+   "status": "killed",
+   "tests_run": 41,
+   "seconds": 14.8,
+   "killed_files": [
+    "tests/test_eval19_v5.py",
+    "tests/test_s01_v7_e2e.py",
+    "tests/test_s01_v7_observations_property.py"
+   ],
+   "survived_files": [
+    "tests/test_eval19_v5_run_e2e.py",
+    "tests/test_eval19_v5_run_fuzz.py",
+    "tests/test_tracing_v2.py"
+   ],
+   "first_failure_per_file": {
+    "tests/test_eval19_v5.py": "tests/test_eval19_v5.py::E2E::test_a_zero_quantity_release_is_refused_by_the_world_changes_nothing_and_the_episode_goes_on",
+    "tests/test_s01_v7_e2e.py": "tests/test_s01_v7_e2e.py::AllTwentyFiveEpisodes::test_every_corruption_case_is_rejected_as_expected",
+    "tests/test_s01_v7_observations_property.py": "tests/test_s01_v7_observations_property.py::ChangesOnlyObservations::test_read_state_returns_the_complete_current_view_and_does_not_disturb_the_chain"
+   }
+  },
+  {
+   "line": 405,
+   "kind": "str-const",
+   "status": "killed",
+   "tests_run": 41,
+   "seconds": 15.4,
+   "killed_files": [
+    "tests/test_eval19_v5.py",
+    "tests/test_s01_v7_e2e.py",
+    "tests/test_s01_v7_observations_property.py"
+   ],
+   "survived_files": [
+    "tests/test_eval19_v5_run_e2e.py",
+    "tests/test_eval19_v5_run_fuzz.py",
+    "tests/test_tracing_v2.py"
+   ],
+   "first_failure_per_file": {
+    "tests/test_eval19_v5.py": "tests/test_eval19_v5.py::E2E::test_a_zero_quantity_release_is_refused_by_the_world_changes_nothing_and_the_episode_goes_on",
+    "tests/test_s01_v7_e2e.py": "tests/test_s01_v7_e2e.py::AllTwentyFiveEpisodes::test_the_gates_pass_except_the_practitioner_review_gate",
+    "tests/test_s01_v7_observations_property.py": "tests/test_s01_v7_observations_property.py::ChangesOnlyObservations::test_read_state_returns_the_complete_current_view_and_does_not_disturb_the_chain"
+   }
+  },
+  {
+   "line": 415,
+   "kind": "negate-test",
+   "status": "killed",
+   "tests_run": 48,
+   "seconds": 42.8,
+   "killed_files": [
+    "tests/test_eval19_v5.py",
+    "tests/test_s01_v7_e2e.py",
+    "tests/test_s01_v7_observations_property.py"
+   ],
+   "survived_files": [
+    "tests/test_eval19_v5_run_e2e.py",
+    "tests/test_eval19_v5_run_fuzz.py",
+    "tests/test_tracing_v2.py"
+   ],
+   "first_failure_per_file": {
+    "tests/test_eval19_v5.py": "tests/test_eval19_v5.py::E2E::test_a_zero_quantity_release_is_refused_by_the_world_changes_nothing_and_the_episode_goes_on",
+    "tests/test_s01_v7_e2e.py": "tests/test_s01_v7_e2e.py::AllTwentyFiveEpisodes::test_every_corruption_case_is_rejected_as_expected",
+    "tests/test_s01_v7_observations_property.py": "tests/test_s01_v7_observations_property.py::ChangesOnlyObservations::test_read_state_returns_the_complete_current_view_and_does_not_disturb_the_chain"
+   }
+  },
+  {
+   "line": 432,
+   "kind": "str-const",
+   "status": "survived",
+   "tests_run": 4,
+   "seconds": 8.5,
+   "killed_files": [],
+   "survived_files": [
+    "tests/test_s01_v7_e2e.py",
+    "tests/test_s01_v7_observations_property.py"
+   ],
+   "first_failure_per_file": {}
+  },
+  {
+   "line": 448,
+   "kind": "str-const",
+   "status": "survived",
+   "tests_run": 1,
+   "seconds": 1.0,
+   "killed_files": [],
+   "survived_files": [
+    "tests/test_s01_v7_observations_property.py"
+   ],
+   "first_failure_per_file": {}
+  },
+  {
+   "line": 451,
+   "kind": "str-const",
+   "status": "killed",
+   "tests_run": 41,
+   "seconds": 63.5,
+   "killed_files": [
+    "tests/test_s01_v7_observations_property.py"
+   ],
+   "survived_files": [
+    "tests/test_eval19_v5.py",
+    "tests/test_eval19_v5_run_e2e.py",
+    "tests/test_eval19_v5_run_fuzz.py",
+    "tests/test_s01_v7_e2e.py",
+    "tests/test_tracing_v2.py"
+   ],
+   "first_failure_per_file": {
+    "tests/test_s01_v7_observations_property.py": "tests/test_s01_v7_observations_property.py::ChangesOnlyObservations::test_read_state_returns_the_complete_current_view_and_does_not_disturb_the_chain"
+   }
+  },
+  {
+   "line": 453,
+   "kind": "compare",
+   "status": "killed",
+   "tests_run": 41,
+   "seconds": 38.4,
+   "killed_files": [
+    "tests/test_eval19_v5.py",
+    "tests/test_s01_v7_observations_property.py",
+    "tests/test_tracing_v2.py"
+   ],
+   "survived_files": [
+    "tests/test_eval19_v5_run_e2e.py",
+    "tests/test_eval19_v5_run_fuzz.py",
+    "tests/test_s01_v7_e2e.py"
+   ],
+   "first_failure_per_file": {
+    "tests/test_eval19_v5.py": "tests/test_eval19_v5.py::E2E::test_a_cut_reply_gets_the_length_nudge_and_a_larger_cap_and_the_run_recovers",
+    "tests/test_s01_v7_observations_property.py": "tests/test_s01_v7_observations_property.py::ChangesOnlyObservations::test_read_state_returns_the_complete_current_view_and_does_not_disturb_the_chain",
+    "tests/test_tracing_v2.py": "tests/test_tracing_v2.py::E2E::test_a_v07_episode_from_the_real_runner_is_exported_with_the_model_tag_and_name"
+   }
+  },
+  {
+   "line": 453,
+   "kind": "negate-test",
+   "status": "killed",
+   "tests_run": 41,
+   "seconds": 14.9,
+   "killed_files": [
+    "tests/test_eval19_v5.py",
+    "tests/test_s01_v7_observations_property.py",
+    "tests/test_tracing_v2.py"
+   ],
+   "survived_files": [
+    "tests/test_eval19_v5_run_e2e.py",
+    "tests/test_eval19_v5_run_fuzz.py",
+    "tests/test_s01_v7_e2e.py"
+   ],
+   "first_failure_per_file": {
+    "tests/test_eval19_v5.py": "tests/test_eval19_v5.py::E2E::test_a_cut_reply_gets_the_length_nudge_and_a_larger_cap_and_the_run_recovers",
+    "tests/test_s01_v7_observations_property.py": "tests/test_s01_v7_observations_property.py::ChangesOnlyObservations::test_read_state_returns_the_complete_current_view_and_does_not_disturb_the_chain",
+    "tests/test_tracing_v2.py": "tests/test_tracing_v2.py::E2E::test_a_v07_episode_from_the_real_runner_is_exported_with_the_model_tag_and_name"
+   }
+  },
+  {
+   "line": 462,
+   "kind": "str-const",
+   "status": "survived",
+   "tests_run": 4,
+   "seconds": 8.9,
+   "killed_files": [],
+   "survived_files": [
+    "tests/test_s01_v7_e2e.py",
+    "tests/test_s01_v7_observations_property.py"
+   ],
+   "first_failure_per_file": {}
+  },
+  {
+   "line": 463,
+   "kind": "str-const",
+   "status": "killed",
+   "tests_run": 47,
+   "seconds": 50.7,
+   "killed_files": [
+    "tests/test_eval19_v5.py",
+    "tests/test_s01_v7_e2e.py",
+    "tests/test_s01_v7_observations_property.py"
+   ],
+   "survived_files": [
+    "tests/test_eval19_v5_run_e2e.py",
+    "tests/test_eval19_v5_run_fuzz.py",
+    "tests/test_tracing_v2.py"
+   ],
+   "first_failure_per_file": {
+    "tests/test_eval19_v5.py": "tests/test_eval19_v5.py::E2E::test_a_zero_quantity_release_is_refused_by_the_world_changes_nothing_and_the_episode_goes_on",
+    "tests/test_s01_v7_e2e.py": "tests/test_s01_v7_e2e.py::AllTwentyFiveEpisodes::test_the_gates_pass_except_the_practitioner_review_gate",
+    "tests/test_s01_v7_observations_property.py": "tests/test_s01_v7_observations_property.py::ChangesOnlyObservations::test_read_state_returns_the_complete_current_view_and_does_not_disturb_the_chain"
+   }
+  },
+  {
+   "line": 474,
+   "kind": "str-const",
+   "status": "killed",
+   "tests_run": 47,
+   "seconds": 49.0,
+   "killed_files": [
+    "tests/test_eval19_v5.py",
+    "tests/test_s01_v7_e2e.py",
+    "tests/test_s01_v7_observations_property.py"
+   ],
+   "survived_files": [
+    "tests/test_eval19_v5_run_e2e.py",
+    "tests/test_eval19_v5_run_fuzz.py",
+    "tests/test_tracing_v2.py"
+   ],
+   "first_failure_per_file": {
+    "tests/test_eval19_v5.py": "tests/test_eval19_v5.py::E2E::test_a_zero_quantity_release_is_refused_by_the_world_changes_nothing_and_the_episode_goes_on",
+    "tests/test_s01_v7_e2e.py": "tests/test_s01_v7_e2e.py::AllTwentyFiveEpisodes::test_the_gates_pass_except_the_practitioner_review_gate",
+    "tests/test_s01_v7_observations_property.py": "tests/test_s01_v7_observations_property.py::ChangesOnlyObservations::test_read_state_returns_the_complete_current_view_and_does_not_disturb_the_chain"
+   }
+  },
+  {
+   "line": 475,
+   "kind": "str-const",
+   "status": "killed",
+   "tests_run": 47,
+   "seconds": 50.4,
+   "killed_files": [
+    "tests/test_eval19_v5.py",
+    "tests/test_s01_v7_e2e.py",
+    "tests/test_s01_v7_observations_property.py"
+   ],
+   "survived_files": [
+    "tests/test_eval19_v5_run_e2e.py",
+    "tests/test_eval19_v5_run_fuzz.py",
+    "tests/test_tracing_v2.py"
+   ],
+   "first_failure_per_file": {
+    "tests/test_eval19_v5.py": "tests/test_eval19_v5.py::E2E::test_a_zero_quantity_release_is_refused_by_the_world_changes_nothing_and_the_episode_goes_on",
+    "tests/test_s01_v7_e2e.py": "tests/test_s01_v7_e2e.py::AllTwentyFiveEpisodes::test_the_gates_pass_except_the_practitioner_review_gate",
+    "tests/test_s01_v7_observations_property.py": "tests/test_s01_v7_observations_property.py::ChangesOnlyObservations::test_read_state_returns_the_complete_current_view_and_does_not_disturb_the_chain"
+   }
+  },
+  {
+   "line": 475,
+   "kind": "str-const",
+   "status": "killed",
+   "tests_run": 47,
+   "seconds": 50.7,
+   "killed_files": [
+    "tests/test_eval19_v5.py",
+    "tests/test_s01_v7_e2e.py",
+    "tests/test_s01_v7_observations_property.py"
+   ],
+   "survived_files": [
+    "tests/test_eval19_v5_run_e2e.py",
+    "tests/test_eval19_v5_run_fuzz.py",
+    "tests/test_tracing_v2.py"
+   ],
+   "first_failure_per_file": {
+    "tests/test_eval19_v5.py": "tests/test_eval19_v5.py::E2E::test_a_zero_quantity_release_is_refused_by_the_world_changes_nothing_and_the_episode_goes_on",
+    "tests/test_s01_v7_e2e.py": "tests/test_s01_v7_e2e.py::AllTwentyFiveEpisodes::test_the_gates_pass_except_the_practitioner_review_gate",
+    "tests/test_s01_v7_observations_property.py": "tests/test_s01_v7_observations_property.py::ChangesOnlyObservations::test_read_state_returns_the_complete_current_view_and_does_not_disturb_the_chain"
+   }
+  },
+  {
+   "line": 475,
+   "kind": "str-const",
+   "status": "killed",
+   "tests_run": 47,
+   "seconds": 46.9,
+   "killed_files": [
+    "tests/test_eval19_v5.py",
+    "tests/test_s01_v7_e2e.py",
+    "tests/test_s01_v7_observations_property.py"
+   ],
+   "survived_files": [
+    "tests/test_eval19_v5_run_e2e.py",
+    "tests/test_eval19_v5_run_fuzz.py",
+    "tests/test_tracing_v2.py"
+   ],
+   "first_failure_per_file": {
+    "tests/test_eval19_v5.py": "tests/test_eval19_v5.py::E2E::test_a_zero_quantity_release_is_refused_by_the_world_changes_nothing_and_the_episode_goes_on",
+    "tests/test_s01_v7_e2e.py": "tests/test_s01_v7_e2e.py::AllTwentyFiveEpisodes::test_every_corruption_case_is_rejected_as_expected",
+    "tests/test_s01_v7_observations_property.py": "tests/test_s01_v7_observations_property.py::ChangesOnlyObservations::test_read_state_returns_the_complete_current_view_and_does_not_disturb_the_chain"
+   }
+  },
+  {
+   "line": 476,
+   "kind": "str-const",
+   "status": "killed",
+   "tests_run": 47,
+   "seconds": 46.9,
+   "killed_files": [
+    "tests/test_eval19_v5.py",
+    "tests/test_s01_v7_e2e.py",
+    "tests/test_s01_v7_observations_property.py"
+   ],
+   "survived_files": [
+    "tests/test_eval19_v5_run_e2e.py",
+    "tests/test_eval19_v5_run_fuzz.py",
+    "tests/test_tracing_v2.py"
+   ],
+   "first_failure_per_file": {
+    "tests/test_eval19_v5.py": "tests/test_eval19_v5.py::E2E::test_a_zero_quantity_release_is_refused_by_the_world_changes_nothing_and_the_episode_goes_on",
+    "tests/test_s01_v7_e2e.py": "tests/test_s01_v7_e2e.py::AllTwentyFiveEpisodes::test_every_corruption_case_is_rejected_as_expected",
+    "tests/test_s01_v7_observations_property.py": "tests/test_s01_v7_observations_property.py::ChangesOnlyObservations::test_read_state_returns_the_complete_current_view_and_does_not_disturb_the_chain"
+   }
+  },
+  {
+   "line": 522,
+   "kind": "negate-test",
+   "status": "killed",
+   "tests_run": 48,
+   "seconds": 54.8,
+   "killed_files": [
+    "tests/test_eval19_v5.py",
+    "tests/test_s01_v7_e2e.py",
+    "tests/test_s01_v7_observations_property.py"
+   ],
+   "survived_files": [
+    "tests/test_eval19_v5_run_e2e.py",
+    "tests/test_eval19_v5_run_fuzz.py",
+    "tests/test_tracing_v2.py"
+   ],
+   "first_failure_per_file": {
+    "tests/test_eval19_v5.py": "tests/test_eval19_v5.py::E2E::test_a_zero_quantity_release_is_refused_by_the_world_changes_nothing_and_the_episode_goes_on",
+    "tests/test_s01_v7_e2e.py": "tests/test_s01_v7_e2e.py::AllTwentyFiveEpisodes::test_the_gates_pass_except_the_practitioner_review_gate",
+    "tests/test_s01_v7_observations_property.py": "tests/test_s01_v7_observations_property.py::ChangesOnlyObservations::test_read_state_returns_the_complete_current_view_and_does_not_disturb_the_chain"
+   }
+  },
+  {
+   "line": 541,
+   "kind": "arith",
+   "status": "killed",
+   "tests_run": 47,
+   "seconds": 16.5,
+   "killed_files": [
+    "tests/test_eval19_v5.py",
+    "tests/test_s01_v7_e2e.py",
+    "tests/test_s01_v7_observations_property.py"
+   ],
+   "survived_files": [
+    "tests/test_eval19_v5_run_e2e.py",
+    "tests/test_eval19_v5_run_fuzz.py",
+    "tests/test_tracing_v2.py"
+   ],
+   "first_failure_per_file": {
+    "tests/test_eval19_v5.py": "tests/test_eval19_v5.py::E2E::test_a_zero_quantity_release_is_refused_by_the_world_changes_nothing_and_the_episode_goes_on",
+    "tests/test_s01_v7_e2e.py": "tests/test_s01_v7_e2e.py::AllTwentyFiveEpisodes::test_every_corruption_case_is_rejected_as_expected",
+    "tests/test_s01_v7_observations_property.py": "tests/test_s01_v7_observations_property.py::ChangesOnlyObservations::test_read_state_returns_the_complete_current_view_and_does_not_disturb_the_chain"
+   }
+  },
+  {
+   "line": 545,
+   "kind": "not",
+   "status": "killed",
+   "tests_run": 47,
+   "seconds": 51.5,
+   "killed_files": [
+    "tests/test_eval19_v5.py",
+    "tests/test_s01_v7_e2e.py",
+    "tests/test_s01_v7_observations_property.py"
+   ],
+   "survived_files": [
+    "tests/test_eval19_v5_run_e2e.py",
+    "tests/test_eval19_v5_run_fuzz.py",
+    "tests/test_tracing_v2.py"
+   ],
+   "first_failure_per_file": {
+    "tests/test_eval19_v5.py": "tests/test_eval19_v5.py::E2E::test_a_zero_quantity_release_is_refused_by_the_world_changes_nothing_and_the_episode_goes_on",
+    "tests/test_s01_v7_e2e.py": "tests/test_s01_v7_e2e.py::AllTwentyFiveEpisodes::test_the_gates_pass_except_the_practitioner_review_gate",
+    "tests/test_s01_v7_observations_property.py": "tests/test_s01_v7_observations_property.py::ChangesOnlyObservations::test_read_state_returns_the_complete_current_view_and_does_not_disturb_the_chain"
+   }
+  },
+  {
+   "line": 548,
+   "kind": "str-const",
+   "status": "killed",
+   "tests_run": 47,
+   "seconds": 48.2,
+   "killed_files": [
+    "tests/test_eval19_v5.py",
+    "tests/test_s01_v7_e2e.py",
+    "tests/test_s01_v7_observations_property.py"
+   ],
+   "survived_files": [
+    "tests/test_eval19_v5_run_e2e.py",
+    "tests/test_eval19_v5_run_fuzz.py",
+    "tests/test_tracing_v2.py"
+   ],
+   "first_failure_per_file": {
+    "tests/test_eval19_v5.py": "tests/test_eval19_v5.py::E2E::test_a_zero_quantity_release_is_refused_by_the_world_changes_nothing_and_the_episode_goes_on",
+    "tests/test_s01_v7_e2e.py": "tests/test_s01_v7_e2e.py::AllTwentyFiveEpisodes::test_every_corruption_case_is_rejected_as_expected",
+    "tests/test_s01_v7_observations_property.py": "tests/test_s01_v7_observations_property.py::ChangesOnlyObservations::test_read_state_returns_the_complete_current_view_and_does_not_disturb_the_chain"
+   }
+  },
+  {
+   "line": 550,
+   "kind": "boolop",
+   "status": "killed",
+   "tests_run": 47,
+   "seconds": 48.9,
+   "killed_files": [
+    "tests/test_eval19_v5.py",
+    "tests/test_s01_v7_e2e.py",
+    "tests/test_s01_v7_observations_property.py"
+   ],
+   "survived_files": [
+    "tests/test_eval19_v5_run_e2e.py",
+    "tests/test_eval19_v5_run_fuzz.py",
+    "tests/test_tracing_v2.py"
+   ],
+   "first_failure_per_file": {
+    "tests/test_eval19_v5.py": "tests/test_eval19_v5.py::E2E::test_a_zero_quantity_release_is_refused_by_the_world_changes_nothing_and_the_episode_goes_on",
+    "tests/test_s01_v7_e2e.py": "tests/test_s01_v7_e2e.py::AllTwentyFiveEpisodes::test_the_gates_pass_except_the_practitioner_review_gate",
+    "tests/test_s01_v7_observations_property.py": "tests/test_s01_v7_observations_property.py::ChangesOnlyObservations::test_read_state_returns_the_complete_current_view_and_does_not_disturb_the_chain"
+   }
+  },
+  {
+   "line": 550,
+   "kind": "compare",
+   "status": "killed",
+   "tests_run": 47,
+   "seconds": 50.7,
+   "killed_files": [
+    "tests/test_eval19_v5.py",
+    "tests/test_s01_v7_e2e.py",
+    "tests/test_s01_v7_observations_property.py"
+   ],
+   "survived_files": [
+    "tests/test_eval19_v5_run_e2e.py",
+    "tests/test_eval19_v5_run_fuzz.py",
+    "tests/test_tracing_v2.py"
+   ],
+   "first_failure_per_file": {
+    "tests/test_eval19_v5.py": "tests/test_eval19_v5.py::E2E::test_a_zero_quantity_release_is_refused_by_the_world_changes_nothing_and_the_episode_goes_on",
+    "tests/test_s01_v7_e2e.py": "tests/test_s01_v7_e2e.py::AllTwentyFiveEpisodes::test_the_gates_pass_except_the_practitioner_review_gate",
+    "tests/test_s01_v7_observations_property.py": "tests/test_s01_v7_observations_property.py::ChangesOnlyObservations::test_read_state_returns_the_complete_current_view_and_does_not_disturb_the_chain"
+   }
+  },
+  {
+   "line": 556,
+   "kind": "boolop",
+   "status": "killed",
+   "tests_run": 48,
+   "seconds": 50.2,
+   "killed_files": [
+    "tests/test_eval19_v5.py",
+    "tests/test_s01_v7_e2e.py",
+    "tests/test_s01_v7_observations_property.py"
+   ],
+   "survived_files": [
+    "tests/test_eval19_v5_run_e2e.py",
+    "tests/test_eval19_v5_run_fuzz.py",
+    "tests/test_tracing_v2.py"
+   ],
+   "first_failure_per_file": {
+    "tests/test_eval19_v5.py": "tests/test_eval19_v5.py::E2E::test_a_zero_quantity_release_is_refused_by_the_world_changes_nothing_and_the_episode_goes_on",
+    "tests/test_s01_v7_e2e.py": "tests/test_s01_v7_e2e.py::AllTwentyFiveEpisodes::test_the_gates_pass_except_the_practitioner_review_gate",
+    "tests/test_s01_v7_observations_property.py": "tests/test_s01_v7_observations_property.py::ChangesOnlyObservations::test_read_state_returns_the_complete_current_view_and_does_not_disturb_the_chain"
+   }
+  },
+  {
+   "line": 570,
+   "kind": "str-const",
+   "status": "survived",
+   "tests_run": 2,
+   "seconds": 8.7,
+   "killed_files": [],
+   "survived_files": [
+    "tests/test_s01_v7_e2e.py"
+   ],
+   "first_failure_per_file": {}
+  },
+  {
+   "line": 571,
+   "kind": "not",
+   "status": "killed",
+   "tests_run": 47,
+   "seconds": 15.4,
+   "killed_files": [
+    "tests/test_eval19_v5.py",
+    "tests/test_s01_v7_e2e.py",
+    "tests/test_s01_v7_observations_property.py"
+   ],
+   "survived_files": [
+    "tests/test_eval19_v5_run_e2e.py",
+    "tests/test_eval19_v5_run_fuzz.py",
+    "tests/test_tracing_v2.py"
+   ],
+   "first_failure_per_file": {
+    "tests/test_eval19_v5.py": "tests/test_eval19_v5.py::E2E::test_a_zero_quantity_release_is_refused_by_the_world_changes_nothing_and_the_episode_goes_on",
+    "tests/test_s01_v7_e2e.py": "tests/test_s01_v7_e2e.py::AllTwentyFiveEpisodes::test_the_gates_pass_except_the_practitioner_review_gate",
+    "tests/test_s01_v7_observations_property.py": "tests/test_s01_v7_observations_property.py::ChangesOnlyObservations::test_read_state_returns_the_complete_current_view_and_does_not_disturb_the_chain"
+   }
+  },
+  {
+   "line": 582,
+   "kind": "str-const",
+   "status": "killed",
+   "tests_run": 42,
+   "seconds": 27.1,
+   "killed_files": [
+    "tests/test_eval19_v5.py",
+    "tests/test_s01_v7_e2e.py",
+    "tests/test_s01_v7_observations_property.py"
+   ],
+   "survived_files": [
+    "tests/test_eval19_v5_run_e2e.py",
+    "tests/test_eval19_v5_run_fuzz.py",
+    "tests/test_tracing_v2.py"
+   ],
+   "first_failure_per_file": {
+    "tests/test_eval19_v5.py": "tests/test_eval19_v5.py::E2E::test_a_zero_quantity_release_is_refused_by_the_world_changes_nothing_and_the_episode_goes_on",
+    "tests/test_s01_v7_e2e.py": "tests/test_s01_v7_e2e.py::AllTwentyFiveEpisodes::test_the_gates_pass_except_the_practitioner_review_gate",
+    "tests/test_s01_v7_observations_property.py": "tests/test_s01_v7_observations_property.py::ChangesOnlyObservations::test_the_recorded_transcript_replays_exactly_and_the_whole_run_passes_the_checker"
+   }
+  }
+ ],
+ "baseline_seconds": 38.9
+}

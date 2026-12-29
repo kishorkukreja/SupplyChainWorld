@@ -1,6 +1,6 @@
 # Testing guide
 
-Project rule (see CLAUDE.md): the main evidence is property-based, fuzz, end-to-end and browser tests. Example-based unit tests are supplementary. One runner for everything: `unittest`.
+Project rule (see CLAUDE.md): the main evidence is property-based, fuzz, end-to-end and browser tests. Example-based unit tests are supplementary. Tests are written as `unittest` classes and run with pytest (parallel workers). `python -m unittest discover -s tests` still works, about 3.5 times slower.
 
 ## Set up
 
@@ -13,13 +13,13 @@ python -m playwright install chromium       # once; CI uses --with-deps
 
 | What | Command |
 |---|---|
-| Everything (what CI runs) | `PYTHONHASHSEED=0 SCW_REQUIRE_BROWSER=1 python -m unittest discover -s tests -v` |
-| Everything, skipping browser if unavailable | `PYTHONPATH=src python -m unittest discover -s tests` |
-| Property tests only | `python -m unittest discover -s tests -p "test_*_property.py"` |
-| Fuzz tests only | `python -m unittest discover -s tests -p "test_*_fuzz.py"` |
-| End-to-end only | `python -m unittest discover -s tests -p "test_*_e2e.py"` |
-| Browser only | `python -m unittest discover -s tests -p "test_*_browser.py"` |
-| Deeper random exploration | `SCW_HYPOTHESIS_PROFILE=dev python -m unittest discover -s tests -p "test_*_property.py"` |
+| Everything (what CI runs) | `PYTHONHASHSEED=0 SCW_REQUIRE_BROWSER=1 python -m pytest tests -n 4 --dist loadfile -q` |
+| Everything, skipping browser if unavailable | `PYTHONPATH=src python -m pytest tests -n 4 --dist loadfile -q` |
+| Property tests only | `python -m pytest tests/test_*_property.py -n 4 --dist loadfile -q` |
+| Fuzz tests only | `python -m pytest tests/test_*_fuzz.py -n 4 --dist loadfile -q` |
+| End-to-end only | `python -m pytest tests/test_*_e2e.py -n 4 --dist loadfile -q` |
+| Browser only | `python -m pytest tests/test_*_browser.py -q` |
+| Deeper random exploration | `SCW_HYPOTHESIS_PROFILE=dev python -m pytest tests/test_*_property.py -n 4 --dist loadfile -q` |
 
 Name new files `test_<scenario>_property.py`, `_fuzz.py`, `_e2e.py`, `_browser.py` so the commands above find them.
 
@@ -157,3 +157,8 @@ conventions are stated; a written visibility definition is one sentence, `before
 (no practitioner review).
 
 Static and other-version tests are unchanged and still pass. `eval19_v3` (DRAFT, not run) is described in `docs/eval19-v3-draft.md`.
+
+
+## Why `--dist loadfile`
+
+Some files keep module-level counters that a last test in the same file reads (for example `ZZNudgeCoverage` in `test_s01_versions_fuzz.py`). `--dist loadfile` sends each file to one worker, in file order, so those checks stay valid. New tests must not depend on another file having run first.

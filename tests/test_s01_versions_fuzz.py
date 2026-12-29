@@ -377,11 +377,6 @@ def make_scenario_fuzz(v):
     return Cases
 
 
-class ZZNudgeCoverage(unittest.TestCase):
-    def test_nudged_scenarios_were_actually_accepted_by_the_simulator_often_enough(self):
-        self.assertGreater(NUDGE_STATS['accepted'], 40, NUDGE_STATS)
-
-
 ScenarioFuzz_v01 = make_scenario_fuzz(V1)
 ScenarioFuzz_v02 = make_scenario_fuzz(V2)
 ScenarioFuzz_v03 = make_scenario_fuzz(V3)
@@ -506,6 +501,12 @@ class CrossVersionFeed(unittest.TestCase):
                 with self.subTest(replaying=other, on=tag):
                     with self.assertRaises(ValueError):
                         v.replay(t, v.factory(*fixture_scenario(v, v.fixtures()[0])))
+
+
+# Keep last in the file: it reads counts filled in by the fuzz classes above (pytest runs in file order).
+class ZZNudgeCoverage(unittest.TestCase):
+    def test_nudged_scenarios_were_actually_accepted_by_the_simulator_often_enough(self):
+        self.assertGreater(NUDGE_STATS['accepted'], 40, NUDGE_STATS)
 
 
 if __name__ == '__main__':
