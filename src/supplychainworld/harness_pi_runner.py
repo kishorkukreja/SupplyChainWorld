@@ -93,7 +93,7 @@ class PiRpcSession:
 
     # ---- process
     def command_line(self):
-        cmd = [pi_binary(), *hc.BARE_FLAGS, '--system-prompt', self.system_prompt,
+        cmd = [pi_binary(), *self.config['flags'], '--system-prompt', self.system_prompt,
                '--agent-dir', str(self.agent_dir), '--session-dir', str(self.session_dir),
                '--provider', PROVIDER, '--model', self.model_id_for_flag()]
         if self.resume:
