@@ -105,3 +105,21 @@ Effect on comparison with the eval19-5 results: without ids, the world and the c
 Traceability: `tests/test_world_mcp_v8.py` (no id means v0.7, repeats and crashes across all three tools, conflicting ids, checker and replay, tampering, odd ids fuzz, no-leak, tool files vs generator, config hash) and `tests/test_world_mcp_v8_pi.py` (real Pi, SIGKILL at random points, every keyed call on all three tools applied once, final state equal to the uninterrupted run).
 Gaps: the stand-in model is scripted, so nothing here shows whether a real model sends ids well. The checker flags an episode with zero attempts, as in v0.7 (pinned).
 
+
+# Issue #103: Pi's built-in MCP connected to the world, and only to servers the plan names (`harness_mcp.py`)
+
+No bridge was written: stock Pi has MCP built in. This stage is configuration and rules.
+
+What is built:
+- `mcp.json` in the private agent directory holds the `world` server (ours) and, only when the switch `extra_mcp_servers` is `on`, the servers the plan names (at most 4). The switch is off by default. `harness_mcp.validate_extra_servers` refuses: the name `world`, names that share a tool namespace (`a-b` and `a_b`), any network field (`url`, `type`, `headers`, `auth`, `transport`: refused as not built), unknown fields, credential-looking env names, and a server that does not pin its tools (name, description, input schema).
+- Pinned tools are part of the configuration hash; so are the world tools' names and descriptions (already were). The hash does not depend on where a server runs.
+- Decoy files never start a server: a project `.pi/mcp.json`, a `.mcp.json` in the working directory and a home `~/.pi/agent/mcp.json` were tested against real Pi, with a network decoy pointed at a listener that counts connections. None started, none was contacted. This holds because the run sets `defaultProjectTrust: never`, `--no-approve` and a private agent directory.
+- No-leak: the real S01 world through real Pi, with the model's every request scanned for the hidden keys.
+
+FINDINGS about Pi 1.12.0, from tests against the real binary:
+- A tool list that changes mid-run is NOT blocked by Pi. After a list-changed notice Pi re-reads the list and offers the new tool on the next turn. `harness_mcp.check_live_tools` detects it (unpinned, missing or changed tool), but it is not yet called during a run, so an unpinned tool can reach the model until that is wired. This is a gap, reported, not closed.
+- A malformed tool list fails closed: the model gets no tools, and a call to one is an error, not an action. A malformed call reply does not crash or hang the run.
+- A 3 MB tool output is cut by Pi before the model sees it (a short notice instead).
+
+Traceability: `tests/test_harness_mcp.py` (plan rules incl. Hypothesis fuzz, hash changes per pinned field, switch off by default, named extra server, decoys, no-leak, malformed, huge, list change). `tests/support/mcp_misbehave.py` is the misbehaving test server.
+Gaps: the pin is not enforced during a run (above); the stand-in model is scripted; no real model call was made.
