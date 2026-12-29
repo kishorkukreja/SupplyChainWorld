@@ -183,9 +183,15 @@ class DecideProperties(unittest.TestCase):
 
     def test_the_rule_never_reads_pi_data_to_set_its_scales(self):
         a = bc.reference_scales(REF)
-        b = bc.reference_scales(REF)
-        self.assertEqual(a, b)
         self.assertTrue(all(v >= 1.0 for v in a.values()))
+        pi = shifted(REF, 1.0)                                              # every scored net cost up by exactly 5
+        res = bc.decide(REF, pi)
+        cells = {}
+        for r in REF:
+            if r['scored']:
+                cells.setdefault((r['model'], r['fixture_id']), None)
+        want = sum(5 / a[(f, 'net_cost')] for (_, f) in cells) / len(cells)
+        self.assertAlmostEqual(res['tests']['net_cost']['mean_relative_difference'], want, places=3)
 
     def test_the_false_alarm_rate_is_deterministic_and_matches_the_plan(self):
         r = bc.split_half_flag_rate(REF, trials=40)
