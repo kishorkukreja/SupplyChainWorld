@@ -56,7 +56,8 @@ SWITCHES = {
 
 
 # Non-default settings that are built and runnable. Everything else still raises NotBuiltYet.
-BUILT = {('tool_set', 'v0.8'), ('tool_set', 'v0.8_described'), ('extra_mcp_servers', 'on'), ('state_record', 'on'), ('context_package', 'v0.8_package')}
+BUILT = {('tool_set', 'v0.8'), ('tool_set', 'v0.8_described'), ('extra_mcp_servers', 'on'), ('state_record', 'on'),
+         ('context_package', 'v0.8_package'), ('output_shaping', 'trimmed')}
 
 
 class NotBuiltYet(ValueError):
@@ -185,6 +186,33 @@ def build_config(switches=None, *, lockfile=None, extra_mcp=None):
         'tools': [{'name': t['name'], 'description': t['description'], 'inputSchema': t['inputSchema']} for t in tools],
         'switches': sw,
     }
+
+
+WORLD_SERVER_MODULE = 'supplychainworld.world_mcp_shaped'
+
+
+def world_server_args(switches, fixture_id, out_dir):
+    """The arguments that start OUR world server for these switches, so the server and the configuration hash agree."""
+    sw = validate_switches(switches)
+    return ['-m', WORLD_SERVER_MODULE, '--fixture', fixture_id, '--dir', str(out_dir),
+            '--tool-set', sw['tool_set'], '--output-shaping', sw['output_shaping']]
+
+
+def check_server_args(switches, mcp_args):
+    """Refuse a world server started with settings that differ from the switches (the hash would then describe a run that did
+    not happen). Only checks arguments that name one of our world server modules."""
+    args = list(mcp_args or [])
+    if not any(isinstance(a, str) and a.startswith('supplychainworld.world_mcp') for a in args):
+        return
+    sw = validate_switches(switches)
+    shaped = any(a == WORLD_SERVER_MODULE for a in args)
+
+    def value(flag, default):
+        return args[args.index(flag) + 1] if flag in args and args.index(flag) + 1 < len(args) else default
+    if value('--tool-set', 'v0.8' if any(a == 'supplychainworld.world_mcp_v8' or a == WORLD_SERVER_MODULE for a in args) else 'v0.7') != sw['tool_set']:
+        raise ValueError('the world server tool set differs from the tool_set switch')
+    if value('--output-shaping', 'v0.7') != sw['output_shaping'] or (sw['output_shaping'] != 'v0.7' and not shaped):
+        raise ValueError('the world server output shaping differs from the output_shaping switch')
 
 
 def hm_validate(extra):

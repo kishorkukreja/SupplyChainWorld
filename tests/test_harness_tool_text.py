@@ -277,6 +277,20 @@ class ThroughStockPi(unittest.TestCase):
                 ref.call(name.split('__')[-1], args)
             self.assertEqual(ep['transcript']['final_state'], ref.episode()['transcript']['final_state'])
 
+    def test_the_new_text_works_together_with_trimmed_output_through_pi(self):
+        """Both arms on at once: the trimmed-output world server must accept the new tool set (a one-line fix when #112 and #113 joined)."""
+        from supplychainworld import harness_config as hc2
+        sw = {'tool_set': 'v0.8_described', 'output_shaping': 'trimmed'}
+        steps = [hs.tool_step('mcp__world__read_state', {}), hs.text_step('done')]
+        with tempfile.TemporaryDirectory() as root, hs.StandinServer(steps) as srv:
+            args = hc2.world_server_args(hc2.validate_switches(sw), FIXTURE['fixture_id'], str(Path(root) / 'world'))
+            with pr.PiRpcSession(base_url=srv.base_url, model_id=hs.MODEL_ID, workdir=str(Path(root) / 'w'), mcp_command=sys.executable,
+                                 mcp_env={'PYTHONPATH': str(ROOT / 'src')}, switches=sw, mcp_args=args) as s:
+                s.prompt('Begin.')
+            offered = {t['function']['name']: t['function']['description'] for t in srv.requests[0]['body']['tools']}
+            self.assertEqual(offered['mcp__world__read_state'], NEW['read_state']['description'])
+            self.assertIn('omitted', json.dumps(srv.requests[-1]['body']['messages']))
+
     def test_pi_refuses_an_empty_or_overlong_action_id_before_the_world_sees_it(self):
         steps = [hs.tool_step('mcp__world__advance_day', {'action_id': ''}), hs.tool_step('mcp__world__advance_day', {'action_id': 'x' * 65}),
                  hs.text_step('done')]
