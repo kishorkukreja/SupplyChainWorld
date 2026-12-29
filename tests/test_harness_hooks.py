@@ -379,6 +379,18 @@ class ReviewFindings(unittest.TestCase):
         self.assertFalse(hh.is_granted(['x'], 'all'))
         self.assertIsNone(hh.authority_of({'a': 1}))
 
+    def test_initialize_with_odd_params_and_an_unwritable_hook_file_do_not_stop_the_server(self):
+        out = io.StringIO()
+        lines = [{'method': 'initialize', 'id': 1, 'params': [1]}, {'method': 'initialize', 'id': 2, 'params': 'x'},
+                 {'method': 'initialize', 'id': 3}, {'method': 'tools/list', 'id': 4}]
+        wk.serve(mk(granted='all'), 'v0.8', io.StringIO('\n'.join(json.dumps(x) for x in lines) + '\n'), out)
+        self.assertEqual([json.loads(x)['id'] for x in out.getvalue().splitlines()], [1, 2, 3, 4])
+        d = tempfile.mkdtemp()
+        (Path(d) / (hh.EVENTS_FILE + '.tmp')).mkdir()                            # the rebuild cannot write its temp file
+        s = mk(d, **HOOKS)
+        self.assertGreaterEqual(s.hook_write_failures, 1)
+        self.assertTrue(json.loads(s.call('read_state', {}))['accepted'])
+
     def test_a_calculator_name_is_unknown_when_the_calculators_are_off(self):
         d = tempfile.mkdtemp()
         s = mk(d, granted='all')

@@ -37,7 +37,10 @@ class HookedWorldSession(checked.CheckedWorldSession):
         self._dir = out_dir
         super().__init__(fixture, out_dir, hooks_before=hooks_before, retries=retries, domain_tools=domain_tools)
         if self._hook_file is not None:
-            self._hook_file.rewrite(self._hook_events)       # the file is a function of the journal, whatever a crash left in it
+            try:
+                self._hook_file.rewrite(self._hook_events)   # the file is a function of the journal, whatever a crash left in it
+            except OSError:
+                self.hook_write_failures += 1             # best effort like every hook write; the world must still start
         self._hook_queue = []
         self._live = True
 
@@ -148,7 +151,7 @@ def serve(session, tool_set='v0.8', stdin=None, stdout=None):
             continue
         if method == 'initialize':
             send({'jsonrpc': '2.0', 'id': mid, 'result': {
-                'protocolVersion': (msg.get('params') or {}).get('protocolVersion', '2025-06-18'),
+                'protocolVersion': (msg.get('params') if isinstance(msg.get('params'), dict) else {}).get('protocolVersion', '2025-06-18'),
                 'capabilities': {'tools': {}}, 'serverInfo': {'name': 'scw-world-hooked', 'version': '0'}}})
         elif method == 'tools/list':
             send({'jsonrpc': '2.0', 'id': mid, 'result': {'tools': tools}})
