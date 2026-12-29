@@ -761,7 +761,7 @@ GitHub epic #70 holds the harness issues. Four epics now sit side by side: S01 h
 
 | Stage | Issues |
 |---|---|
-| 1 | #57, #101 (world as MCP server), #102 (model shim), #103 (MCP bridge) |
+| 1 | #57, #101 (world as MCP server), #102 (model shim), #103 (connect Pi's built-in MCP to our world) |
 | 2 | #58, #75 (tool set and output shaping) |
 | 3 | #59, #76 (after, day-end and error hooks, permissions, tracing fields) |
 | 4 | #60 |
@@ -769,7 +769,7 @@ GitHub epic #70 holds the harness issues. Four epics now sit side by side: S01 h
 | 6 | #62 |
 | 7 | #63 (what-if), #72 (solvers), #73 (forecasting) |
 | 8 | #64 (needs the sandbox #83 in the Harbor epic) |
-| 9 | #65 (workspace tools and sub-agents, isolation), #74 (existing-harness arms: stock Pi, DeepSeek Harness); both need #83 |
+| 9 | #65 (workspace tools and sub-agents, isolation), #74 (existing-harness arms: DeepSeek Harness, later Pi Durable); both need #83 |
 | 10 | #66 |
 | 11 | #67 (the first arm comparison runs right after stage 4) |
 | 12 | #100 (Meta-Harness optimization loop) |
