@@ -18,7 +18,9 @@ a provider with no transport, a stopped provider. USD (OpenRouter) and INR (Sarv
 This module has NO network code. The caller passes the base transports. Tests pass mocks. A live run needs Kish's go and a
 committed plan, and builds its transports outside this module. Nothing here says anything about model ability.
 """
+import fcntl
 import json
+import os
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -112,6 +114,17 @@ class ModelShim:
         self._sleep, self._clock = sleep, clock
         transports = dict(transports or {})
         self._lock = threading.Lock()
+        if 'sarvam' in plan.models.values() and not ledger_dir:
+            raise ValueError('a plan with a Sarvam model needs a ledger_dir: without it a restart would give the cap back')
+        self._lockfile = None
+        if ledger_dir:                       # one shim per ledger directory: two would each see only their own spend
+            os.makedirs(ledger_dir, exist_ok=True)
+            self._lockfile = open(os.path.join(ledger_dir, 'shim.lock'), 'w')
+            try:
+                fcntl.flock(self._lockfile, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except OSError as exc:
+                raise RuntimeError('another shim already uses this ledger directory') from exc
+        self._has_transport = {p: transports.get(p) is not None for p in PROVIDERS}
         self.spend = sa.SarvamSpend(plan.cap_inr, f'{ledger_dir}/sarvam_ledger.jsonl' if ledger_dir else None)
         self.guards = {}
         for provider in PROVIDERS:
@@ -122,6 +135,11 @@ class ModelShim:
                                              ledger_path=f'{ledger_dir}/{provider}_requests.jsonl' if ledger_dir else None,
                                              private_strings=[k for k in self._keys.values() if k])
             self.guards[provider].phase = PHASE
+            if ledger_dir and os.path.exists(f'{ledger_dir}/{provider}_requests.jsonl'):   # the request cap survives a restart
+                with open(f'{ledger_dir}/{provider}_requests.jsonl') as fh:
+                    n = sum(1 for line in fh if line.strip())
+                self.guards[provider].used_total = n
+                self.guards[provider].used_phase[PHASE] = n
         self.stopped = {}                       # provider -> reason
         self.counts = {p: {'requests': 0, 'refused': 0, 'cut_replies': 0, 'translated': 0} for p in PROVIDERS}
         self.usd_reported = 0.0                 # OpenRouter only, as reported; the rule is that it stays 0
@@ -149,7 +167,7 @@ class ModelShim:
             return None, (413, 'request too large; not sent')
         try:
             body = json.loads(raw)
-        except ValueError:
+        except (ValueError, RecursionError):
             return None, (400, 'request is not JSON; not sent')
         if not isinstance(body, dict):
             return None, (400, 'request is not an object; not sent')
@@ -173,6 +191,12 @@ class ModelShim:
                 'temperature': float(temp)}, None
 
     def complete(self, req):
+        try:
+            return self._complete(req)
+        except Exception as exc:  # noqa: BLE001 - a transport bug must not print a key; only the class name is kept
+            return 502, {'error': {'message': 'shim error: ' + type(exc).__name__, 'type': 'shim_error', 'code': 502}}
+
+    def _complete(self, req):
         """Run one logical completion for a validated request. Returns (status, openai_body)."""
         model = req['model']
         provider, cfg = self.plan.models[model], self.plan.configs[model]
@@ -181,10 +205,13 @@ class ModelShim:
                 return self._refuse(provider, 402, 'provider stopped: %s; not sent' % self.stopped[provider])
             if provider == 'sarvam' and self.spend.exhausted:
                 return self._refuse(provider, 402, 'sarvam spend stopped: %s; not sent' % self.spend.exhausted)
+            key = self._keys.get(provider, '')
+            if not self._has_transport[provider] or not key:
+                return self._refuse(provider, 503, 'provider has no transport or no key; not sent')
             guard, pol = self.guards[provider], self.plan.length_policy
             guard.model = model
             cfg.temperature = req['temperature']
-            messages, cuts, key = list(req['messages']), 0, self._keys.get(provider, '')
+            messages, cuts = list(req['messages']), 0
             while True:
                 cap = pol.cap_for(req['cap'], cuts)
                 self.counts[provider]['requests'] += 1
@@ -197,6 +224,8 @@ class ModelShim:
                     return 400, self._wrap_error(400, exc, key)
                 except la.AdapterError as exc:
                     if str(exc).startswith('HTTP 402'):
+                        if provider == 'openrouter':
+                            self.stopped['openrouter'] = 'the provider answered 402'
                         return 402, self._wrap_error(402, exc, key)
                     refused = guard.refused
                     guard.refused = None
@@ -240,7 +269,7 @@ class ModelShim:
         out = {'id': 'shim-1', 'object': 'chat.completion', 'model': model,
                'choices': [{'index': 0, 'message': msg, 'finish_reason': finish}],
                'usage': {k: usage[k] for k in ('prompt_tokens', 'completion_tokens', 'total_tokens') if k in usage}}
-        return out
+        return la.redact(out, tuple(k for k in self._keys.values() if k))
 
     def handle(self, method, path, raw=b''):
         """HTTP-level entry. Returns (status, json_body)."""
@@ -276,6 +305,8 @@ class ShimServer:
         owner = self
 
         class Handler(BaseHTTPRequestHandler):
+            timeout = 30          # a client that promises more bytes than it sends cannot hold a thread for ever
+
             def log_message(self, *a):
                 pass
 
@@ -309,7 +340,12 @@ class ShimServer:
                     self._send(status, body)
 
         self.shim = shim
-        self._httpd = ThreadingHTTPServer(('127.0.0.1', port), Handler)
+
+        class Server(ThreadingHTTPServer):
+            def handle_error(self, request, client_address):   # the default prints the traceback, which could carry a key
+                pass
+
+        self._httpd = Server(('127.0.0.1', port), Handler)
         self._thread = threading.Thread(target=self._httpd.serve_forever, daemon=True)
 
     @property

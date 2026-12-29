@@ -50,8 +50,14 @@ def make(models=None, edge_or=None, edge_sa=None, **kw):
     plan = hm.Plan(models or [{'id': FREE, 'provider': 'openrouter'}] + [{'id': m, 'provider': 'sarvam'} for m in SARVAM],
                    **{k: v for k, v in kw.items() if k in ('cap_inr', 'max_requests', 'max_output_tokens', 'length_policy', 'max_retries')})
     eo, es = edge_or or Edge(), edge_sa or Edge()
+    ledger = kw.get('ledger_dir')
+    if ledger is None:
+        tmp = tempfile.TemporaryDirectory()
+        ledger = tmp.name
     shim = hm.ModelShim(plan, {'openrouter': eo, 'sarvam': es}, keys={'openrouter': KEY, 'sarvam': 'sarvam-secret-key-xyz'},
-                        min_interval=0, sleep=lambda s: None, ledger_dir=kw.get('ledger_dir'))
+                        min_interval=0, sleep=lambda s: None, ledger_dir=ledger)
+    if kw.get('ledger_dir') is None:
+        shim._tmp = tmp                       # keep the directory alive as long as the shim
     return shim, eo, es
 
 
@@ -130,8 +136,12 @@ class Refusals(unittest.TestCase):
 
     def test_a_provider_with_no_transport_sends_nothing(self):
         plan = hm.Plan([{'id': SARVAM[0], 'provider': 'sarvam'}])
-        shim = hm.ModelShim(plan, {}, min_interval=0, sleep=lambda s: None)
-        self.assertNotEqual(post(shim, SARVAM[0])[0], 200)
+        with tempfile.TemporaryDirectory() as d:
+            shim = hm.ModelShim(plan, {}, min_interval=0, sleep=lambda s: None, ledger_dir=d)
+            for _ in range(5):
+                self.assertEqual(post(shim, SARVAM[0], 'x' * 100000)[0], 503)
+            self.assertEqual(shim.spend.spent_inr, 0)             # nothing reserved, nothing counted as spent
+            self.assertEqual(shim.guards['sarvam'].used_total, 0)
 
     def test_forwarded_fields_are_whitelisted_and_the_pi_key_is_never_forwarded(self):
         shim, eo, es = make()
@@ -140,6 +150,63 @@ class Refusals(unittest.TestCase):
         self.assertEqual(set(sent) - {'model', 'messages', 'temperature', 'max_tokens'}, set())
         self.assertEqual(eo.requests[0]['headers']['Authorization'], 'Bearer ' + KEY)
         self.assertNotIn('pi-dummy', json.dumps(eo.requests[0]['headers']))
+
+
+class ReviewFindings(unittest.TestCase):
+    """Found by the read-only review of PR #107; each is pinned here."""
+
+    def test_a_sarvam_plan_needs_a_ledger_directory(self):
+        with self.assertRaises(ValueError):
+            hm.ModelShim(hm.Plan([{'id': SARVAM[0], 'provider': 'sarvam'}]), {'sarvam': Edge()}, keys={'sarvam': 'k'})
+
+    def test_a_provider_with_a_transport_but_no_key_sends_nothing(self):
+        es = Edge()
+        with tempfile.TemporaryDirectory() as d:
+            shim = hm.ModelShim(hm.Plan([{'id': SARVAM[0], 'provider': 'sarvam'}]), {'sarvam': es}, keys={}, ledger_dir=d,
+                                min_interval=0, sleep=lambda s: None)
+            self.assertEqual(post(shim, SARVAM[0])[0], 503)
+            self.assertEqual(es.requests, [])
+
+    def test_the_request_cap_survives_a_restart(self):
+        with tempfile.TemporaryDirectory() as d:
+            shim, eo, _ = make(ledger_dir=d, max_requests=3)
+            for _ in range(3):
+                post(shim, FREE)
+            shim._lockfile.close()
+            again, eo2, _ = make(ledger_dir=d, max_requests=3)
+            self.assertNotEqual(post(again, FREE)[0], 200)
+            self.assertEqual(eo2.requests, [])
+
+    def test_two_shims_cannot_share_a_ledger_directory(self):
+        with tempfile.TemporaryDirectory() as d:
+            first = make(ledger_dir=d)        # noqa: F841 - kept alive: its lock is held while it exists
+            with self.assertRaises(RuntimeError):
+                make(ledger_dir=d)
+
+    def test_a_raising_transport_gives_a_redacted_502_and_no_traceback_text(self):
+        def boom(req):
+            raise RuntimeError('failed with ' + req['headers']['Authorization'])
+        shim, _, _ = make(edge_or=boom)
+        status, body = post(shim, FREE)
+        self.assertEqual(status, 502)
+        self.assertNotIn(KEY, json.dumps(body))
+
+    def test_deeply_nested_json_is_a_400(self):
+        shim, eo, es = make()
+        self.assertEqual(shim.handle('POST', '/v1/chat/completions', b'[' * 200000)[0], 400)
+
+    def test_a_key_echoed_in_a_good_reply_is_redacted(self):
+        eo = Edge(lambda req, n: reply(content='the key is ' + KEY))
+        shim, _, _ = make(edge_or=eo)
+        self.assertNotIn(KEY, json.dumps(post(shim, FREE)))
+
+    def test_an_openrouter_402_stops_that_provider(self):
+        eo = Edge(lambda req, n: (402, {}, b'{"error":{"message":"pay"}}'))
+        shim, _, _ = make(edge_or=eo)
+        post(shim, FREE)
+        sent = len(eo.requests)
+        post(shim, FREE)
+        self.assertEqual(len(eo.requests), sent)
 
 
 class Caps(unittest.TestCase):
@@ -223,6 +290,7 @@ class Caps(unittest.TestCase):
             shim, _, es = make(ledger_dir=d, cap_inr=0.01)
             post(shim, SARVAM[0])
             spent = shim.spend.spent_inr
+            shim._lockfile.close()
             again, _, es2 = make(ledger_dir=d, cap_inr=0.01)
             self.assertAlmostEqual(again.spend.spent_inr, spent)
 

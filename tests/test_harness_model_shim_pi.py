@@ -23,9 +23,18 @@ class PiThroughTheShim(unittest.TestCase):
                  reply(content='done', usage={'prompt_tokens': 30, 'completion_tokens': 2})]
         edge = Edge(lambda req, n: steps[min(n, 2) - 1])
         plan = hm.Plan([{'id': model, 'provider': provider}])
-        shim = hm.ModelShim(plan, {provider: edge}, keys={provider: 'real-key-held-by-python'}, min_interval=0,
-                            sleep=lambda s: None)
-        with tempfile.TemporaryDirectory() as root, hm.ShimServer(shim) as srv:
+        with tempfile.TemporaryDirectory() as root, tempfile.TemporaryDirectory() as ledger:
+            shim = hm.ModelShim(plan, {provider: edge}, keys={provider: 'real-key-held-by-python'}, min_interval=0,
+                                sleep=lambda s: None, ledger_dir=ledger)
+            srv = hm.ShimServer(shim)
+            srv.__enter__()
+            try:
+                return self._pi(shim, edge, srv, root, model)
+            finally:
+                srv.__exit__(None, None, None)
+
+    def _pi(self, shim, edge, srv, root, model):
+        if True:
             with pr.PiRpcSession(base_url=srv.base_url, model_id=model, workdir=str(Path(root) / 'w'),
                                  mcp_command=sys.executable, mcp_args=[STUB]) as s:
                 events = s.prompt('Begin.')
@@ -51,3 +60,25 @@ class PiThroughTheShim(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+@need_pi
+class NoOtherNetworkCallThroughTheShim(unittest.TestCase):
+    def test_pi_talks_only_to_the_shim_when_everything_else_is_a_canary(self):
+        from test_harness_pi_runtime import Canary
+        canary = Canary()
+        try:
+            edge = Edge(lambda req, n: reply(content='done', usage={'prompt_tokens': 5, 'completion_tokens': 1}))
+            plan = hm.Plan([{'id': 'sarvam-105b', 'provider': 'sarvam'}])
+            with tempfile.TemporaryDirectory() as root, tempfile.TemporaryDirectory() as ledger:
+                shim = hm.ModelShim(plan, {'sarvam': edge}, keys={'sarvam': 'k-held-by-python'}, min_interval=0,
+                                    sleep=lambda s: None, ledger_dir=ledger)
+                with hm.ShimServer(shim) as srv:
+                    px = {'HTTP_PROXY': canary.url, 'HTTPS_PROXY': canary.url, 'ALL_PROXY': canary.url}
+                    with pr.PiRpcSession(base_url=srv.base_url, model_id='sarvam-105b', workdir=str(Path(root) / 'w'),
+                                         mcp_command=sys.executable, mcp_args=[STUB], extra_env=px) as s:
+                        s.prompt('Begin.')
+            self.assertEqual(len(edge.requests), 1)         # the shim's mock edge is the only place a request went
+            self.assertEqual(canary.hits, 0)                # nothing else tried to leave the machine
+        finally:
+            canary.close()

@@ -59,7 +59,7 @@ Per-model JSON-in-text translation exists as an opt-in per plan entry (`translat
 | Every call, retry and repair counted; USD and INR never mixed | `Caps` (property on the INR cap, request cap counts retries, separate counters, non-zero USD stops) |
 | Length-aware behaviour kept | `LengthAware` |
 | Native tool calls through the shim, per model; translation tested before trusted | `test_harness_model_shim_pi` (real Pi, native calls, both providers); `Translation` (unit, fuzz). Per-real-model check: gap |
-| Node makes no other call with outbound blocked | canary-proxy check in `test_harness_pi_runtime.BareEndToEnd` (bare session); not repeated through the shim: gap |
+| Node makes no other call with outbound blocked | canary-proxy check, now also through the shim: `test_harness_model_shim_pi.NoOtherNetworkCallThroughTheShim`. Limit: the canary sees only traffic that honours the proxy variables; a true network-namespace block was not run |
 | Caps never exceeded under any cost sequence; fuzz; no credentials in logs | `Caps`, `Refusals`, `NoLeakOfCredentials` (found and fixed one leak: a provider error echoing the other provider's key) |
 | Mocked transport only | all of the above |
 # Issue #101: the world over MCP (`world_mcp_v7.py`)
@@ -77,3 +77,5 @@ Repeat safety is the world's `action_id` on `commit_recovery` (first answer retu
 | No-leak on every result the model sees | `test_world_mcp_v7.NoLeak` (hidden keys, v0.7 leak scan over rebuilt views) |
 
 Gaps: keyless calls (above); the stand-in model is scripted, so nothing here says how a real model behaves after "No result provided".
+
+Independent read-only review of #102 (a fresh reviewer, given the diff and the rules): no way found past the INR 10000 cap, to a paid OpenRouter model, or to a model outside the plan. It found and demonstrated seven problems, all fixed and pinned in `test_harness_model_shim.ReviewFindings`: a Sarvam model with no transport drained the budget (reserved, retried, 47 INR for one request, no call made); no ledger meant a restart gave the cap back; the request cap reset on restart; two shims on one ledger could double the cap; a raising transport could print a key through the server's traceback; an empty key still sent; deeply nested JSON crashed a handler. Also fixed: OpenRouter 402 now stops that provider, success replies are redacted, a stalled client times out. Left as is, noted: the frozen Sarvam transport counts every 4xx as not billed (including 408 and 499); the local service has no Host or Origin check (spend is capped either way).
