@@ -39,7 +39,7 @@ class WorldSessionV8(v7.WorldSession):
         self.conflicts = 0
         self.fixture, self.out_dir = fixture, Path(out_dir) if out_dir else None
         self._sink = []
-        self._runner = ObservableRunnerV8(factory(fixture, self._sink)())
+        self._runner = ObservableRunnerV8(factory(fixture, self._sink)(), granted=getattr(self, '_granted_for_runner', ('read', 'commit', 'advance')))   # a subclass may grant less (issue #76)
         r = self._runner
         r._world.reset()
         r._reset_log()
