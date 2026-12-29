@@ -2,9 +2,10 @@
 
 Status: DESIGN ONLY. No code, no model call, no spending. Written 2026-11-30 for Kish to read and decide. Everything here is a proposal until Kish agrees to a stage. All business numbers are PROVISIONAL, needs practitioner value. Practitioner review so far is owner review, not independent. Nothing here is a claim about model ability, generalization or training value.
 
-Decisions from Kish, 2026-11-30 (thread): the v0.7 loop is the baseline and its checker is the reference (answers open question 1). OR-Tools and HiGHS are wanted as solver tools wherever a task is an optimization (answers questions 2 and 3: advisor arm yes; the solver-alone reference policy stays as in 8.3). A forecasting tool is wanted too; the model research is in 8.8.
-Forecasting back ends agreed: moving average, ETS, STL, Chronos-2 and Timestral (8.8). Advisor mode agreed in principle (5.20). Pi and Pi Durable (5.21): not adopted as the runtime; the durable design is borrowed for checkpoints; stock Pi is a later comparison arm.
-Added 2026-12-08 at the request of Kish: a Meta-Harness optimization loop with held-out sets and per-round cost caps (9.6), and the build-or-adopt answer (5.22): keep v0.7 as the base, run existing harnesses such as DeepSeek Harness and stock Pi as comparison arms.
+Decisions from Kish, 2026-11-30 (thread): the v0.7 loop is the baseline and its checker is the reference (answers open question 1; the loop part changed on 2026-12-29, see below). OR-Tools and HiGHS are wanted as solver tools wherever a task is an optimization (answers questions 2 and 3: advisor arm yes; the solver-alone reference policy stays as in 8.3). A forecasting tool is wanted too; the model research is in 8.8.
+Forecasting back ends agreed: moving average, ETS, STL, Chronos-2 and Timestral (8.8). Advisor mode agreed in principle (5.20). Pi and Pi Durable (5.21): first recommended as design to borrow only. Superseded on 2026-12-29, see below.
+Added 2026-12-08 at the request of Kish: a Meta-Harness optimization loop with held-out sets and per-round cost caps (9.6).
+**Changed 2026-12-29 by Kish: build on Pi Durable, do not build our own harness where something exists.** Code mode, bash, verification, memory, compaction, retries, input and output checks, plan, decomposition, skills, hooks, MCP and the advisor model are all wanted. 5.21 now says, for each, whether Pi Durable has it built in, offers hook points, or whether we write it, and how it connects to the Python world, checker and replay, the money rules and the sandbox. 5.22 keeps DeepSeek Harness and stock Pi as comparison arms. Pi Durable's own source and a small crash-and-resume test support this (5.21). The older text in sections 5.1 to 5.20, 6, 7 and 12 was written for our own loop; where it conflicts with 5.21, 5.21 wins, and the notes at the start of sections 4, 5, 6 and 12 say what changes.
 
 Sources: the brainstorm in the project thread, a summary of the paper "Language Model Harnesses can be Compositional Generalizers" (arXiv 2611.28298) that Kish attached, and the repository as of 2026-11-30 (`vision.md`, `CLAUDE.md`, `docs/eval19-v5-plan.md`, `src/supplychainworld/agent_runner_v7.py`, `llm_adapter_v2.py`). I read the paper only through that summary, not the full text. I read the code but did not run it for this document.
 
@@ -20,7 +21,7 @@ Three things make this worth doing, and one thing makes it risky.
 
 The risk is the measurement. If the harness or a solver does the thinking, a good score measures our harness, not the model. So the rule for the whole design is:
 
-**Every part is a switch, the world and the checker never change, and every harness setting is compared against the bare v0.7 loop on the same fixtures. A result is always reported as "model plus these switches", never as "the model".**
+**Every part is a switch, the world and the checker never change, and every harness setting is compared against the bare baseline (Pi bare, section 5.21) on the same fixtures, with the v0.7 loop run beside it as a bridge arm. A result is always reported as "model plus these switches", never as "the model".**
 
 One more honest point, because it changes the order of work. S01 runs only 5 to 10 simulated days. The model's context is already small there (8 recent exchanges plus the changes-only views). The parts of a harness that help most on long tasks, like memory and compaction, probably cannot show a gain on S01. They need the longer scenarios (S02 to S04), which are not built. So what v0.8 can honestly test on S01 is the plumbing, the switch method, and the parts that help short tasks (tools, checks, calculators, solvers). Section 12 puts the order of work around this.
 
@@ -40,7 +41,9 @@ One more honest point, because it changes the order of work. S01 runs only 5 to 
 | Solver | A program that finds a best answer to a math model of the problem (for example linear or mixed-integer programming). |
 | Surrogate world | A tiny practice world for one decision, with its own checker. |
 
-## 3. Where we start: today's loop (the v0.7 baseline)
+## 3. Where we start: today's loop (the v0.7 reference)
+
+Update 2026-12-29: the harness will be built on Pi Durable (5.21), so v0.7 is now the historical reference and the bridge arm, not the loop that all switches off must reproduce. The description below is still how v0.7 works.
 
 This is what I read in the repository. Step 1 of the build (section 12) is to write it down formally and freeze it, with a test that pins it. Until then treat this as my reading, not a pinned fact.
 
@@ -62,8 +65,8 @@ The v0.7 six-model rerun (eval19-5) is the baseline for this work. This document
 
 These apply to every component below. Each is also a test (section 11).
 
-1. **The world and the checker stay untouched.** New code lives beside the old (`*_v8`). Earlier versions, fixtures and evidence are never edited.
-2. **Every part is a switch, off by default.** With every switch off, the v0.8 harness must reproduce the v0.7 loop exactly: same prompts, same tool calls sent, same recorded run. A test pins this. If it fails, the comparison is not fair.
+1. **The world and the checker stay untouched.** New code lives beside the old (`harness_*`). Earlier versions, fixtures and evidence are never edited.
+2. **Every part is a switch, off by default.** With every switch off, the harness is "Pi bare": Pi Durable with only the six world tools and our fixed system prompt (5.21). A test pins that configuration by hash. The v0.7 loop cannot be reproduced exactly inside Pi, so v0.7 is run beside it as a bridge arm and the difference is reported, not hidden.
 3. **The harness sees only what the agent could see.** No hidden scenario parameters, no answer keys, no sealed benchmark data, no future events, in any prompt, note, summary, skill, sub-agent message, workspace file, solver input or trace. Every new view gets its own no-leak test.
 4. **The checker still grades the actions that actually happened.** A hook must not hide model mistakes from the score. If a pre-check blocks a bad action before the world sees it, the blocked attempt is counted and reported as its own number, so "invalid actions" does not quietly drop to zero because the harness fixed them.
 5. **Results are never blended.** As in eval19-5, report on-time orders, penalties, cancelled value, unit days late and cost separately, plus the harness numbers (calls per episode, blocked attempts, retries, tokens, cost). USD and INR are never mixed.
@@ -72,6 +75,8 @@ These apply to every component below. Each is also a test (section 11).
 8. **Provisional means provisional.** Any harness number (calls per day, retry limit, window size) is a starting value, not a finding.
 
 ## 5. The parts of the harness
+
+Note (2026-12-29): sections 5.1 to 5.20 describe each part in general. Section 5.21 says which of them Pi Durable provides, which only get hook points, and which we write. Read 5.21 first.
 
 For each part: what it is, what it would look like on S01, the switch, and the risk to the measurement. S01's recurring decisions are: read what changed, decide whether to buy a recovery lot (which offer, how many), decide how many units to release into production, and advance the day.
 
@@ -203,6 +208,8 @@ What: fixed rules for a broken tool call, a timeout or nonsense output: retry, r
 
 What: save a checkpoint after every simulated day so a crash or a rate limit resumes instead of restarting. This matters now because the throttle (at least 3.5 seconds between requests) makes a full run take hours.
 
+Note (2026-12-29): Pi Durable provides the checkpoint and resume (5.21). We add the world's idempotency key and the day-level rule below.
+
 Rule: a resumed run must produce the same record as an uninterrupted run would have, for a deterministic model stub. That is a property test. A checkpoint holds only what the agent could see plus harness state, never hidden scenario data.
 
 Note: eval19-5 already resumes at the episode level. This adds the day level inside an episode.
@@ -247,70 +254,92 @@ Tests: advisor prompt contains no field outside the visible view (no leak); call
 
 Build position: after the manager and hooks (stage 4), because "stuck" is easiest to define once hooks count refused attempts. It spends money, so its PR goes to Kish.
 
-### 5.21 Pi and Pi Durable: build on them, borrow from them, or neither
+### 5.21 Pi Durable is the base (decided by Kish, 2026-12-29)
 
-Kish asked for research on Pi and Pi Durable first (2026-11-30). Findings from web pages read that day. The maker's repository page (github.com/earendil-works/pi) is the primary source. Third-party blog posts supply most of the detail, and I could not confirm several of their claims against the maker's own pages.
+Kish decided on 2026-12-29: do not build our own harness where something exists. Start from Pi Durable and write our own code only where it has nothing. This section replaces my earlier recommendation (keep our Python loop, borrow Pi's design). The earlier text said the Pi Durable README did not show checkpoints and resume. That was a stale or partial page. I have now read the source.
 
-**What Pi is.** A minimal, extensible agent harness by Mario Zechner and Earendil, MIT licensed, written in TypeScript on Node.js 22.19 or newer. Version 1.0 shipped on 2026-10-01 (a later version, 1.4.0, is reported by one blog, not confirmed). Packages: a multi-provider model API, an agent runtime with tool calling and state, a coding agent CLI, and a terminal UI. Defaults are four tools (read, write, edit, bash), a very short system prompt, extensions, skills, prompt templates, session files with branching, and a manual compaction command. It can be used as a CLI, in print or JSON mode, over RPC, or as a TypeScript library. It deliberately has no sub-agents and no plan mode. Reported (third party): MCP is now built in, reached through a JavaScript "codemode" sandbox, which is the same idea as our code mode in section 6.
+**What I checked, on 2026-12-29.**
 
-**What Pi Durable is.** A separate package in the same repository, released with Pi 1.0 and described by the makers and by third parties as experimental. As third-party posts describe it:
+- I cloned `github.com/earendil-works/pi` at commit `d5c6ac0` (2026-12-28) and read the `packages/durable` README (about 1,200 lines), parts of its spec, the `ai`, `mcp`, `codemode` and `env` packages, the security guide, the Pi Roam app (a full application built on Durable), and the example list (49 examples).
+- The npm package `@earendil-works/pi-durable` is at 1.12.0 (published 2026-12-25), MIT licence, Node 22.19 or newer. Pi Roam pins the same 1.12.0 for durable, codemode, env and mcp.
+- I ran one small spike (not committed, not a benchmark, no real model). A local HTTP server that stands in for our Python adapter answered as an OpenAI-compatible model. Pi Durable was pointed at it as a custom provider. The model asked for a tool `place_order`, the tool wrote a line to a file and then the process was killed with `kill -9`. After a restart on the same SQLite file, the run finished, the file still had exactly one line (the order was not placed twice), and the stand-in server saw exactly the two model requests (the one before the crash, and the one after). So three claims I most needed are confirmed on the real package: a crash mid-tool does not repeat the tool, resume works from the stored state, and every model call can go through an endpoint we control.
+- Not checked: whether the Node process makes any other network call by itself (for example for a model catalog) when only a custom provider is used. That needs a test with outbound network blocked.
+- The maker marks the package **Experimental: the API changes without notice between releases.** That is the main risk and is handled below.
 
-- Every model request, tool call and compaction is a saved task, and a checkpoint is written before the harness moves on. After a crash a new process opens the same storage and resumes.
-- A model request cut off by a crash is sent again (and may be charged again). A tool call is not repeated by default. The harness records the intent before running the tool, and after a crash the model is told the call "was interrupted and may have partially run". A tool marked safe to replay is rerun. The posts call the default at-most-once and the safe setting at-least-once. They say there is no end-to-end exactly-once guarantee for outside side effects.
-- A submission id gives exactly-once acceptance of a request, not exactly-once effects.
-- Hook decisions can be saved so a hook that reruns after a crash gives the same answer.
-- Storage: memory, SQLite, JSONL, and a Cloudflare adapter. By default SQLite may lose the newest commit on power loss. One process owns each store, and there is no cross-process locking.
-- No sandbox is built in, and Pi itself says it has no permission system and runs with the user's permissions.
+**What Pi Durable is, as it stands.** A TypeScript library, not an app. Everything (conversation, model turns, tool calls, your own state) is committed to storage (SQLite, JSONL or memory) before it is shown. A run that dies is picked up where it stopped. A model request cut off by a crash counts as a failed attempt and is retried. A tool call is not repeated after a crash unless the tool is marked safe to replay, and a crash loop ends after `restartLimit` tries (default 5). Tasks are state machines that checkpoint each step and can sleep, wait for other tasks, or wait for a signal (for example a person's answer) without holding a process. Behaviour is added through named extensions (tools, prompt sections, hooks, wrappers, tasks) that a conversation selects, which is the same shape as our "every part is a switch".
 
-**Cautions on the evidence.**
+**Each item on Kish's list: built in, extension, or ours to write.**
 
-- The maker's README for the durable package that I fetched describes only in-memory storage and record contracts. It does not mention checkpoints, replay, crash resume or the storage backends that the blog posts describe. The posts may describe a newer version or a different document. Check the package source and its design docs before trusting any guarantee.
-- Pi's provider list in the maker README is only "OpenAI, Anthropic, Google, etc." Two blogs list OpenRouter and OpenAI-compatible endpoints. Not verified.
-- At runtime Pi still pulls model catalog data from pi.dev. The offline build exists but is not the default.
+| Item | Verdict | What exists, and what we write |
+|---|---|---|
+| Durable checkpoints, resume, replay safety | **Built in** | Checkpoint per step, resume, at-most-once tool calls, crash-loop limit, request ids so a resubmit returns the first answer. Spike confirmed. We add: the world must treat each action as idempotent (see the bridge below). |
+| Retries | **Built in** | `settings.retry`, `restartLimit`, `afterFailedRun`. We write only the "repair after an invalid action" policy (5.8), as a hook. |
+| Limits | **Partly** | `maxTurns` per run, restart limit, token and cost totals per conversation (`pi.usage`). No hard money cap: our Python shim enforces the INR cap and the free-only rule (below). |
+| Compaction | **Built in** | Automatic and manual summaries, thresholds, per-model overrides, a `beforeCompact` hook that can supply our own summary. Summary calls also go through our shim and count in the cap. Little to test on S01 (5 to 10 days). |
+| Hooks | **Built in** | `beforeTool` (block, rewrite, or park until a signal), `afterTool`, `beforeRequest`, `afterResponse`, `onYield`, `afterTools`, `afterRun`, `onRunEnd`. We write the rules inside them. |
+| Input and output checks | **Hook points built in, rules ours** | A `beforeTool` hook can block or rewrite an action, an `afterTool` hook can replace a result. Our domain pre-checks (5.7, 8.5) go here, with blocked attempts counted separately (rule 4 in section 4). |
+| Verification | **Hook points built in, rules ours** | `afterRun` and `onYield` hooks can start durable tasks, for example "run the checks, and if they fail, send the agent back" (the repo has examples 32 and 45). The check must use visible state only. The real checker stays outside the agent's reach and never runs in the loop. |
+| Code mode and programmatic tool calling | **Built in** | `@earendil-works/pi-durable/codemode`: the model writes JavaScript that calls the conversation's tools as `tools.<name>(args)` in a QuickJS sandbox compiled to WebAssembly. Only the script's output reaches the model. Scripts survive a restart because each tool result is journaled and replayed in order. Scripts have no file, network or process access beyond injected tools. Replaces the sandbox design in section 6. We write: the tool list scripts may call, escape tests, and an equivalence test against plain tool calls. |
+| Bash, read, write, edit | **Built in** | `CodingTools`. They run in an `ExecutionEnv` that we supply. This is where isolation is ours to do (below). |
+| MCP | **Client built in, bridge ours** | `@earendil-works/pi-mcp` is a standalone MCP client (stdio and streamable HTTP). Pi Roam shows how to turn MCP tools into Durable tools (about 500 lines, MIT, tied to Roam's own API), but Durable itself ships no bridge. We write a small bridge, with tools named `mcp__<server>__<tool>`, optional deferred loading (`tool_search`) and "scripts only" tools. |
+| Advisor model | **Parts built in, tool ours** | A conversation can have its own model, and a subagent can run on another model (examples 21, 27). The advisor tool, its question template, its "advice only, no tool access" rule and its caps are ours (5.20). Calls go through the shim. |
+| Sub-agents and decomposition | **Mechanism built in, manager ours** | Owned child conversations, foreground and background subagents, child tasks with `failFast` or `allSettled`, abort cascades. No built-in manager or decision list. We write the manager and decomposition (5.3), as a tool plus a prompt section. |
+| Plan | **Example only** | Example 26 is a read-only plan mode as an extension with its own document. We write the plan format and where it is kept (5.1). |
+| Skills | **Not in Durable** | The skills loader belongs to Pi's separate coding-agent package, which does not run on Durable. In Durable, a skill is a prompt section (`section()`) or a deferred tool. We write a small loader that reads our own skill files into sections, with a no-leak test (5.6). |
+| Memory | **State is built in, policy ours** | Per-conversation typed documents, and `store` and `load` in code mode, cover "notes for this episode". Cross-episode memory is not provided and stays off in benchmarks (open question 4). We write the notes tool. |
+| State record | **Built in as documents** | `defineDoc` gives a typed, committed, per-conversation record. We define the schema (5.2). |
+| Tracing | **Built in, content-free** | `pi-telemetry` spans, events and metrics with ids only, never message text. The transcript sits in storage. Our own run files stay the record of truth; Langfuse export stays off by default. |
+| Permissions | **Not provided** | Pi has no permission system. Gates are `beforeTool` hooks, and real safety comes from isolation (below). We write the allow-list per mode. |
+| Seeds and replay | **Ours** | Pi stores its own transcript, but replay and the checker use our record, written on the Python side. Unchanged. |
 
-**Fit with our rules.**
+**How it connects to our Python world, checker and replay.**
 
-- Our world, runner, checker and replay are Python. Pi is TypeScript. Adopting Pi as the runtime means a second language and a bridge into the runner, and the checker must still see every action in our record format.
-- Our money rules live in Python adapters (`llm_adapter` with the free-only guard, `sarvam_adapter` with reserve-before-send and the INR cap). Pi's own provider layer would bypass those guards. We would have to route all model calls through our adapters, which removes most of what Pi gives us.
-- Pi's default tools, especially bash with no sandbox, are the leak risk from section 7. They would only run inside the sealed sandbox.
-- Pi Durable is a library for crash-safe sessions in a general agent. Our need is narrower: a run must resume without repeating a commitment, and replay must reproduce the state exactly.
+1. Pi Durable is Node.js and TypeScript (Node 22.19 or newer). Our world, runner, checker and replay stay Python. The two meet at the six tools. Cleanest option: the Python world runs as an MCP server over stdio, and Pi's MCP client plugs its tools into the conversation. An equally good option is a thin TypeScript tool per world tool that forwards a JSON line to the Python process. I prefer MCP, because then the same world can also be used by any other harness (stock Pi, DeepSeek Harness) as a comparison arm without new work.
+2. **The Python side writes the record.** Every action and every observation is recorded by the Python world, in our format, as today. The independent checker and replay read only that record and never Pi's transcript. Pi's SQLite file is the harness's own memory for resuming, not evidence.
+3. **Each world call carries an idempotency key** (Pi's tool call id). If Pi repeats a call after a crash, the world returns the first answer and does not apply the action twice. This keeps the rule that each commitment executes at most once even if Pi's own guard fails. The world must also be rebuildable after a crash: replay of the recorded actions already does that.
+4. **Switches become extension selection.** A conversation selects its extensions with `configure()`, so one arm is one list of extension names, versions and settings, hashed into the run record. All off is "Pi bare" (see the measurement change below).
 
-**Recommendation.**
+**How model calls stay inside the money rules.** Pi's model layer lets us define a custom provider with any OpenAI-compatible base URL (the spike did this). The plan:
 
-1. **Do not adopt Pi or Pi Durable as the v0.8 runtime.** Build the harness in Python beside the existing runner, so the money guards, the checker and replay stay as they are.
-2. **Borrow the durable design for 5.16.** It maps well onto our own rule that each commitment executes at most once: write the intent before the call, never repeat a committed call after a crash, and tell the model a call "was interrupted" instead of silently rerunning it. Resend a model request that was cut off by a crash, and count its cost. Save hook decisions. Use a request id so resubmitting returns the first answer. The checkpoint after every simulated day (5.16) stays the unit. Add a test with a kill at every step (property test over crash points).
-3. **Pi as a comparison arm, later.** Running the stock Pi harness on our world, inside the Harbor sandbox with model calls routed through our adapters, would show how an off-the-shelf minimal harness scores against ours. That is an extra arm, not a dependency of v0.8, and it needs the sandbox from stage 9 first.
-4. **Revisit Pi Durable when it leaves experimental status** and its guarantees can be checked against the source.
+- Our Python adapters (`llm_adapter` with the free-only guard, `sarvam_adapter` with reserve-before-send and the INR 10000 cap) run as a small local HTTP shim. Pi's custom provider points at the shim. Every request from Pi, including compaction summaries, advisor calls and sub-agents, goes through it. Pi never holds a real API key (it gets a dummy one). Keys exist only in the Python process.
+- The shim refuses any model that is not on the plan's list, refuses to start a call that would pass the cap, and counts every call, retry and repair against the run. Pi's own cost numbers are for information only.
+- The shim also lets us keep the length-aware behaviour of the v0.7 adapter (nudge, doubled `max_tokens`, `truncated`) outside Pi.
+- Open risk: some of our free models may not support native tool calling, which Pi's catalog assumes. The shim can translate between native tool calls and our JSON-in-text format, but that translation must be tested per model before it is trusted.
+- To check before any live run: the Node process, with outbound network blocked except the shim, makes no other calls.
 
-### 5.22 Build our own harness, or start from an existing one
+**How bash stays away from hidden scenario data.** Pi says plainly that it has no permission system and runs with the permissions of whoever started it, and that safety comes from isolation. So:
 
-Kish asked (2026-12-08) whether to build our own harness or start from an existing one such as DeepSeek's. Short answer: keep our own v0.7 loop as the base, and run existing harnesses as comparison arms.
+- The Node process runs inside a container with no secrets, no network except the shim, and read access only to a scratch folder and a copy of the agent-visible state. This is the Harbor sandbox (epic #90).
+- Fixtures, the checker, answer keys, other episodes and run records live in the Python world process, in a different container or process. The agent reaches it only through the six tools.
+- The bash tool's `ExecutionEnv` is ours: the container's own, or Pi's remote environment package (`pi-env`, a small Rust daemon over SSH) for a separate machine. Never `NodeExecutionEnv` on the host.
+- `workspace` stays a switch that is off by default, and `beforeTool` blocks bash and file tools unless it is on. Files written in the workspace are kept, hashed and scanned for leaks, as in section 7.
 
-**Why our own loop stays the base.**
+**Changes this makes to the plan.**
 
-1. The tools, the checker, replay and the leak scan are ours and are in Python. An outside harness would have to call our six tools through a bridge, and every action would still have to reach our record format so the independent checker sees it.
-2. The measurement rule in section 4 needs us to control every byte the model sees. "All switches off equals v0.7" is only testable if we own the prompt, the tool format and the history window. An outside harness adds its own system prompt, its own tool wording, its own context handling and its own retries. A score from it would be "model plus an unknown set of switches", and we could not say which part moved the result.
-3. Our money rules live in our adapters (`llm_adapter` free-only guard, `sarvam_adapter` reserve-before-send and the INR cap). An outside harness's own model layer would bypass them. All its model calls would have to go through our adapters.
-4. Most outside harnesses are built for coding. Their default tools (bash, file edit, web search) are the leak risk in section 7.
+1. **The baseline changes.** Our rule was "all switches off reproduces v0.7 exactly". That cannot hold when the loop is Pi's: Pi builds its own prompt, history and tool-call format. The new rule: the baseline is **Pi bare** (Pi Durable with only the six world tools, our fixed system prompt text, and no other extension). The v0.7 six-model results stay as a historical reference, and a bridge arm runs v0.7 and Pi bare on the same fixtures and models so we can see how far apart they are. A "v0.7 compatibility" extension (the same system prompt, a changes-only context and an 8-exchange window through `beforeRequest`) is possible, but exact equality is not guaranteed, so that test becomes statistical, not exact. This changes an earlier decision by Kish (v0.7 as the baseline) and needs his confirmation. The checker `dynamic_verifier_v7` and the S01 world are unchanged.
+2. **A second runtime.** Node 22.19 or newer, an npm lockfile, and CI that runs both Python and Node. CI and dependency changes are sensitive areas in `docs/merge-risk.md`: they go to Kish.
+3. **An experimental dependency.** Pin the exact version (1.12.0) and commit the lockfile. Upgrade only in its own PR, with the whole test suite rerun. A harness change between runs would break "same harness" comparisons, so the package version goes into every run's configuration hash.
+4. **Stock Pi is a different thing from Pi Durable.** The coding agent (what people call Pi) does not depend on Durable. It stays a later comparison arm (5.22), and it has the skills loader and an RPC mode that Durable lacks.
 
-**What an existing harness is good for.** Two things. First, ideas to borrow (Pi Durable's checkpoint design in 5.21 is the example). Second, a comparison arm: run the stock harness on our world with our six tools plugged in, our adapters for model calls, its own file and shell tools off, inside the Harbor sandbox, and judge it with the same checker. That shows how an off-the-shelf harness scores against ours on the same fixtures and models. It is an extra arm, never the baseline and never a dependency.
+**What I would call a blocker, and what is not.** Nothing I found blocks the plan. The three serious risks are the experimental API (pin it), the baseline change above (Kish decides), and tool calling on our free models (test through the shim). If the model-call test fails for the free models, the fallback is the JSON-in-text translation in the shim, not abandoning Pi.
 
-**What I could find on DeepSeek Harness** (web pages read 2026-12-08; one tutorial is the main source, so treat this as unverified and check the maker's repository before relying on any of it):
+### 5.22 Other existing harnesses (DeepSeek Harness, stock Pi) as comparison arms
+
+Pi Durable is the base (5.21). Other existing harnesses are not the base, but they are cheap to compare against once our world is an MCP server: they only need to connect to it. The arms are extras, never dependencies, and each needs the sandbox from stage 9, its own pre-registered plan and its own cost cap. Model calls must go through our shim (5.21), and its own file and shell tools are off, unless the arm is "with workspace".
+
+**What I could find on DeepSeek Harness** (web pages read 2026-12-08; one tutorial is the main source, so treat this as unverified and read the maker's repository before relying on any of it):
 
 - Maker and licence: DeepSeek AI, MIT licence, described as open source. A tutorial FAQ says it launched as a developer preview in August 2026; news pages tie it to the DeepSeek V4 Pro launch. The dates have not been checked against the maker's own page.
 - Shape: Node.js, installed as an npm package. "Everything is a plugin": models, tools, interfaces and even the agent loop can be swapped. A browser UI, a Python SDK for scripts, and a headless mode are mentioned. Built-in tools include file read, search and edit, a shell, web search, a code mode and sub-agents.
-- Models: DeepSeek by default. The tutorial reports other providers added through settings, including any OpenAI-compatible endpoint. Whether our adapters can sit in that position is something to test, not assume.
+- Models: DeepSeek by default. The tutorial reports other providers added through settings, including any OpenAI-compatible endpoint.
 - Maturity: the maker's own FAQ says compatibility-breaking changes are expected. The tutorial author reports that the agent sometimes stopped mid-task, that plugin setup was hard, and that the documentation was thin.
-- Not covered by anything I read: how it handles context, memory, hooks, sandboxing and permissions, durable resume, or an evaluation mode.
-- Likely coupling to DeepSeek models. If so it is a fair arm mainly for the DeepSeek model in our list (`deepseekv4.1-flash-1017` through Sarvam). That is my inference, not a finding.
+- Not covered by anything I read: context handling, memory, hooks, sandboxing, durable resume, or an evaluation mode. It is likely tuned to DeepSeek models (my inference), so it is a fair arm mainly for the DeepSeek model in our list.
 
-**Recommendation.**
-
-1. Keep v0.7 as the base and build the switches in Python beside it.
-2. Widen the existing stock-Pi issue (#74) into "existing-harness comparison arms": stock Pi first, DeepSeek Harness second, others later if wanted. Each needs the sandbox from stage 9 and a bridge that exposes our six tools. Each arm gets its own pre-registered plan and its own cost cap.
-3. Before the DeepSeek arm, spend a short session reading the maker's repository for the things the tutorial skipped (context handling, hooks, sandbox, headless mode, how a model provider is replaced). If it cannot route model calls through our adapters, it does not run.
+**Order.** Stock Pi (the coding agent, which has skills, MCP and an RPC mode) first, because it is from the same maker and the same model layer. DeepSeek Harness second, after a short session reading its repository for the things the tutorial skipped. If it cannot route model calls through our shim, it does not run. Issue #74 covers both.
 
 ## 6. Code mode and programmatic tool calling
+
+Note (2026-12-29): Pi Durable has code mode built in (a QuickJS sandbox compiled to WebAssembly, tool results journaled so a script resumes after a crash, 5.21). The design below is still the list of risks and tests to apply to it. What we write is the tool list scripts may call, the escape tests and the equivalence test.
 
 Kish asked for this explicitly. There are three ways a model can use tools, and they should be three settings of one switch, `loop_mode`.
 
@@ -349,6 +378,8 @@ Property: any program built from generated tool call sequences produces the same
 Code mode is a medium priority. It is the part most likely to change how the harness feels to a model, and the part with the most new risk, so it goes after the cheaper parts (section 12).
 
 ## 7. Workspace tools (bash, read, write, edit, grep)
+
+Note (2026-12-29): `read`, `write`, `edit` and `bash` come with Pi Durable (`CodingTools`) and run in an execution environment we supply. The isolation plan is in 5.21 (container with no secrets, no network except the model shim, hidden data in a separate process). The rules below stand.
 
 What: general tools that let the agent keep its own files and run its own maths, for example a Python forecast or a spreadsheet of orders. Real supply chain analysts do this, so it counts as real work.
 
@@ -402,7 +433,7 @@ Switch: `domain_tools` = off, calculators, calculators plus advisors. Autopilot 
 
 Run each fixture three ways:
 
-1. model alone (the bare loop),
+1. model alone (Pi bare, the bare loop),
 2. model plus calculators and advisors,
 3. the solver alone as a reference policy.
 
@@ -474,6 +505,8 @@ Kish asked for one forecasting tool (he named Timestral, TimeGPT and NeuralForec
 
 ### 9.1 The switch list
 
+A switch is now the selection of an extension (and its settings) in a Pi Durable conversation. The configuration hash covers the extension names, their versions, their settings and the pinned Pi Durable version.
+
 | Switch | Settings |
 |---|---|
 | `loop_mode` | single_json (v0.7), multi_json, code |
@@ -525,7 +558,7 @@ Two repeats per fixture, five fixtures, is 10 episodes per model per arm. That i
 
 ### 9.5 The checker
 
-Settled by Kish on 2026-11-30: the v0.7 loop is the baseline, so the reference world is S01 v0.7 and the reference checker is `dynamic_verifier_v7`, which the baseline run uses.
+Settled by Kish on 2026-11-30: the reference world is S01 v0.7 and the reference checker is `dynamic_verifier_v7`. On 2026-12-29 the loop around them became Pi Durable (5.21), so the baseline arm is Pi bare, and the v0.7 loop runs beside it as a bridge arm. The checker and world are unchanged.
 
 ### 9.6 Automatic harness improvement (the Meta-Harness loop)
 
@@ -535,7 +568,7 @@ Kish asked (2026-12-08) to fold in a Meta-Harness style optimization loop. This 
 
 **The loop for us.** Kish's five steps, with guards for the paper's weak points:
 
-1. **Run and evaluate** the current champion harness (at first, the bare v0.7 loop) on the search set. The checker `dynamic_verifier_v7` scores it, never the proposer and never the harness.
+1. **Run and evaluate** the current champion harness (at first, Pi bare) on the search set. The checker `dynamic_verifier_v7` scores it, never the proposer and never the harness.
 2. **Collect artifacts** for the proposer: the checker's results, the run files, and agent traces, after the leak scan. The proposer sees search-set material only.
 3. **Propose.** A separate proposer model reads the artifacts and proposes changes to the harness: prompts, tool definitions, hook settings, skills text, switch settings, and harness code. It works on a scratch copy and returns a candidate as a diff.
 4. **Apply and test** the candidate on the search set over several trials, so one lucky run does not decide anything.
@@ -545,7 +578,7 @@ Kish asked (2026-12-08) to fold in a Meta-Harness style optimization loop. This 
 
 - It may edit only files on an allowed list: `harness_*` modules, prompt and skill text, tool descriptions, switch settings. Writes outside the list are refused and counted.
 - It may never touch the world, the fixtures, the scenario map, the checker (`dynamic_verifier_v7` and the AST independence test), the adapters and their money guards, the tests, or any plan file. A candidate that changes any of those is rejected without being run.
-- A candidate must still pass: all-switches-off equals v0.7, the no-leak tests, the verifier independence test, and replay. A candidate that fails any of these is not scored.
+- A candidate must still pass: the Pi bare configuration hash is unchanged, the no-leak tests, the verifier independence test, and replay. A candidate that fails any of these is not scored.
 - Blocked attempts and harness failures stay counted separately from checker results, as in 9.4. A candidate that scores better by ending episodes early, hiding invalid actions or dropping hard cases shows up in those counts and is rejected on them.
 - No candidate is merged automatically. Promotion inside the loop only means "this is the champion for the next round". Putting a candidate into `main` is an ordinary PR with a merge risk rating, and Kish reviews the diff.
 
@@ -627,7 +660,7 @@ This follows the testing rule in `CLAUDE.md`: property tests first, then fuzz, t
 
 ### Property tests (Hypothesis, fixed seed in CI)
 
-- With every switch off, the harness produces the same prompts, tool calls and recorded run as the v0.7 loop, for generated action sequences.
+- With every switch off, the harness's configuration hash equals the pinned Pi bare hash, and the recorded run for generated action sequences equals the pinned Pi bare run. A separate statistical test compares Pi bare with the v0.7 loop (5.21).
 - State record equals the world's complete view after every step.
 - Every harness-built prompt contains only fields from the agent-visible view (no leak), for generated worlds.
 - No action executes more than once, including across retries, repairs, checkpoint resume and code mode.
@@ -661,22 +694,24 @@ Software tests show the harness works as designed. They do not show it helps a m
 
 ## 12. Suggested build order
 
+Update 2026-12-29: the stages below were written for our own loop. With Pi Durable as the base, stage 1 is the Pi skeleton and bridge described in its row, and stages 5, 6 and 8 mostly configure and test what Pi provides. The order stays.
+
 Each stage is its own issue and its own PR to `main`, with a merge risk rating per `docs/merge-risk.md`, green CI, and a diff review. Commit and push after each stage. Nothing starts until Kish says go. The expected rating is a guess and gets redone on the real diff.
 
 | Stage | What | Why now | Test gate | Expected merge risk |
 |---|---|---|---|---|
 | 0 | v0.7 six-model rerun on the bare loop (running in another thread) | It is the baseline. Do not touch. | n/a | n/a |
-| 1 | Write down and pin today's loop. Harness skeleton with every switch off. Config hash recorded in each run. | Without a pinned baseline no comparison is fair. | Switches-off equals v0.7 (property). | Low to medium (new files only). |
+| 1 | Pi Durable skeleton: pinned package version and lockfile, the Python world as an MCP server, the model shim over our adapters, an idempotency key on every action, a container with no secrets. Pi bare config hash recorded in each run. Pin and describe v0.7 for the bridge arm. | Without a pinned baseline and a closed money path no comparison is fair. | Kill-and-resume leaves one action; every model call passes the shim; no hidden data reachable from the container (escape tests); Pi bare config hash stable. | Medium to high (new runtime, CI and dependencies are sensitive areas, goes to Kish). |
 | 2 | Context package builder, state record, no-leak tests for every harness view. | Everything else reads from it. Makes leaks testable in one place. | State equals view; no-leak. | Medium (agent-visible view is a sensitive area). |
 | 3 | Domain state schema, calendar and lead-time, cost and penalty and inventory calculators (level 0). Constraint checker as a before-action hook, with blocked attempts counted. | Cheapest, least distorting, and useful on short tasks like S01. | Calculators match reference; blocked attempts counted; no hidden fields. | Medium. |
 | 4 | Manager and decision list. Plan. Skills. First arms to run: baseline, plus state record, plus manager, plus hooks, plus skills, plus calculators. | The paper's core idea, tested against the bare loop. | Mocked end to end per arm; plan file hashed before any call. | Medium to high (model-call adapters and spending are sensitive; a plan with live calls goes to Kish). |
-| 5 | Memory, compaction, reflection switches. Mechanism only. Advisor mode (5.20, spends money, goes to Kish). | Needed for long scenarios, little expected effect on S01. | Property tests on summaries; no-leak. | Low to medium. |
-| 6 | Durable day-level checkpoints (borrowing the Pi Durable design, 5.21), per-episode limits, error table. | Runs take hours, so resume matters. | Kill-and-resume property. | Medium (run records and replay are sensitive). |
+| 5 | Memory, compaction (Pi Durable's own, configured) and reflection switches. Mechanism only. Advisor mode (5.20, spends money, goes to Kish). | Needed for long scenarios, little expected effect on S01. | Property tests on summaries; no-leak. | Low to medium. |
+| 6 | Day-level checks on top of Pi Durable's own checkpoints, per-episode limits, error table. | Runs take hours, so resume matters. | Kill-and-resume property at every step. | Medium (run records and replay are sensitive). |
 | 7 | What-if on a copy of the visible state. Solver (OR-Tools, HiGHS) as a reference policy, then as an advisor. Forecast advisor (Chronos-2 and Timestral behind one tool) with plain baselines, mostly for S02 to S04. | Answers the three-way question in 8.3. | Solver input is visible-only; feasibility property. | Medium to high (dependency change goes to Kish). |
-| 8 | Code mode and `multi_json`, in a restricted sandbox. | Biggest change in how the model works, biggest new risk. | Escape fuzz; equivalence property; replay. | High until sandbox tests exist (goes to Kish). |
-| 9 | Workspace tools in a Harbor sandbox, sub-agents, and the existing-harness comparison arms (5.21, 5.22). | Needs the sandbox from stage 8. | Escape fuzz; no-leak. | High (goes to Kish). |
+| 8 | Code mode (Pi Durable's built-in one: choose the tool list, escape and equivalence tests) and `multi_json`. | Biggest change in how the model works, biggest new risk. | Escape fuzz; equivalence property; replay. | High until sandbox tests exist (goes to Kish). |
+| 9 | Workspace tools in a Harbor sandbox, sub-agents, and the existing-harness comparison arms (5.22). | Needs the sandbox from stage 8. | Escape fuzz; no-leak. | High (goes to Kish). |
 | 10 | Surrogate worlds from the decision list, each with its own checker. | Cheap practice and training track. Separate from the benchmark. | Independence of checkers; held-out split. | Medium. |
-| 11 | Comparison runs: bare loop versus chosen arms, same models, same checker, pre-registered. | The actual result. | Pre-registered plan committed first. | High until Kish agrees (spending). |
+| 11 | Comparison runs: Pi bare versus chosen arms (and the v0.7 bridge arm), same models, same checker, pre-registered. | The actual result. | Pre-registered plan committed first. | High until Kish agrees (spending). |
 | 12 | Meta-Harness optimization loop (9.6): trace folder and proposer view, fixture pools, promotion test, mocked loop, then one live capped run. | Automatic tuning only makes sense once arms and held-out sets exist. | Promotion false-positive property; no-leak proposer view; cap property; write-outside-allowed-list fuzz. | High until Kish agrees (spending, a model editing agent-visible code). |
 
 Stages 1 to 3 are the cheapest, give the most reliable base, and carry the least measurement risk. Stage 4 is the first real test of the paper's idea. Stages 8 and 9 are last because they carry the most leak risk.
@@ -720,10 +755,15 @@ Naming (decided by Kish, 2026-11-30): harness version numbers and S01 world vers
 9. **Pools for the loop.** Confirm that new generated S01 fixture families (not the five eval19 fixtures) are the search, promotion and sealed pools, and that a gain seen only on S01 is reported as such until S02 to S04 exist.
 10. **Existing-harness arms (5.22).** Confirm the order: stock Pi first, DeepSeek Harness second, after a short read of its repository.
 
+11. **Baseline change (5.21).** With Pi Durable as the base, the baseline arm becomes Pi bare and v0.7 becomes a bridge arm, since v0.7 cannot be reproduced exactly inside Pi. This changes your 2026-11-30 decision. Confirm.
+12. **A second runtime.** Node 22.19 or newer plus an npm lockfile next to Python, an experimental dependency pinned at 1.12.0, and CI changes. These are sensitive areas, so each PR goes to you. Confirm that is acceptable.
+13. **Free models and native tool calling.** Pi expects native tool calls. If some of our free models lack them, the model shim translates to and from our JSON-in-text format. Confirm that is the fallback.
+
 ## 14. Limits of this document
 
 - It is a design, not a result. Nothing was built, run or measured for it.
 - I read the paper only through the summary Kish attached. Its claims (2 to 64 times longer tasks, a 26.9 percent average improvement, about half the inference tokens) are the authors' reported results as summarized, and the summary itself notes the comparison tests training inside one harness, not the effect of a harness alone. We have not reproduced any of it.
+- The Pi Durable findings (5.21) come from reading its source at commit `d5c6ac0` and a small local crash-and-resume test on the published 1.12.0 package. I did not run it against a real model, on our world, in a container with network blocked, or on a Python bridge. The feature map reflects its README and spec as read, not a full code audit.
 - The Meta-Harness paper (9.6) and the DeepSeek Harness description (5.22) come from web pages read on 2026-12-08 through a page-reading tool, not from the paper's appendices or the makers' repositories. DeepSeek Harness rests mainly on one tutorial. Treat both as unverified until read at source.
 - My description of today's loop comes from reading the repository on 2026-11-30. Stage 1 verifies it.
 - All numbers (windows, retry limits, caps, costs, call counts) are PROVISIONAL, needs practitioner value. Practitioner review so far is owner review, not independent.
