@@ -22,6 +22,8 @@ from supplychainworld.agent_runner_v7 import ObservableRunnerV7
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / 'src' / 'supplychainworld'
 
+MONEY_GUARDS = {'eval19', 'llm_adapter', 'llm_adapter_v2', 'sarvam_adapter'}
+
 junk = st.one_of(st.none(), st.booleans(), st.integers(), st.text(max_size=20), st.lists(st.integers(), max_size=3))
 
 
@@ -146,7 +148,9 @@ class Independence(unittest.TestCase):
         self.assertGreaterEqual(len(files), 3)
         for path in files:
             for mod in self.imports(path):
-                self.assertTrue(mod.startswith('harness_'), (path.name, mod))
+                # the model shim reuses the money guards (adapters); nothing may reach the world, runner or checker
+                allowed = mod.startswith('harness_') or (path.name in ('harness_model_shim.py', 'harness_sarvam_total.py') and mod in MONEY_GUARDS)
+                self.assertTrue(allowed, (path.name, mod))
 
     def test_the_independent_checker_imports_no_harness_code(self):
         for path in sorted(SRC.glob('dynamic_verifier*.py')):

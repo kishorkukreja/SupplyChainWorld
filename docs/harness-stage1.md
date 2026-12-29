@@ -43,6 +43,25 @@ World as MCP server with idempotency (#101), model shim with free-only guard and
 
 Gaps: the old criterion "with all switches off the prompts and recorded run equal v0.7" is replaced by the revised plan (Pi bare is the baseline; a bridge arm compares to v0.7 later). The kill test uses the stub, not the real world, until #101. Browser tests: no page changed.
 
+# Issue #102: the model shim (`harness_model_shim.py`)
+
+A local OpenAI-compatible service. Pi's only provider points at it (dummy key); the shim holds the real keys, in the Python process only. It has no network code: the caller passes the base transports (tests pass mocks). A live run needs Kish's go and a committed plan, and builds its transports outside this module.
+
+The money rules are the existing guards, reused: OpenRouter models only through `llm_adapter.AdapterConfig` (`:free` ids, USD 0), Sarvam models only through `sarvam_adapter.SarvamConfig` and `SarvamTransport` (reserve the worst case before sending, INR 10000 cap, restart-safe ledger), both behind `eval19.Guard` (request cap, breaker, private-marker scan) and `llm_adapter.chat_request` (bounded retries). A plan is built only through those guards, so a model that fails them cannot be in it. Anything unclear is refused and nothing is sent: unknown or missing model, malformed request, no transport, a stopped provider. Forwarded fields are a whitelist (Pi's `store`, `stream_options`, its key and the rest are dropped).
+
+Length-aware handling uses the v0.7 `LengthPolicy`: a cut reply is retried at a doubled output cap (never above the ceiling) with the cut nudge, each retry a counted and reserved call; when the budget ends the reply goes back with `finish_reason: length`. USD and INR are separate counters. A non-zero OpenRouter cost report stops that provider. A provider reporting more than the request allowed stops all later Sarvam calls (existing rule).
+
+Per-model JSON-in-text translation exists as an opt-in per plan entry (`translation: json_in_text`), exact-shape only, fuzzed. **It is not validated against any real model.** That check needs live calls and Kish's go, so it is not claimed here.
+
+| Criterion (#102) | Tests |
+|---|---|
+| Model not in the plan, or a call that would pass the cap, refused and nothing sent | `test_harness_model_shim.PlanGuards`, `Refusals`, `Caps.test_a_call_that_could_pass_the_cap_is_refused_and_not_sent` |
+| Every call, retry and repair counted; USD and INR never mixed | `Caps` (property on the INR cap, request cap counts retries, separate counters, non-zero USD stops) |
+| Length-aware behaviour kept | `LengthAware` |
+| Native tool calls through the shim, per model; translation tested before trusted | `test_harness_model_shim_pi` (real Pi, native calls, both providers); `Translation` (unit, fuzz). Per-real-model check: gap |
+| Node makes no other call with outbound blocked | canary-proxy check, now also through the shim: `test_harness_model_shim_pi.NoOtherNetworkCallThroughTheShim`. Limit: the canary sees only traffic that honours the proxy variables; a true network-namespace block was not run |
+| Caps never exceeded under any cost sequence; fuzz; no credentials in logs | `Caps`, `Refusals`, `NoLeakOfCredentials` (found and fixed one leak: a provider error echoing the other provider's key) |
+| Mocked transport only | all of the above |
 # Issue #101: the world over MCP (`world_mcp_v7.py`)
 
 `python -m supplychainworld.world_mcp_v7 --fixture <id> --dir <private dir>` serves the six v0.7 tools over stdio. It wraps `ObservableRunnerV7` unchanged and writes the run record (`episode.json`: transcript, history, scorecard) after every call; the checker and replay read only that. A journal of applied calls is written before each reply, and a restarted server replays it. The first prompt carries the first full observation (`WorldSession.initial_observation()`); later replies carry the changes-only observation, as in v0.7.
@@ -58,3 +77,14 @@ Repeat safety is the world's `action_id` on `commit_recovery` (first answer retu
 | No-leak on every result the model sees | `test_world_mcp_v7.NoLeak` (hidden keys, v0.7 leak scan over rebuilt views) |
 
 Gaps: keyless calls (above); the stand-in model is scripted, so nothing here says how a real model behaves after "No result provided".
+
+Independent read-only review of #102 (a fresh reviewer, given the diff and the rules): no way found past the INR 10000 cap, to a paid OpenRouter model, or to a model outside the plan. It found and demonstrated seven problems, all fixed and pinned in `test_harness_model_shim.ReviewFindings`: a Sarvam model with no transport drained the budget (reserved, retried, 47 INR for one request, no call made); no ledger meant a restart gave the cap back; the request cap reset on restart; two shims on one ledger could double the cap; a raising transport could print a key through the server's traceback; an empty key still sent; deeply nested JSON crashed a handler. Also fixed: OpenRouter 402 now stops that provider, success replies are redacted, a stalled client times out. Two items were first left as noted and then fixed on Kish's instruction (see the next paragraph).
+
+Limits fixed after review (Kish, "Fix limits 1 and 2 first"):
+1. Billing. The frozen `SarvamTransport` treats every 4xx as not billed. It stays as it is. `BillingSafeTransport` now sits under it and passes on a 4xx as "not billed" only for 400, 401, 403, 404, 405, 413, 415, 422 and 429 (and 402, which the frozen code handles as credits exhausted). Any other 4xx, such as 408 or 499, is passed up as a 504, which the frozen code already counts at the worst case, against the INR cap and across restarts. Tests: `SarvamBilling`.
+2. Caller check. `ShimServer` makes a random token per server (`secrets.token_urlsafe`), compared in constant time against the bearer key. Our runner gives that token to Pi as its API key (`PiRpcSession(api_key=server.token)`). The server also refuses any Host other than its own `127.0.0.1:port` or `localhost:port`, and any request that carries an Origin header (Pi sends none, a browser always does). The token is not logged, is not in error bodies, and is not in the run record or the config hash; it sits only in the private agent directory's `models.json` for the life of the run. Tests: `CallerCheck` and the Pi tests.
+
+Review of those two fixes (fresh read-only reviewer): it found one more hole, which is fixed: a non-int status such as 408.0 slipped past the wrapper and the frozen code counted it as free. The wrapper now passes a status through unchanged only when it is a real int and is 200, 402 or on the clear-refusal list; anything else, including odd return shapes, is a 504 and costs the worst case. Also fixed: a duplicate Host or Authorization header is refused (400), and the agent directory is 0700 with `models.json` 0600. Left as is, noted: the one-shim lock and the cap ledger are per `ledger_dir`, so two shims given different directories each get a full cap; the runner must always use the one ledger directory of the run.
+
+Sarvam total (owner decision 2026-12-29: INR 10000 in total across all runs, including past spend): the shim now opens only the committed project ledger `config/sarvam_total_ledger.jsonl` (`harness_sarvam_total.py`). Starting balance INR 160.43 (eval19-5 recorded 70.43, eval19-3 estimated 90 from the notes' 86, rounded up, PROVISIONAL). Missing, damaged, baseline-altered or other ledgers refuse the plan; `check_remote` refuses when origin/main holds spend this copy lacks. Tests: `tests/test_harness_sarvam_total.py` (committed baseline pinned and checked against the eval19-5 evidence ledger, refusals, two runs in a row, a fresh environment, a run crossing the remaining total, property over runs and restarts, git remote check, who may touch the spend classes). Not preventable in software: two sessions starting before either pushes. Frozen old run scripts keep their own per-run ledgers and cannot be blocked without editing them; they are reported, and a pin stops new code doing the same. See docs/sarvam.md.
+
