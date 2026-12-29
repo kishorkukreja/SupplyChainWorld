@@ -31,7 +31,7 @@ NOT_BUILT_YET = 'this switch setting is not built yet; only the default (off) is
 # name -> (default, other settings named in the design doc 9.1). All names are working labels.
 SWITCHES = {
     'loop_mode': ('single_json', ('multi_json', 'code')),
-    'tool_set': ('v0.7', ('v0.8',)),
+    'tool_set': ('v0.7', ('v0.8', 'v0.8_described')),
     'output_shaping': ('v0.7', ('trimmed',)),
     'context_package': ('v0.7_prompt', ('v0.8_package',)),
     'state_record': ('off', ('on',)),
@@ -56,8 +56,8 @@ SWITCHES = {
 
 
 # Non-default settings that are built and runnable. Everything else still raises NotBuiltYet.
-BUILT = {('tool_set', 'v0.8'), ('extra_mcp_servers', 'on'), ('state_record', 'on'), ('context_package', 'v0.8_package'),
-         ('output_shaping', 'trimmed')}
+BUILT = {('tool_set', 'v0.8'), ('tool_set', 'v0.8_described'), ('extra_mcp_servers', 'on'), ('state_record', 'on'),
+         ('context_package', 'v0.8_package'), ('output_shaping', 'trimmed')}
 
 
 class NotBuiltYet(ValueError):
@@ -116,14 +116,20 @@ def canonical(obj):
     return json.dumps(obj, sort_keys=True, separators=(',', ':'), ensure_ascii=True)
 
 
+# tool_set -> (prompt file, tool file). v0.8_described (issue #113) keeps the v0.8 prompt and has reviewed tool text.
+TOOL_FILES = {'v0.7': ('system_prompt.txt', 'world_tools.json'),
+              'v0.8': ('system_prompt_v8.txt', 'world_tools_v8.json'),
+              'v0.8_described': ('system_prompt_v8.txt', 'world_tools_v8d.json')}
+
+
 def load_bare_inputs(tool_set='v0.7'):
     """The frozen prompt text and tool list. v0.7 files come from scripts/generate_harness_bare.py, v0.8 files (an optional
     action_id on the three action tools, one rule restated, one added) from scripts/generate_harness_bare_v8.py."""
-    if tool_set not in ('v0.7', 'v0.8'):
+    if tool_set not in TOOL_FILES:
         raise ValueError('unknown tool_set %r' % (tool_set,))
-    suffix = '_v8' if tool_set == 'v0.8' else ''
-    prompt = (BARE_DIR / ('system_prompt%s.txt' % suffix)).read_text(encoding='utf-8')
-    tools = json.loads((BARE_DIR / ('world_tools%s.json' % suffix)).read_text(encoding='utf-8'))
+    prompt_name, tools_name = TOOL_FILES[tool_set]
+    prompt = (BARE_DIR / prompt_name).read_text(encoding='utf-8')
+    tools = json.loads((BARE_DIR / tools_name).read_text(encoding='utf-8'))
     return prompt, tools
 
 

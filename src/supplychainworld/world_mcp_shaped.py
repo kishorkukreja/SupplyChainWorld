@@ -43,7 +43,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument('--fixture', required=True)
     ap.add_argument('--dir', required=True)
-    ap.add_argument('--tool-set', choices=('v0.7', 'v0.8'), default='v0.8')
+    ap.add_argument('--tool-set', choices=('v0.7', 'v0.8', 'v0.8_described'), default='v0.8')
     ap.add_argument('--output-shaping', choices=('v0.7', 'trimmed'), default='v0.7')
     a = ap.parse_args(argv)
     cls = ShapedWorldSession if a.output_shaping == 'trimmed' else v8.WorldSessionV8

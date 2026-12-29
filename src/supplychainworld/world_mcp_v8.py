@@ -105,7 +105,7 @@ class WorldSessionV8(v7.WorldSession):
 
 
 def load_tools(tool_set):
-    name = 'world_tools_v8.json' if tool_set == 'v0.8' else 'world_tools.json'
+    name = {'v0.7': 'world_tools.json', 'v0.8': 'world_tools_v8.json', 'v0.8_described': 'world_tools_v8d.json'}[tool_set]
     return json.loads((Path(__file__).resolve().parents[2] / 'harness' / 'pi' / 'bare' / name).read_text())
 
 
@@ -154,7 +154,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument('--fixture', required=True)
     ap.add_argument('--dir', required=True)
-    ap.add_argument('--tool-set', choices=('v0.7', 'v0.8'), default='v0.8')
+    ap.add_argument('--tool-set', choices=('v0.7', 'v0.8', 'v0.8_described'), default='v0.8')
     a = ap.parse_args(argv)
     serve(WorldSessionV8(fixture_by_id(a.fixture), a.dir), a.tool_set)
 
