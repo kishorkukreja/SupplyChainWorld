@@ -158,6 +158,85 @@ class PackagesHoldOnlyWhatTheAgentSaw(unittest.TestCase):
         self.assertTrue(hx.scan_package(object()) == ['not serialisable, so not scannable'])
 
 
+class ReviewFindings(unittest.TestCase):
+    """Found by a fresh read-only reviewer; each is pinned here."""
+
+    def test_escaped_and_differently_cased_names_are_found(self):
+        fid = 'S01-fixture-x'
+        for text in ('{"m": "\\u006fracle=5"}', '{"m": "hand_\\u006cedger"}', '{"m": "ORACLE"}', '{"m": "S01\\u002dfixture-x"}',
+                     '{"messages": [{"content": "{\\"oracle\\": 1}"}]}', '{"k\\u0065y": "known_wrong"}'):
+            self.assertTrue(hx.scan_package(text, fid), text)
+        self.assertEqual(hx.scan_package('{"m": "all clear"}', fid), [])
+
+    @given(st.sampled_from(sorted(set(hx.PRIVATE_MARKERS) | set(hx.HIDDEN_KEYS))), st.booleans(), st.booleans())
+    def test_any_marker_in_any_spelling_is_found_in_a_request(self, marker, upper, escape):
+        name = marker.upper() if upper else marker
+        if escape:
+            name = ''.join('\\u%04x' % ord(c) if i % 2 == 0 else c for i, c in enumerate(name))
+        with tempfile.TemporaryDirectory() as d:
+            log = hx.PackageLog(Path(d) / 'p.jsonl')
+            self.assertTrue(log.request_hook(('{"messages": [{"content": "x %s y"}]}' % name).encode()))
+
+    def test_bodies_that_cannot_be_read_as_the_model_reads_them_are_refused(self):
+        with tempfile.TemporaryDirectory() as d:
+            log = hx.PackageLog(Path(d) / 'p.jsonl')
+            for raw in (b'\xff\xfe{"a": 1}', '{"a": "oracle"}'.encode('utf-16'), b'not json', b'', b'[1, 2'):
+                self.assertTrue(log.request_hook(raw), raw)
+            self.assertEqual(log.request_hook(b'{"a": 1}'), [])
+            recs = [json.loads(line) for line in (Path(d) / 'p.jsonl').read_text().splitlines()]
+            self.assertTrue(all('text' not in r for r in recs[:-1]))     # refused bodies are kept by hash only
+
+    def test_a_private_string_is_never_written_in_a_problem_or_the_log(self):
+        secret = 'SECRET-VALUE-123'
+        with tempfile.TemporaryDirectory() as d:
+            log = hx.PackageLog(Path(d) / 'p.jsonl', private_strings=(secret,))
+            problems = log.request_hook(('{"m": "%s"}' % secret).encode())
+            self.assertEqual(problems, ['contains private string #0'])
+            self.assertNotIn(secret, (Path(d) / 'p.jsonl').read_text())
+        s = w.WorldSessionV8(FIXTURE)
+        b = hx.ContextBuilder({'state_record': 'on'}, private_strings=(secret,))
+        obs = s.initial_observation()
+        obs['state'] = dict(obs['state'], note=secret)
+        b.observe(obs)
+        with self.assertRaises(hx.ContextLeak) as ctx:
+            b.first_prompt()
+        self.assertNotIn(secret, str(ctx.exception))
+
+    def test_concurrent_requests_cannot_slip_past_a_leaking_one(self):
+        import threading
+        import urllib.error
+        import urllib.request
+        from supplychainworld import harness_model_shim as hm
+        from test_harness_model_shim import Edge, reply
+        edge = Edge(lambda req, n: reply(content='x', usage={'prompt_tokens': 5, 'completion_tokens': 1}))
+        support.fresh_ledger()
+        with tempfile.TemporaryDirectory() as led, tempfile.TemporaryDirectory() as d:
+            log = hx.PackageLog(Path(d) / 'p.jsonl')
+            shim = hm.ModelShim(hm.Plan([{'id': 'vendor/model-a:free', 'provider': 'openrouter'}]), {'openrouter': edge},
+                                keys={'openrouter': 'real-key-held-by-python'}, min_interval=0, sleep=lambda s: None, ledger_dir=led)
+            with hm.ShimServer(shim, request_hook=log.request_hook) as f:
+                codes = []
+
+                def post(content):
+                    body = json.dumps({'model': 'vendor/model-a:free', 'messages': [{'role': 'user', 'content': content}]}).encode()
+                    req = urllib.request.Request(f.base_url + '/chat/completions', data=body, headers={'Authorization': 'Bearer ' + f.token})
+                    try:
+                        codes.append((content, urllib.request.urlopen(req).status))
+                    except urllib.error.HTTPError as exc:
+                        codes.append((content, exc.code))
+                threads = [threading.Thread(target=post, args=(c,)) for c in ['ok1', 'oracle=5', 'ok2', 'ok3'] * 3]
+                for t in threads:
+                    t.start()
+                for t in threads:
+                    t.join()
+            for content, code in codes:
+                if content == 'oracle=5':
+                    self.assertEqual(code, 409)
+            sent = [json.loads(r['body'])['messages'][0]['content'] for r in edge.requests]
+            self.assertNotIn('oracle=5', sent)                           # the leaking request never reached the model
+            self.assertEqual(sum(1 for c, k in codes if k == 200), len(edge.requests))
+
+
 class SwitchesOffEqualV07(unittest.TestCase):
     @SLOW
     @given(st.lists(calls(), max_size=15))

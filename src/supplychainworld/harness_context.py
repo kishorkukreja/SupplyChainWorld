@@ -208,19 +208,64 @@ class StateRecord:
             return False
 
 
+def _strings(node, out, depth=0):
+    """Every key and string value inside decoded JSON (so a name written with JSON escapes is seen as the model will see it)."""
+    if depth > 200:
+        out.append('')                              # too deep to walk: the raw text scan still applies
+        return
+    if isinstance(node, dict):
+        for k, v in node.items():
+            out.append(str(k))
+            _strings(v, out, depth + 1)
+    elif isinstance(node, list):
+        for v in node:
+            _strings(v, out, depth + 1)
+    elif isinstance(node, str):
+        out.append(node)
+
+
+def _views(text):
+    """The texts a package or request is scanned as: the raw text, and, when it is JSON, every decoded key and string, and
+    strings that hold JSON themselves, decoded again (one level deep is enough for Pi's messages). All case-folded."""
+    views = [text]
+    try:
+        node = json.loads(text)
+    except (ValueError, RecursionError):
+        node = None
+    if node is not None:
+        found = []
+        _strings(node, found)
+        views.extend(found)
+        for item in found:
+            if item[:1] in '{[':
+                try:
+                    inner = []
+                    _strings(json.loads(item), inner)
+                    views.extend(inner)
+                except (ValueError, RecursionError):
+                    pass
+    return [v.casefold() for v in views]
+
+
 def scan_package(text, fixture_id=None, private_strings=()):
     """What a package or a model request must not contain: a hidden key name, a private marker, the fixture's own name or any
-    string the caller knows is private. Returns the problems (empty means clean). Plain substring search, so it also looks inside
-    JSON that was put into a string."""
+    string the caller knows is private. Returns the problems (empty means clean). The search ignores case and also looks at what the
+    JSON decodes to, so a name written with escapes (a backslash-u code) is found. A problem names a built-in marker, but never
+    a caller's private string (it says which one by position), so a problem can be logged safely."""
     if not isinstance(text, str):
         try:
             text = json.dumps(text)
         except (TypeError, ValueError):
             return ['not serialisable, so not scannable']
+    views = _views(text)
     problems = []
-    for needle in sorted(set(PRIVATE_MARKERS) | set(HIDDEN_KEYS) | {fixture_id or ''} | {s for s in private_strings if isinstance(s, str)}):
-        if needle and needle in text:
+    builtin = sorted(set(PRIVATE_MARKERS) | set(HIDDEN_KEYS) | ({fixture_id} if fixture_id else set()))
+    for needle in builtin:
+        if needle and any(needle.casefold() in v for v in views):
             problems.append('contains %r' % (needle,))
+    for i, secret in enumerate(private_strings):
+        if isinstance(secret, str) and secret and any(secret.casefold() in v for v in views):
+            problems.append('contains private string #%d' % i)
     return problems
 
 
@@ -250,8 +295,21 @@ class PackageLog:
     def request_hook(self, raw):
         """For ShimServer(request_hook=...): log the model request, scan it, return the problems. A request with a problem is
         logged by hash only, so the log never holds the private text."""
-        text = raw.decode('utf-8', 'replace') if isinstance(raw, (bytes, bytearray)) else str(raw)
+        if isinstance(raw, (bytes, bytearray)):
+            try:
+                text = bytes(raw).decode('utf-8')
+            except UnicodeDecodeError:           # a body that is not UTF-8 cannot be read the way the model reads it: refused
+                text = bytes(raw).decode('utf-8', 'replace')
+                rec = {'what': 'model_request', 'sha256': sha256_text(text), 'problems': ['request body is not valid UTF-8']}
+                self._write(rec)
+                return rec['problems']
+        else:
+            text = str(raw)
         problems = scan_package(text, self.fixture_id, self.private_strings)
+        try:
+            json.loads(text)
+        except (ValueError, RecursionError):
+            problems.append('request body is not valid JSON')
         rec = {'what': 'model_request', 'sha256': sha256_text(text)}
         if problems:
             rec['problems'] = problems

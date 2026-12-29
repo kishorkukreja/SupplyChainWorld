@@ -362,6 +362,7 @@ class ShimServer:
         # Any problem refuses the request, marks the run invalid and refuses every later request, like the tool list check.
         self.request_hook = request_hook
         self.violations = []
+        self._check_lock = threading.Lock()
 
         class Handler(BaseHTTPRequestHandler):
             timeout = 30          # a client that promises more bytes than it sends cannot hold a thread for ever
@@ -434,6 +435,10 @@ class ShimServer:
         return 'http://127.0.0.1:%d/v1' % self._httpd.server_address[1]
 
     def _tool_problems(self, raw):
+        with self._check_lock:                      # one check at a time, so a clean request cannot slip past a leaking one
+            return self._tool_problems_locked(raw)
+
+    def _tool_problems_locked(self, raw):
         from . import harness_mcp
         if self.violations:                         # fail closed: after one mismatch nothing more is sent
             return list(self.violations)
