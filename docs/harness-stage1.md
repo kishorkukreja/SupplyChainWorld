@@ -42,3 +42,19 @@ World as MCP server with idempotency (#101), model shim with free-only guard and
 | No credential reaches the child, no outside network call | `BareEndToEnd.test_a_whole_bare_session` |
 
 Gaps: the old criterion "with all switches off the prompts and recorded run equal v0.7" is replaced by the revised plan (Pi bare is the baseline; a bridge arm compares to v0.7 later). The kill test uses the stub, not the real world, until #101. Browser tests: no page changed.
+
+# Issue #101: the world over MCP (`world_mcp_v7.py`)
+
+`python -m supplychainworld.world_mcp_v7 --fixture <id> --dir <private dir>` serves the six v0.7 tools over stdio. It wraps `ObservableRunnerV7` unchanged and writes the run record (`episode.json`: transcript, history, scorecard) after every call; the checker and replay read only that. A journal of applied calls is written before each reply, and a restarted server replays it. The first prompt carries the first full observation (`WorldSession.initial_observation()`); later replies carry the changes-only observation, as in v0.7.
+
+Repeat safety is the world's `action_id` on `commit_recovery` (first answer returned, nothing applied). Gap, pinned by a test: calls without a key (`advance_day`, `release_production`, id-less commits) are not repeat safe. A repeat reply re-sends the first reply, including its old observation step, by design.
+
+| Criterion (#101) | Tests |
+|---|---|
+| Python side writes the record; checker and replay read only it | `test_world_mcp_v7.CheckerAndReplay`, `test_world_mcp_v7_pi.RealWorldThroughPi.check_record` |
+| Duplicates and kills leave the state equal to the unduplicated run | `test_world_mcp_v7.RepeatSafety` (property, with crash rebuilds), `test_world_mcp_v7_pi...under_kills` (real Pi, SIGKILL, real world) |
+| Rebuild after a crash by replay | `RepeatSafety` (journal rebuild equals clean run) |
+| Fuzz: malformed, oversized, odd arguments rejected, state unchanged | `test_world_mcp_v7.Fuzz` |
+| No-leak on every result the model sees | `test_world_mcp_v7.NoLeak` (hidden keys, v0.7 leak scan over rebuilt views) |
+
+Gaps: keyless calls (above); the stand-in model is scripted, so nothing here says how a real model behaves after "No result provided".
