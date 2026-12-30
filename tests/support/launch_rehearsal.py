@@ -67,7 +67,7 @@ class Edge:
         calls = self.by_scenario.get(m.group(0), []) if m else []
         n = sum(1 for x in body.get('messages', []) if x.get('role') == 'assistant' and x.get('tool_calls'))
         mult = self.mult_for(model)
-        usage = {'prompt_tokens': max(1, len(request['body']) // 4) * mult, 'completion_tokens': 50 * mult}
+        usage = {'prompt_tokens': max(1, int(len(request['body']) // 4 * mult)), 'completion_tokens': max(1, int(50 * mult))}
         if n < len(calls):
             cid, name, args = calls[n]
             return dry.reply(calls=[{'id': cid, 'type': 'function', 'function': {'name': name, 'arguments': json.dumps(args)}}], usage=usage)
@@ -141,6 +141,7 @@ def report(name, ok, detail=''):
 
 
 def common_checks(origin, work, rid, expect_steps):
+    expect_steps = int(expect_steps)
     claim, state, rows, result, ledger = facts(origin, rid)
     ok = True
     ok &= report('the fake go and price confirmation never reached the remote',
@@ -177,7 +178,8 @@ def scenario_stress(base):
     log = Path(base) / 'stress.log'
     first_sarvam = next(m['id'] for m in plan['models'] if m['provider'] == 'sarvam')
     intellect = 'prime-intellect/intellect-4'
-    edge = Edge(mult_for=lambda model: 40 if first_sarvam in model else 1, fail_models=[intellect])
+    # the first Sarvam model costs about 2.2 x what it did in the clean run: over 1.5 x its estimate, under the INR 10 episode cap
+    edge = Edge(mult_for=lambda model: 2.2 if first_sarvam in model else 1, fail_models=[intellect])
     ok = True
     with ProviderStandin(edge) as sv, ProviderStandin(edge) as orr:
         urls = {'sarvam': sv.url, 'openrouter': orr.url}
@@ -203,9 +205,9 @@ def scenario_stress(base):
             print('killed after', kill_after_rows, 'rows, exit', c)
         p = launch(work, urls, ['--resume', rid, '--takeover'], log=log)
         code = wait(p, 3 * 3600)
-    ok_c, claim, state, rows, result, ledger = common_checks(origin, work, rid, 66)
+    ok_c, claim, state, rows, result, ledger = common_checks(origin, work, rid, 57)     # 66 steps, minus the 404 model's 10 episodes, plus its one translated retry probe
     ok &= ok_c
-    steps = [(r.get('model'), r.get('kind'), r.get('fixture_id'), r.get('repeat')) for r in rows]
+    steps = [(r.get('model'), r.get('kind'), r.get('fixture_id'), r.get('repeat'), r.get('translation')) for r in rows]
     ok &= report('every step has exactly one row after two kills and resumes', len(steps) == len(set(steps)), '%d rows, %d distinct' % (len(steps), len(set(steps))))
     ok &= report('the final resume finished', code == 0, 'exit %s' % code)
     ok &= report('the 404 model was set aside and nobody took its place', intellect in json.dumps((state or {}).get('excluded')) and not any(m for m in (r.get('model') for r in rows if r.get('kind') == 'episode') if intellect in (m or '')),
