@@ -2,7 +2,7 @@
 
 Status: PLAN. No model has been called. Merging this plan does not authorize the run: that needs the owner's separate go, a re-read price table and the launch checks below. All business numbers are PROVISIONAL, needs practitioner value. Review so far is owner review only, not independent. Nothing here says anything about model ability, generalization or training value.
 
-plan_sha256: `1f797458e1dab035c6828c141a083d1cc516b28817a7e655ff86d047a02ddd08` (the hash of `evidence/harness-bare-check/plan.json`; the launch check compares them)
+plan_sha256: `ae9c0d607ddb39182835ff0d227b9d4abfcbf459e0c50b749ee2b8dc3e06483d` (the hash of `evidence/harness-bare-check/plan.json`; the launch check compares them)
 
 ## What the run is for
 
@@ -28,6 +28,8 @@ One 5-day episode (`s07-sudden-5d`, repeat 0, not one of the 10) through the who
 4. For a Sarvam model, a call was priced from reported usage.
 
 A model that fails is excluded from the full set and reported. Nobody is substituted. Its probe cost is still counted.
+
+**A provider rate limit is not a failure (issue #129).** If the shim's breaker stops a model after 6 consecutive HTTP 429 answers and the model made no accepted action, the probe verdict is `not_tested`, not `retry_translated` or `exclude`, and the probe record says `provider_limited: true`. The driver then waits 5, 15 and 30 minutes, probing again after each wait. A model that is still limited after the last wait is set aside as `not_tested` (nobody is substituted) and the result lists it under `not_tested`, apart from the models that failed. The same label applies to a model whose episodes are all lost to 429s. A limit never hides a leak or a harness error. The first live run (run `3ed5391d2b8b`) set `prime-intellect/intellect-4:free` aside because every request got 429; that was a limit, so its tool calling was not tested.
 
 **The free-model translator.** The shim can read a text reply that is exactly `{"tool": name, "arguments": {...}}` as a tool call, and it only acts when the reply has no native tool call. It is unit and fuzz tested, and the dry run passes a whole episode through Pi with text replies. It has not met a real model. It also has a gap: nothing tells a text-only model to answer in that shape, because Pi bare's prompt is the v0.7 prompt and lists no tools in text. So it can only help a model that already writes that shape unprompted. The rule: an OpenRouter model whose probe has no accepted action and no translation gets one more probe with translation on, free of charge; if that fails too it is excluded. Adding a format instruction would change the prompt, which is a new arm, so it is not done here. All six models returned native tool calls in eval19-5 through the same request shape, so the expected outcome is that no model needs the translator. The probe records native or translated for each model.
 
