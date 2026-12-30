@@ -35,7 +35,38 @@
   "nvidia/nemotron-3-ultra-550b-a55b:free": 0,
   "sarvam-105b": 0
  },
+ "result": {
+  "excluded": {
+   "prime-intellect/intellect-4:free": {
+    "reasons": [
+     "the probe episode did not reach the end of its horizon",
+     "fewer than 3 accepted actions",
+     "checker or replay not clean"
+    ],
+    "verdict": "retry_translated"
+   },
+   "recursive/flint-v1.0:free": {
+    "reasons": [
+     "the probe episode did not reach the end of its horizon",
+     "fewer than 3 accepted actions",
+     "checker or replay not clean"
+    ],
+    "verdict": "retry_translated"
+   }
+  },
+  "models": [
+   "sarvam-105b",
+   "glm5.3-flash",
+   "nvidia/nemotron-3-ultra-550b-a55b:free",
+   "deepseekv4.1-flash-1017"
+  ],
+  "reasons": [
+   "only 20 comparable (model, fixture) cells; at least 24 are needed"
+  ],
+  "spent_inr_this_run": 86.3017,
+  "verdict": "incomplete"
+ },
  "run_id": "3ed5391d2b8b",
- "status": "active",
+ "status": "finished",
  "translated_models": []
 }
