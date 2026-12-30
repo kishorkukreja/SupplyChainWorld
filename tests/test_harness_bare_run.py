@@ -685,9 +685,32 @@ class TheRealRequestsThroughTheLaunchScriptAndDriver(Base):
             body = json.loads(x)
             self.assertEqual(sorted(k for k in body if k not in ('model', 'messages', 'tools', 'temperature', 'max_tokens', 'tool_choice', 'parallel_tool_calls')), [])
         self.assertTrue(any('/ep0001/' in x for x in text), 'the working folder Pi announces is the neutral one (this proves the scan sees it)')
+        import re
+        for x in text:                                    # nothing of ours in the announced folder: only the root the script chose
+            cwd = re.search(r'<cwd>\s*([^<\s]+)\s*</cwd>', json.loads(x)['messages'][0]['content'])
+            self.assertTrue(cwd, 'Pi announced no working folder')
+            self.assertTrue(re.fullmatch(r'/tmp/w[a-z0-9_]+/ep\d{4}/w/cwd', cwd.group(1)) or cwd.group(1).startswith(str(Path(tempfile.gettempdir()).resolve())), cwd.group(1))
         row = r.rows[0]
         self.assertEqual(row['probe_facts']['leaks'], 0)
         self.assertEqual(row['verdict'], 'pass')
+
+    def test_the_launch_script_roots_its_scratch_folders_at_a_neutral_place(self):
+        import inspect, sys
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
+        import harness_bare_run as script
+        src = inspect.getsource(script.main)
+        self.assertIn("mkdtemp(prefix='w', dir='/tmp')", src)
+        self.assertNotIn('scw', src.split('mkdtemp')[1].split(')')[0])
+
+    def test_a_working_folder_naming_any_fixture_provider_or_project_word_is_refused(self):
+        import harness_bare_episode as ep
+        for bad in ('S07-Sudden-5D/x', 's07-alt-cheaper-10d', 'nvidia/ep1', 'baidu-ep', 'scw-bare-run-abc', 'SupplyChainWorld', 'sarvam'):
+            with tempfile.TemporaryDirectory() as t:
+                d = Path(t) / bad
+                d.mkdir(parents=True)
+                with self.assertRaises(bc.BareCheckError, msg=bad):
+                    ep.run_episode('s07-sudden-5d', FREE[0], 'openrouter', transports={'openrouter': lambda r: self.fail('sent')},
+                                   keys={'openrouter': 'k'}, workdir=d, ledger_dir=d / 'ledger', allowance_inr=1.0)
 
     def test_a_working_folder_that_names_the_fixture_is_refused_before_any_request(self):
         import harness_bare_episode as ep

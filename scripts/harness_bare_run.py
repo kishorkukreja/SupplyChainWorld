@@ -74,7 +74,7 @@ def main(argv=None, *, transports=None, env=None):
     if transports is None:
         transports = lt.build_standin_transports(json.loads(a.standin_urls)) if a.standin_urls else lt.build_live_transports()
     keys = choose_keys(bool(a.standin_urls), env)
-    episode_fn = build_episode_fn(transports, keys, Path(tempfile.mkdtemp(prefix='scw-bare-run-')))
+    episode_fn = build_episode_fn(transports, keys, Path(tempfile.mkdtemp(prefix='w', dir='/tmp')))   # Pi announces this path to the model: a fixed neutral root, never TMPDIR or a project name
 
     driver = run.Run(plan, repo=ROOT, remote=run.Remote(ROOT), episode_fn=episode_fn, reference_rows=reference, ledger_path=sat.COMMITTED_LEDGER_PATH,
                      row_fn=ep.row_for_decide, probe_facts_fn=ep.probe_facts, resume_run_id=a.resume, ack_checkpoint=a.ack_checkpoint, ack_takeover=a.takeover,
