@@ -1,0 +1,46 @@
+# The run driver for the Pi bare check (issue #119)
+
+The driver is `src/supplychainworld/harness_bare_run.py`, started by `scripts/harness_bare_run.py`. It is part of the plan's hashed code,
+so the plan hash Kish approves covers it. It makes no model call itself and never writes the owner-go file or the price confirmation.
+`plan_sha256` of this version: `0b744001db7381349924d20a8b01d021d430d62d8430e04d22184fc23c76db33`.
+
+## What it does
+
+1. **Launch checks first.** All launch checks must hold, or it stops with reason `gate` before it writes anything.
+2. **Claim before any spend.** It writes `config/sarvam_run_claim.json` (run id, plan hash, epoch, status), commits it and pushes it to
+   `origin/main` as a fast-forward. Only if that push succeeds may the first step run. A second container finds the claim, or loses the push
+   race (the remote then has commits it lacks, so its push is refused), and stops with `claimed` or `push_failed`.
+3. **One step at a time**, in the queue order of the plan: per model one probe, then its ten episodes.
+   - Probe `pass`: the model's episodes run. `retry_translated` (OpenRouter only, no accepted action): one more probe with the text
+     translator, and the episodes use it only if that probe passes. `exclude`: the model is skipped and nobody takes its place.
+   - A Sarvam episode gets only what is left of the run allowance (`RunBudget.from_plan`, whose start is the ledger total the plan recorded,
+     so a restart forgives nothing). It is refused when nothing is left or its requests could pass the run's request cap.
+4. **After every episode** (not only Sarvam ones) it writes the row and the run state, commits them together with the ledger, and pushes.
+   If the push fails, or the remote claim is no longer this run's, the run stops at once and no further episode starts.
+5. **Stops.** An integrity problem (a scored episode infeasible or not replayable, a leak, an accepted zero or negative quantity) stops
+   everything. More than 3 episodes lost to the harness stops everything. A model with 2 provider-stopped episodes in a row is set aside.
+   After the first Sarvam model finishes, spending above 1.5 times its estimate pauses the run (`paused_checkpoint`).
+6. **Resume** after a crash: `--resume RUN_ID`, from any container. It loads the pushed state and rows, skips steps that have a row and runs
+   again a step that has none (its reserved spend is already in the ledger and counts). A paused run resumes only with `--ack-checkpoint`,
+   the owner's decision. A stopped or finished run for this plan cannot be started again: that needs the owner and a new plan.
+7. **End:** it applies the comparison rule fixed in the plan to the rows and pushes `result.json`.
+
+## What it does not prevent (stated plainly)
+
+- **Loss on a lost container is bounded, not zero.** The ledger reservation is written to the local file before each request, and pushed
+  after each episode. A container lost during an episode loses that episode's lines. The loss is one episode, below the allowance.
+- **The claim only guards runs through this driver.** Someone running another script, or force-pushing, is not stopped by it. The old
+  eval19 scripts can still call Sarvam outside this ledger (they are frozen).
+- **The remote must stay quiet.** The driver pushes only fast-forwards to `main`. Any push to `main` by anyone else during the run makes the
+  next push fail, and the run stops. That is safe but means the owner picks a quiet moment, and a stopped run is resumed with `--resume`.
+- **A claim that is never released** (a driver killed after its last push) stays `active`. Resuming it by name is the way on; deleting it
+  by hand is the owner's decision.
+- **Git is the lock.** It is as reliable as one atomic ref update on one remote, no more.
+
+## Tests
+
+`tests/test_harness_bare_run.py`: the whole 66 steps on a real bare git remote with a fake episode function (ledger on the remote before every
+step), two claimants including a race, push failure and a moved remote, crash and resume in a fresh clone, a restart that forgives nothing,
+allowance exhaustion, checkpoint pause and ack, integrity, harness-loss and provider-stop stops, probe exclusion and the translated retry,
+a property test over random crash points, and AST checks that the driver and script never name the go file or a gate-free transport.
+No live call and no key are used.
