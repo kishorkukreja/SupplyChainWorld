@@ -84,26 +84,43 @@ def episode_request_cap(fixture_id):
 
 
 # ============================================================================ the public model list
+# the price fields every free listing must carry, each as the string "0"; a missing one is a refusal
+FREE_PRICE_KEYS = ('prompt', 'completion')
+
+
 def free_listing_problems(model_ids, listing):
     """Why a model may not run: not on the public OpenRouter list, or any of its prices is not exactly 0. `listing` is the `data` list of the public
     models endpoint. Returns a list of strings, empty when every model is listed and free. Anything odd in the listing is a problem, never a pass:
     the first live run set aside a model whose free slug had been removed (HTTP 404 on every request)."""
     if not isinstance(listing, list):
         return ['the public model list could not be read']
-    by_id = {m.get('id'): m for m in listing if isinstance(m, dict)}
+    entries = {}
+    for m in listing:
+        if isinstance(m, dict) and isinstance(m.get('id'), str):
+            entries.setdefault(m['id'], []).append(m)
     problems = []
     for mid in model_ids:
-        m = by_id.get(mid)
-        if m is None:
+        found = entries.get(mid, [])
+        if not found:
             problems.append('%s is not on the public model list' % mid)
             continue
-        pricing = m.get('pricing')
+        if len(found) > 1:
+            problems.append('%s is on the public model list more than once' % mid)
+            continue
+        if not mid.endswith(':free'):
+            problems.append('%s is not a ":free" model id' % mid)
+            continue
+        pricing = found[0].get('pricing')
         if not isinstance(pricing, dict) or not pricing:
             problems.append('%s has no price on the public model list' % mid)
             continue
+        missing = [k for k in FREE_PRICE_KEYS if k not in pricing]
+        if missing:
+            problems.append('%s: no price for %s' % (mid, ', '.join(missing)))
+            continue
         for k, v in pricing.items():
             try:
-                free = float(v) == 0.0
+                free = type(v) is str and bool(v.strip()) and float(v) == 0.0
             except (TypeError, ValueError):
                 free = False
             if not free:

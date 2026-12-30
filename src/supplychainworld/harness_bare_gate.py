@@ -72,12 +72,12 @@ def _tracked(path):
     return _git('ls-files', '--error-unmatch', '--', rel).returncode == 0
 
 
-def go_valid(go_path=None, plan_file=None):
+def go_valid(go_path=None, plan_file=None, env=None):
     """True only if the owner-go file names a go message and the hash of the plan that is on disk, that plan is unchanged (its own
     hash field equals the hash of its content), and the go file is NOT tracked by git. A tracked go file would arrive with a merge,
     and a merge is never the owner's go: the file must be put on the machine that runs, by hand, after the go, and is git-ignored.
     The file cannot prove who wrote it: this check only keeps a pull request from supplying it. Anything unreadable or odd is False."""
-    plan, go = _load(plan_file or plan_path()), _load(go_path or GO)
+    plan, go = _load(plan_file or plan_path(env)), _load(go_path or GO)
     if not plan or not go or _tracked(go_path or GO):
         return False
     try:
@@ -103,10 +103,10 @@ def bound_ok(plan):
         return False
 
 
-def _plan_equals_main():
+def _plan_equals_main(env=None):
     """The plan on disk is byte for byte the plan in origin/main. Compared by content, so `git update-index --skip-worktree` or an
     unpushed local commit cannot make a different plan look committed. (Needs origin/main to be fetched; the ledger check fetches it.)"""
-    path = plan_path()
+    path = plan_path(env)
     rel = str(path.relative_to(ROOT))
     shown = _git('show', 'origin/main:' + rel)
     try:
@@ -115,20 +115,20 @@ def _plan_equals_main():
         return False
 
 
-def plan_unchanged():
+def plan_unchanged(env=None):
     """True if plan.json equals the plan in origin/main and its own hash field equals the hash of its content. Cheap enough to run
     before every request, so a plan edited after the owner's go stops the next request."""
-    plan = _load(plan_path())
+    plan = _load(plan_path(env))
     try:
-        return bool(plan) and bc.plan_hash(plan) == plan.get('plan_sha256') and _plan_equals_main()
+        return bool(plan) and bc.plan_hash(plan) == plan.get('plan_sha256') and _plan_equals_main(env)
     except (TypeError, ValueError):
         return False
 
 
-def still_authorized():
+def still_authorized(env=None):
     """The per-request check of the live transport: the owner's go is on the machine, untracked, and names this plan; and the plan is
     the one on origin/main, unchanged."""
-    return go_valid() and plan_unchanged()
+    return go_valid(env=env) and plan_unchanged(env)
 
 
 def _probe_first(queue):
@@ -154,7 +154,7 @@ def gather(env=None, listing_fn=None):
     if doc_path(env).exists():
         m = re.search(r'plan_sha256:\s*`?([0-9a-f]{64})', doc_path(env).read_text())
         doc_hash = m.group(1) if m else None
-    committed = _plan_equals_main()
+    committed = _plan_equals_main(env)
     try:
         hash_ok = bool(plan) and bc.plan_hash(plan) == plan.get('plan_sha256') == doc_hash
     except (TypeError, ValueError):
@@ -210,7 +210,7 @@ def gather(env=None, listing_fn=None):
         other = False
     except Exception:  # noqa: BLE001
         other = True
-    state['run'] = {'other_run_active': other, 'owner_go_present': go_valid()}
+    state['run'] = {'other_run_active': other, 'owner_go_present': go_valid(env=env)}
     try:
         version = subprocess.run([pr.pi_binary(), '--version'], capture_output=True, text=True, timeout=30).stdout.strip() or None
     except Exception:  # noqa: BLE001

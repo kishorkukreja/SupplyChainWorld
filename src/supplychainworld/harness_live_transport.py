@@ -218,16 +218,20 @@ def build_live_transports(providers=PROVIDERS, timeout=120):
     return _build_live_transports(gate_mod.check, gate_mod.still_authorized, providers, timeout)
 
 
+MODEL_LIST_MAX_BYTES = 8_000_000
 MODEL_LIST_URL = 'https://openrouter.ai/api/v1/models'          # public: no key, no model call
 
 
 def fetch_public_model_list(urlopen=None, timeout=30):
     """The `data` list of OpenRouter's public models endpoint, for the launch check that a model is still listed as free. One GET with no key
     and no model call. Any failure raises (the check then refuses)."""
-    opener = urlopen or urllib.request.urlopen
+    opener = urlopen or _opener(True).open                 # https only, no redirect, the proxy of the environment
     req = urllib.request.Request(MODEL_LIST_URL, headers={'User-Agent': 'harness-bare-launch-check'})
     with opener(req, timeout=timeout) as resp:
-        body = json.loads(resp.read().decode('utf-8'))
+        raw = resp.read(MODEL_LIST_MAX_BYTES + 1)
+    if len(raw) > MODEL_LIST_MAX_BYTES:
+        raise ValueError('the public model list is larger than %d bytes' % MODEL_LIST_MAX_BYTES)
+    body = json.loads(raw.decode('utf-8'))
     data = body.get('data') if isinstance(body, dict) else None
     if not isinstance(data, list):
         raise ValueError('the public model list has no data')

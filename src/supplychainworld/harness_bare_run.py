@@ -285,6 +285,8 @@ class Run:
 
     def _step(self, step):
         provider, model = step['provider'], step['model']
+        if model not in {m['id'] for m in self.plan['models']} or provider not in {m['provider'] for m in self.plan['models'] if m['id'] == model}:
+            raise RunStopped('not_started', '%s on %s is not one of the models of this plan' % (model, provider))
         if model not in self.state['model_start_spent']:
             self.state['model_start_spent'][model] = self._spent()
         translation = TRANSLATION if model in self.state['translated_models'] else None

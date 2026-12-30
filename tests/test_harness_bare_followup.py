@@ -49,14 +49,15 @@ class TheFreeListing(unittest.TestCase):
         self.assertEqual(bc.free_listing_problems([], listing()), [])
 
     @settings(max_examples=150, derandomize=True, suppress_health_check=list(HealthCheck), deadline=None)
-    @given(st.lists(st.sampled_from(['0', 0, 0.0, '0.0', '1e-7', 1e-7, 'x', None, True]), min_size=1, max_size=4))
-    def test_a_model_is_free_only_if_every_price_is_zero(self, prices):
-        row = [{'id': INTELLECT, 'pricing': {'k%d' % i: p for i, p in enumerate(prices)}}]
+    @given(st.lists(st.sampled_from(['0', 0, 0.0, '0.0', '1e-7', 1e-7, 'x', '', None, False, True]), min_size=2, max_size=4))
+    def test_a_model_is_free_only_if_every_price_is_the_string_zero(self, prices):
+        keys = ['prompt', 'completion'] + ['k%d' % i for i in range(2, len(prices))]
+        row = [{'id': INTELLECT, 'pricing': dict(zip(keys, prices))}]
         problems = bc.free_listing_problems([INTELLECT], row)
 
         def zero(p):
             try:
-                return float(p) == 0.0
+                return type(p) is str and bool(p.strip()) and float(p) == 0.0
             except (TypeError, ValueError):
                 return False
         self.assertEqual(problems == [], all(zero(p) for p in prices))
@@ -104,7 +105,7 @@ class TheLaunchCheck(unittest.TestCase):
             def __init__(self, body): self.body = body
             def __enter__(self): return self
             def __exit__(self, *a): return False
-            def read(self): return self.body
+            def read(self, n=-1): return self.body
 
         def opener(req, timeout):
             seen.append((req.full_url, dict(req.header_items()), timeout))
@@ -117,6 +118,57 @@ class TheLaunchCheck(unittest.TestCase):
         for body in (b'{}', b'[]', b'{"data": 3}', b'not json'):
             with self.assertRaises(Exception):
                 lt.fetch_public_model_list(lambda r, timeout, b=body: Resp(b))
+
+
+class TheReviewFixes(unittest.TestCase):
+    def test_a_go_for_the_first_plan_does_not_open_the_follow_up_when_the_env_is_passed_as_a_dict(self):
+        with tempfile.TemporaryDirectory() as d:
+            first = json.loads((ROOT / 'evidence/harness-bare-check/plan.json').read_text())
+            go = Path(d) / 'go.json'
+            go.write_text(json.dumps({'message_id': 'm', 'plan_sha256': first['plan_sha256']}))
+            self.assertTrue(gate.go_valid(go, gate.plan_path({})))                       # sanity: the first plan accepts its own go
+            self.assertFalse(gate.go_valid(go, gate.plan_path({gate.PLAN_ENV: 'plan_followup_1.json'})))
+            self.assertFalse(gate.go_valid(go, env={gate.PLAN_ENV: 'plan_followup_1.json'}))
+            from unittest import mock
+            with mock.patch.object(gate, 'GO', go):
+                self.assertFalse(gate.go_valid(env={gate.PLAN_ENV: 'plan_followup_1.json'}))
+                self.assertTrue(gate.gather({gate.PLAN_ENV: 'plan.json'})['run']['owner_go_present'] in (True, False))
+                self.assertFalse(gate.gather({gate.PLAN_ENV: 'plan_followup_1.json'})['run']['owner_go_present'])
+
+    def test_the_free_check_is_strict(self):
+        ok = {'id': 'a/b:free', 'pricing': {'prompt': '0', 'completion': '0'}}
+        self.assertEqual(bc.free_listing_problems(['a/b:free'], [ok]), [])
+        for bad in (
+            [dict(ok, pricing={'prompt': False, 'completion': False})],                   # float(False) == 0
+            [dict(ok, pricing={'prompt': '0'})],                                          # no completion price
+            [dict(ok, pricing={'prompt': 0, 'completion': 0})],                           # numbers, not the strings the list carries
+            [dict(ok, pricing={'prompt': '0', 'completion': ''})],
+            [dict(ok, pricing={'prompt': '0', 'completion': 'nan'})],
+            [dict(ok, pricing={'prompt': '0', 'completion': '0.0000001'})],
+            [dict(ok, pricing={'prompt': '0', 'completion': '1'}), ok],                   # duplicate id, paid first
+            [ok, dict(ok, pricing={'prompt': '0', 'completion': '1'})],                   # duplicate id, paid last
+            [{'id': 'a/b', 'pricing': {'prompt': '0', 'completion': '0'}}],               # no ':free'
+        ):
+            self.assertTrue(bc.free_listing_problems(['a/b:free' if bad[0]['id'].endswith(':free') else 'a/b'], bad), bad)
+
+    def test_a_step_for_a_model_outside_the_plan_is_refused_before_any_call(self):
+        plan = json.loads((ROOT / 'evidence/harness-bare-check/plan_followup_1.json').read_text())
+        step = dict(plan['queue'][0], model='sarvam-105b', provider='sarvam')
+        class R(run.Run):
+            def __init__(self):
+                self.plan = plan
+        with self.assertRaises(run.RunStopped) as cm:
+            R()._step(step)
+        self.assertEqual(cm.exception.reason, 'not_started')
+
+    def test_the_list_fetch_refuses_a_huge_body(self):
+        from supplychainworld import harness_live_transport as lt
+        class Resp:
+            def __enter__(self): return self
+            def __exit__(self, *a): return False
+            def read(self, n=-1): return b'x' * (n if n > 0 else 10)
+        with self.assertRaises(ValueError):
+            lt.fetch_public_model_list(lambda r, timeout: Resp())
 
 
 class TheListIsReadLast(unittest.TestCase):
