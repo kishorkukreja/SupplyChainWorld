@@ -1,9 +1,19 @@
 {
- "checkpoint_done": false,
+ "checkpoint_done": true,
  "epoch": 1,
- "excluded": {},
+ "excluded": {
+  "prime-intellect/intellect-4:free": {
+   "reasons": [
+    "the probe episode did not reach the end of its horizon",
+    "fewer than 3 accepted actions",
+    "checker or replay not clean"
+   ],
+   "verdict": "retry_translated"
+  }
+ },
  "harness_losses": 0,
  "model_start_spent": {
+  "prime-intellect/intellect-4:free": 196.404009,
   "sarvam-105b": 167.041461
  },
  "plan_sha256": "1f797458e1dab035c6828c141a083d1cc516b28817a7e655ff86d047a02ddd08",
