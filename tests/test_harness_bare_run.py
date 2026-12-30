@@ -22,6 +22,9 @@ ROOT = Path(__file__).resolve().parents[1]
 PLAN = json.loads((ROOT / 'evidence' / 'harness-bare-check' / 'plan.json').read_text())
 REF = json.loads((ROOT / 'evidence' / 'harness-bare-check' / 'eval19_5_reference.json').read_text())['rows']
 BASE = PLAN['spend']['ledger_total_at_plan_inr']
+SMALL_PLAN = copy.deepcopy(PLAN)                    # the real plan has no limit of its own; these tests need a small one to show the mechanism stops a run
+SMALL_PLAN['spend']['allowance_inr'] = 200
+SMALL_PLAN['plan_sha256'] = bc.plan_hash(SMALL_PLAN)
 LEDGER_REL = 'config/sarvam_total_ledger.jsonl'
 OK_GATE = lambda: [{'ok': True}]            # noqa: E731
 GOOD_PROBE = {'accepted_actions': 9, 'refused_by_shim': 0, 'leaks': 0, 'feasible': True, 'replay': True, 'provider_stopped': False,
@@ -283,12 +286,12 @@ class CrashAndResume(Base):
     def test_a_restart_forgives_no_spend(self):
         q = queue_of(SARVAM[0])
         fake = Fake(self.repo, per_step={SARVAM[0]: 60.0}, crash_at=4)
-        r1 = make_run(self.env, self.repo, fake, queue=q)
+        r1 = make_run(self.env, self.repo, fake, queue=q, plan=SMALL_PLAN)
         with self.assertRaises(RuntimeError):
             r1.run()
         fresh = self.env.clone()
         f2 = Fake(fresh, per_step={SARVAM[0]: 60.0})
-        r2 = make_run(self.env, fresh, f2, queue=q, resume_run_id=r1.state['run_id'], ack_takeover=True)
+        r2 = make_run(self.env, fresh, f2, queue=q, resume_run_id=r1.state['run_id'], ack_takeover=True, plan=SMALL_PLAN)
         with self.assertRaises(run.RunStopped) as cm:
             r2.run()
         self.assertEqual(cm.exception.reason, 'not_started')
@@ -300,7 +303,7 @@ class TheStops(Base):
     def test_the_allowance_stops_a_sarvam_episode_that_would_start_past_it(self):
         fake = Fake(self.repo, per_step={SARVAM[0]: 90.0})
         with self.assertRaises(run.RunStopped) as cm:
-            make_run(self.env, self.repo, fake, queue=queue_of(SARVAM[0])).run()
+            make_run(self.env, self.repo, fake, queue=queue_of(SARVAM[0]), plan=SMALL_PLAN).run()
         self.assertEqual(cm.exception.reason, 'not_started')
         self.assertEqual(len(fake.calls), 4)                # steps 1 to 3 ran (200 left, 110 left, 20 left); the fourth found nothing left and was refused
         self.assertAlmostEqual(fake.spent() - BASE, 270.0)  # this fake has no per-episode cap; the real shim caps the third at the 20 left
@@ -426,7 +429,7 @@ class TheReviewersFindings(Base):
         self.assertEqual(f2.calls, [])
 
     def test_one_sarvam_episode_never_gets_more_than_the_episode_cap(self):
-        b = bc.RunBudget.from_plan(PLAN)
+        b = bc.RunBudget.from_plan(SMALL_PLAN)
         self.assertEqual(b.episode_cap(BASE), bc.EPISODE_CAP_INR)
         self.assertAlmostEqual(b.episode_cap(BASE + 195), 5.0)
         self.assertEqual(b.episode_cap(BASE + 200), 0.0)
@@ -525,8 +528,8 @@ class TheReviewersFindings(Base):
         r2.start()
         self.assertEqual(r2.budget.sarvam_requests, 4 * 20)
 
-    def test_a_run_allowance_above_the_code_limit_cannot_build_a_budget(self):
-        for bad in (200.01, 9000, 0, -1, float('nan')):
+    def test_a_run_allowance_above_the_whole_total_cannot_build_a_budget(self):
+        for bad in (10000.01, 1e9, 0, -1, float('nan')):
             with self.assertRaises(bc.BareCheckError):
                 bc.RunBudget(bad, BASE)
 

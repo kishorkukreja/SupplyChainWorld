@@ -30,7 +30,7 @@ CHECK = ROOT / 'evidence' / 'harness-bare-check'
 REF = plan_script.reference_rows()
 PI = [dict(r, zero_quantity_accepted=0) for r in REF]          # the reference played as Pi rows: every Pi row states its zero-quantity count
 FEW = settings(max_examples=6, deadline=None)
-GOOD = {'plan': {'committed': True, 'hash_matches': True, 'bound_matches': True, 'expected_sarvam_inr': 76.0, 'allowance_inr': 200,
+GOOD = {'plan': {'committed': True, 'hash_matches': True, 'bound_matches': True, 'expected_sarvam_inr': 76.0, 'allowance_inr': 9839.57,
                    'ledger_total_at_plan_inr': 160.43, 'probe_first': True},
         'prices': {'confirmation_present': True, 'table_hash_matches': True, 'confirmed_age_days': 1.0},
         'ledger': {'opens': True, 'in_sync_with_origin_main': True, 'stop_events': 0, 'clean_worktree': True, 'remaining_inr': 9839.5,
@@ -308,15 +308,18 @@ class Statistics(unittest.TestCase):
 
 
 class Allowance(unittest.TestCase):
-    @given(st.floats(min_value=0, max_value=100, allow_nan=False))
-    def test_the_allowance_covers_the_factor_and_is_a_multiple_of_the_step(self, expected):
-        a = bc.allowance_for(expected)
-        self.assertGreaterEqual(a, expected * bc.ALLOWANCE_FACTOR - 1e-9)
-        self.assertEqual(a % 50, 0)
-        self.assertLess(a - expected * bc.ALLOWANCE_FACTOR, 50 + 1e-9)
+    @given(st.integers(min_value=0, max_value=9_999_999_999).map(lambda n: n / 1e6))
+    def test_the_allowance_is_everything_left_of_the_total_when_the_plan_was_made(self, recorded):
+        a = bc.allowance_for(recorded)
+        self.assertEqual(a, round(bc.MAX_RUN_ALLOWANCE_INR - recorded, 6))
+        self.assertGreater(a, 0)
+        self.assertEqual(round(recorded + a, 6), bc.MAX_RUN_ALLOWANCE_INR)       # recorded total plus allowance is the total, never more
+
+    def test_there_is_no_limit_of_the_runs_own_only_the_total(self):
+        self.assertEqual(bc.MAX_RUN_ALLOWANCE_INR, 10000)
 
     def test_garbage_is_refused(self):
-        for bad in (float('nan'), -1, float('inf'), 'x', None):
+        for bad in (float('nan'), -1, float('inf'), 'x', None, True, 10000, 10000.01, 1e12):
             with self.assertRaises(bc.BareCheckError):
                 bc.allowance_for(bad)
 
@@ -338,7 +341,7 @@ class LaunchChecks(unittest.TestCase):
     @given(st.sampled_from([('plan', 'committed'), ('plan', 'hash_matches'), ('plan', 'probe_first'), ('prices', 'confirmation_present'),
                             ('prices', 'table_hash_matches'), ('prices', 'confirmed_age_days'), ('ledger', 'opens'),
                             ('ledger', 'in_sync_with_origin_main'), ('ledger', 'stop_events'), ('ledger', 'clean_worktree'),
-                            ('ledger', 'remaining_inr'), ('keys', 'SARVAM_API_KEY'), ('keys', 'OPENROUTER_API_KEY'),
+                            ('ledger', 'spent_inr'), ('keys', 'SARVAM_API_KEY'), ('keys', 'OPENROUTER_API_KEY'),
                             ('run', 'other_run_active'), ('run', 'owner_go_present'), ('pi', 'version')]),
            st.sampled_from(['missing', 'wrong']))
     def test_one_missing_or_wrong_fact_always_fails_a_check(self, path, how):
@@ -414,9 +417,10 @@ class PlanFiles(unittest.TestCase):
         plan = json.loads((CHECK / 'plan.json').read_text())
         doc = (ROOT / 'docs' / 'harness-bare-check-plan.md').read_text()
         self.assertEqual(plan['queue_length'], 66)
-        self.assertEqual(plan['spend']['allowance_inr'], 200)
+        self.assertEqual(plan['spend']['allowance_inr'], round(10000 - plan['spend']['ledger_total_at_plan_inr'], 6))
         self.assertIn('INR 76', doc)
-        self.assertIn('**INR 200**', doc)
+        self.assertIn('no limit of its own', doc)
+        self.assertIn('the INR 200 limit is removed', doc)
         self.assertEqual(plan['limits_of_two_repeats']['completion_screen']['smallest_detectable_drop_in_completion_rate'], 0.14)      # 50 against 50: five models have eval19-5 rows
         self.assertIn('18.5 percent', doc)
         self.assertEqual(plan['limits_of_two_repeats']['split_half_false_alarm']['rate'], 0.185)
@@ -542,7 +546,7 @@ class RunLevelBudget(unittest.TestCase):
     """The allowance belongs to the run, not to each episode (found by the reviewer: a fresh shim per episode reset the cap)."""
 
     @FEW
-    @given(allowance=st.floats(min_value=0.01, max_value=200, allow_nan=False), start=st.floats(min_value=0, max_value=9000, allow_nan=False),
+    @given(allowance=st.floats(min_value=0.01, max_value=10000, allow_nan=False), start=st.floats(min_value=0, max_value=9000, allow_nan=False),
            spent=st.lists(st.floats(min_value=0, max_value=500, allow_nan=False), max_size=8))
     def test_what_the_episodes_may_spend_never_adds_up_past_the_allowance(self, allowance, start, spent):
         b = bc.RunBudget(allowance, start)
@@ -583,37 +587,51 @@ class RunLevelBudget(unittest.TestCase):
             self.assertFalse(bc.checkpoint_ok(bad, 10.0))
             self.assertFalse(bc.checkpoint_ok(1.0, bad))
 
-    def test_the_allowance_rule_is_recomputed_at_launch_and_cannot_pass_the_total(self):
-        def check(allowance, expected, remaining=9839.5):
-            state = copy.deepcopy(GOOD)
-            state['plan'].update(allowance_inr=allowance, expected_sarvam_inr=expected)
-            state['ledger']['remaining_inr'] = remaining
-            return next(c for c in bc.launch_checks(state) if c['name'].startswith('allowance'))['ok']
-        self.assertTrue(check(200, 76.0))
-        for allowance, expected in ((1000, 76.0), (50, 76.0), (200, None), (True, 76.0), (-5, 76.0), (0, 0), (float('nan'), 76.0), (200, 'x')):
-            self.assertFalse(check(allowance, expected), (allowance, expected))
-        self.assertFalse(check(200, 76.0, remaining=150))
-        with self.assertRaises(bc.BareCheckError):
-            bc.allowance_for(1e12)                                  # an allowance above the whole total is never valid
-        with self.assertRaises(bc.BareCheckError):
-            bc.allowance_for(150)                                   # above the INR 200 constant in code: a plan cannot raise it
+    def _allowance_ok(self, spent, at_plan, allowance='rule'):
+        state = copy.deepcopy(GOOD)
+        state['plan']['ledger_total_at_plan_inr'] = at_plan
+        state['plan']['allowance_inr'] = bc.allowance_for(at_plan) if allowance == 'rule' else allowance
+        state['ledger']['spent_inr'] = spent
+        return next(c for c in bc.launch_checks(state) if c['name'].startswith('allowance'))['ok']
 
-    def test_the_launch_check_needs_some_of_the_run_allowance_left_and_a_ledger_that_never_went_down(self):
-        def check(spent, at_plan=160.43):
-            state = copy.deepcopy(GOOD)
-            state['plan']['ledger_total_at_plan_inr'] = at_plan
-            state['ledger']['spent_inr'] = spent
-            return next(c for c in bc.launch_checks(state) if c['name'].startswith('allowance'))['ok']
-        self.assertTrue(check(160.43))
-        self.assertTrue(check(160.43 + 199.99))
-        self.assertFalse(check(160.43 + 200))                       # the run's allowance is used up
-        self.assertFalse(check(160.43 + 500))
-        self.assertFalse(check(100.0))                              # the ledger holds less than the plan recorded: unreadable, not zero
-        self.assertFalse(check(None))
-        self.assertFalse(check(160.43, at_plan=None))
+    def test_the_allowance_rule_is_recomputed_at_launch_and_cannot_pass_the_total(self):
+        self.assertTrue(self._allowance_ok(160.43, 160.43))
+        for allowance in (200, 9839.57 + 1, 9839.57 - 1, True, -5, 0, float('nan'), 'x', None, 10000):
+            self.assertFalse(self._allowance_ok(160.43, 160.43, allowance), allowance)       # the old INR 200 rule, or any other figure, is refused
+        with self.assertRaises(bc.BareCheckError):
+            bc.allowance_for(1e12)
+        with self.assertRaises(bc.BareCheckError):
+            bc.allowance_for(10000)                                 # nothing left of the total: no run
+
+    def test_the_launch_check_needs_some_of_the_total_left_and_a_ledger_that_never_went_down(self):
+        self.assertTrue(self._allowance_ok(160.43, 160.43))
+        self.assertTrue(self._allowance_ok(160.43 + 199.99, 160.43))
+        self.assertTrue(self._allowance_ok(160.43 + 5000, 160.43))              # a run in progress that has spent a lot still passes while some of the total is left
+        self.assertTrue(self._allowance_ok(9999.99, 160.43))
+        self.assertFalse(self._allowance_ok(10000.0, 160.43))                   # the whole total is used up
+        self.assertFalse(self._allowance_ok(10500.0, 160.43))
+        self.assertFalse(self._allowance_ok(100.0, 160.43))                     # the ledger holds less than the plan recorded: unreadable, not zero
+        self.assertFalse(self._allowance_ok(None, 160.43))
+        state = copy.deepcopy(GOOD)
+        state['plan']['ledger_total_at_plan_inr'] = None
+        self.assertFalse(next(c for c in bc.launch_checks(state) if c['name'].startswith('allowance'))['ok'])
+
+    def test_the_real_ledger_total_of_the_first_stopped_run_passes_the_launch_check(self):
+        # 167.041461 + 200 - 167.041461 is 200.00000000000003 in floats; the old INR 200 check refused the first launch attempt of the second plan for that
+        self.assertGreater(167.041461 + 200 - 167.041461, 200)
+        self.assertTrue(self._allowance_ok(167.041461, 167.041461))
+        self.assertFalse(self._allowance_ok(167.041460, 167.041461))               # a ledger below the recorded total is still refused
+
+    @settings(max_examples=300, deadline=None, derandomize=True)
+    @given(st.integers(min_value=0, max_value=9_999_000_000).map(lambda n: n / 1e6), st.integers(min_value=0, max_value=9_999_999_999).map(lambda n: n / 1e6))
+    def test_any_recorded_total_and_any_ledger_between_it_and_the_cap_passes_and_a_spent_total_fails(self, at_plan, extra):
+        spent = round(min(at_plan + extra, 9999.999999), 6)
+        self.assertTrue(self._allowance_ok(spent, at_plan))
+        self.assertFalse(self._allowance_ok(10000.0, at_plan))
+        self.assertFalse(self._allowance_ok(round(at_plan - 0.000001, 6), at_plan) if at_plan > 0 else False)
 
     def test_a_restart_forgives_nothing_because_the_start_is_in_the_plan(self):
-        plan = {'spend': {'allowance_inr': 200, 'ledger_total_at_plan_inr': 160.43}}
+        plan = {'spend': {'allowance_inr': 200, 'ledger_total_at_plan_inr': 160.43}}       # a small allowance, as a test of the mechanism only
         plan['plan_sha256'] = bc.plan_hash(plan)
         first = bc.RunBudget.from_plan(plan)
         self.assertAlmostEqual(first.episode_allowance(160.43), 200)
@@ -624,7 +642,7 @@ class RunLevelBudget(unittest.TestCase):
         for broken in ({}, {'spend': {}}, {'spend': {'allowance_inr': 200}}, None, 'x'):
             with self.assertRaises(bc.BareCheckError):
                 bc.RunBudget.from_plan(broken)
-        tampered = {'spend': {'allowance_inr': 8000, 'ledger_total_at_plan_inr': 160.43}, 'plan_sha256': plan['plan_sha256']}
+        tampered = {'spend': {'allowance_inr': 9000, 'ledger_total_at_plan_inr': 160.43}, 'plan_sha256': plan['plan_sha256']}
         with self.assertRaises(bc.BareCheckError):
             bc.RunBudget.from_plan(tampered)                        # a plan edited without its hash recomputed
 
