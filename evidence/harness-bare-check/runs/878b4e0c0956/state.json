@@ -1,9 +1,18 @@
 {
  "checkpoint_done": false,
  "epoch": 1,
- "excluded": {},
+ "excluded": {
+  "sarvam-105b": {
+   "reasons": [
+    "a leak flag"
+   ],
+   "verdict": "exclude"
+  }
+ },
  "harness_losses": 0,
- "model_start_spent": {},
+ "model_start_spent": {
+  "sarvam-105b": 160.426331
+ },
  "plan_sha256": "614729fe7af6f5e18cc1759acc54fda85c62816540eac9799ce29be81557a984",
  "provider_stops": {},
  "run_id": "878b4e0c0956",
