@@ -3,7 +3,9 @@
  "epoch": 1,
  "excluded": {},
  "harness_losses": 0,
- "model_start_spent": {},
+ "model_start_spent": {
+  "sarvam-105b": 167.041461
+ },
  "plan_sha256": "1f797458e1dab035c6828c141a083d1cc516b28817a7e655ff86d047a02ddd08",
  "provider_stops": {},
  "run_id": "3ed5391d2b8b",
