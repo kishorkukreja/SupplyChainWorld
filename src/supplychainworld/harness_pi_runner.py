@@ -51,12 +51,10 @@ def write_agent_dir(agent_dir, *, base_url, model_id, mcp_command, mcp_args, mcp
 
 
 def child_env(environ):
-    """The environment Pi's process gets: everything except names that look like a key, token, secret, password, credential, auth or git
-    setting, and the proxy variables. A name filter is a best effort: the real keys live only in the model shim, never in this process's
-    environment for Pi."""
-    return {k: v for k, v in environ.items()
-            if not any(w in k.upper() for w in ('KEY', 'TOKEN', 'SECRET', 'PASSWORD', 'CREDENTIAL', 'AUTH', 'GIT_'))
-            and k not in ('HTTP_PROXY', 'HTTPS_PROXY', 'http_proxy', 'https_proxy')}
+    """The environment Pi's process gets: an allowlist of the plain variables a node program needs (paths, locale, terminal, temp dir).
+    Everything else, proxies and anything that looks like a credential included, is left out. The real keys live only in the model shim."""
+    plain = ('PATH', 'HOME', 'USER', 'LOGNAME', 'SHELL', 'LANG', 'LANGUAGE', 'TERM', 'TMPDIR', 'TZ', 'PWD', 'LD_LIBRARY_PATH', 'NODE_PATH')
+    return {k: v for k, v in environ.items() if k in plain or k.startswith('LC_') or k.startswith('XDG_')}
 
 
 class PiError(RuntimeError):

@@ -10,6 +10,7 @@ The tests drive the same driver with stand-in transports (`--standin-urls`, loop
 import argparse
 import json
 import os
+import signal
 import sys
 import tempfile
 from pathlib import Path
@@ -71,11 +72,16 @@ def main(argv=None, *, transports=None, env=None):
     driver = run.Run(plan, repo=ROOT, remote=run.Remote(ROOT), episode_fn=episode_fn, reference_rows=reference, ledger_path=sat.COMMITTED_LEDGER_PATH,
                      row_fn=ep.row_for_decide, probe_facts_fn=ep.probe_facts, resume_run_id=a.resume, ack_checkpoint=a.ack_checkpoint, ack_takeover=a.takeover,
                      gate_fn=gate_fn)
+    def term(*_):
+        raise KeyboardInterrupt()
+    old = signal.signal(signal.SIGTERM, term)                    # a kill still pushes what was spent
     try:
         result = driver.run()
     except run.RunStopped as exc:
         print('STOPPED: %s' % exc)
         return 2
+    finally:
+        signal.signal(signal.SIGTERM, old)
     print('FINISHED: %s' % result['verdict'])
     return 0
 

@@ -452,6 +452,21 @@ class Independence(unittest.TestCase):
 
 @need_pi
 class DryRunEndToEnd(unittest.TestCase):
+    def test_a_sarvam_episode_shim_is_capped_at_the_episode_cap_not_at_what_is_left_of_the_run(self):
+        from unittest import mock
+        import support as sup
+        from supplychainworld import harness_model_shim as hm
+        seen = []
+        real = hm.Plan
+
+        def spy(*a, **k):
+            seen.append(k.get('cap_inr'))
+            return real(*a, **k)
+
+        with mock.patch.object(hm, 'Plan', side_effect=spy):
+            self.dry.one('sarvam-105b', 'sarvam', 's07-sudden-5d')
+        self.assertEqual(seen, [bc.EPISODE_CAP_INR])
+
     @classmethod
     def setUpClass(cls):
         sys.path.insert(0, str(ROOT / 'tests' / 'support'))

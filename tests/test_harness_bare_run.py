@@ -545,8 +545,90 @@ class TheReviewersFindings(Base):
         from supplychainworld import harness_pi_runner as pr
         self.assertEqual(set(script.choose_keys(True, {'SARVAM_API_KEY': 'real'}).values()), {'standin'})
         env = pr.child_env({'PATH': '/bin', 'HOME': '/h', 'SARVAM_KEY': 'a', 'SCW_SECRET': 'b', 'GIT_ASKPASS': 'c', 'MY_PASSWORD': 'd',
-                            'OPENROUTER_API_KEY': 'e', 'GH_TOKEN': 'f', 'HTTPS_PROXY': 'g', 'SSH_AUTH_SOCK': 'h', 'LANG': 'C'})
-        self.assertEqual(set(env), {'PATH', 'HOME', 'LANG'})
+                            'OPENROUTER_API_KEY': 'e', 'GH_TOKEN': 'f', 'HTTPS_PROXY': 'g', 'SSH_AUTH_SOCK': 'h', 'LANG': 'C',
+                            'ALL_PROXY': 'i', 'DATABASE_URL': 'j', 'SESSION_JWT': 'k', 'NETRC': 'l', 'COOKIE': 'm', 'ANTHROPIC_BASE_URL': 'n',
+                            'LC_ALL': 'C', 'XDG_CONFIG_HOME': '/c'})
+        self.assertEqual(set(env), {'PATH', 'HOME', 'LANG', 'LC_ALL', 'XDG_CONFIG_HOME'})
+
+    def test_a_cost_reported_in_a_probe_or_hidden_behind_a_pi_error_stops_the_run_too(self):
+        cost = 'provider_stopped: a non-zero cost was reported; the USD ceiling is 0'
+        for where in ('probe', 'accounting_only'):
+            with tempfile.TemporaryDirectory() as t:
+                env = Env(t)
+                repo = env.clone()
+                if where == 'probe':
+                    patch = lambda s, tr, r: s['kind'] == 'probe' and r.update(stop=cost)                               # noqa: E731
+                else:                                    # Pi errored first, the shim's own accounting still says why the provider stopped
+                    patch = lambda s, tr, r: s['kind'] == 'episode' and r.update(                                         # noqa: E731
+                        stop='pi_error: x', accounting={'openrouter': {'stopped': cost}})
+                fake = Fake(repo, patch=patch)
+                with self.assertRaises(run.RunStopped) as cm:
+                    make_run(env, repo, fake, queue=queue_of(FREE[0], FREE[1])).run()
+                self.assertEqual(cm.exception.reason, 'openrouter_cost')
+                self.assertEqual([c for c in fake.calls if c[0] == FREE[1]], [])
+
+    def test_an_interrupt_after_a_spend_still_pushes_the_spend(self):
+        fake = Fake(self.repo, patch=lambda s, tr, r: len(fake.calls) == 3 and (_ for _ in ()).throw(KeyboardInterrupt()))
+        with self.assertRaises(KeyboardInterrupt):
+            make_run(self.env, self.repo, fake, queue=queue_of(SARVAM[0])).run()
+        self.assertEqual(len((self.env.origin_file(LEDGER_REL) or '').splitlines()), len(fake.ledger.read_text().splitlines()))
+        self.assertEqual(self.claim()['status'], 'active')
+
+    def test_only_the_three_run_files_are_ever_pushed_from_the_run_directory(self):
+        fake = Fake(self.repo)
+        r = make_run(self.env, self.repo, fake, queue=queue_of(SARVAM[0])[:2])
+        fake.before = lambda step: (r.run_dir / 'notes.txt').write_text('sk-LEAK-12345')
+        r.run()
+        self.assertIsNone(self.env.origin_file('%s/%s/notes.txt' % (run.RUNS_REL, r.state['run_id'])))
+        self.assertTrue(self.env.origin_file('%s/%s/rows.jsonl' % (run.RUNS_REL, r.state['run_id'])))
+
+    def test_the_checkpoint_ack_counts_only_for_a_paused_run(self):
+        est = PLAN['estimate']['per_model'][SARVAM[0]]
+        per = {SARVAM[0]: (est['inr_probe_est'] + est['inr_full_set_est']) * 2.0 / 11}
+        q = queue_of(SARVAM[0], SARVAM[1])
+        crashed = Fake(self.repo, per_step=per, crash_at=3)
+        r1 = make_run(self.env, self.repo, crashed, queue=q)
+        with self.assertRaises(RuntimeError):
+            r1.run()
+        fresh = self.env.clone()
+        with self.assertRaises(run.RunStopped) as cm:
+            make_run(self.env, fresh, Fake(fresh, per_step=per), queue=q, resume_run_id=r1.state['run_id'], ack_takeover=True,
+                     ack_checkpoint=True).run()
+        self.assertEqual(cm.exception.reason, 'checkpoint')               # the owner's ack for a pause that never happened does not skip it
+
+    def test_a_remote_file_that_differs_after_the_push_stops_the_run(self):
+        class Tamper(run.Remote):
+            def _git(self, *args, check=True):
+                out = super()._git(*args, check=check)
+                if args[0] == 'hash-object':
+                    out.stdout = '0' * 40 + '\n'
+                return out
+
+        fake = Fake(self.repo)
+        with self.assertRaises(run.PushFailed):
+            make_run(self.env, self.repo, fake, queue=queue_of(SARVAM[0]), remote=Tamper(self.repo)).run()
+        self.assertEqual(fake.calls, [])
+
+    def test_unreadable_state_or_rows_on_the_remote_is_never_read_as_missing(self):
+        fake = Fake(self.repo, crash_at=3)
+        r1 = make_run(self.env, self.repo, fake, queue=queue_of(SARVAM[0]))
+        with self.assertRaises(RuntimeError):
+            r1.run()
+        fresh = self.env.clone()
+
+        class Broken(run.Remote):
+            def _git(self, *args, check=True):
+                out = super()._git(*args, check=check)
+                if args[0] == 'show' and args[-1].endswith('rows.jsonl'):
+                    out.returncode = 128
+                return out
+
+        f2 = Fake(fresh)
+        with self.assertRaises(run.RunStopped) as cm:
+            make_run(self.env, fresh, f2, queue=queue_of(SARVAM[0]), remote=Broken(fresh), resume_run_id=r1.state['run_id'],
+                     ack_takeover=True).run()
+        self.assertEqual(cm.exception.reason, 'remote_unreadable')
+        self.assertEqual(f2.calls, [])
 
 
 class Independence(unittest.TestCase):

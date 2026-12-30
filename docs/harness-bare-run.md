@@ -21,14 +21,20 @@ so the plan hash Kish approves covers it. It makes no model call itself and neve
 4. **After every episode** (not only Sarvam ones) it writes the row and the run state, commits them together with the ledger, and pushes.
    If the push fails, the ledger here is not an extension of the remote one (lowered or rewritten), the ledger total goes down, or the remote
    claim is no longer this run's, the run stops at once and no further episode starts. Any other error after a spend still pushes the
-   state and leaves the claim `active`, so the run can be resumed.
+   state and leaves the claim `active`, so the run can be resumed. That includes an interrupt (Ctrl-C or a kill signal): the script turns
+   SIGTERM into one. Only `state.json`, `rows.jsonl`, `result.json`, the claim and the ledger are ever committed from a run; nothing else
+   in the run directory is. The read-back compares git blob hashes, so it compares bytes, not text.
 5. **Stops.** An integrity problem (a scored episode infeasible or not replayable, a leak, an accepted zero or negative quantity) stops
-   everything. More than 3 episodes lost to the harness stops everything. A model with 2 provider-stopped episodes in a row is set aside.
+   everything. More than 3 episodes lost to the harness stops everything. A free model that reports a non-zero cost, in a probe or an
+   episode, even behind a Pi error, stops everything (read from the shim's own accounting). A model with 2 provider-stopped episodes in a
+   row is set aside. A model set aside before the checkpoint is not checked against its estimate.
    After the first Sarvam model finishes, spending above 1.5 times its estimate pauses the run (`paused_checkpoint`).
 6. **Resume** after a crash: `--resume RUN_ID --takeover`, from any container. A claim still marked `active` may belong to a container
    that is still running, so resuming it needs the owner's statement that the old container is gone (`--takeover`). Even then, a displaced
    container's episode in flight can finish and spend: one Sarvam episode's shim is capped at `EPISODE_CAP_INR` (10), so what nobody counts
-   is at most INR 10 per displaced container, and the project cap of INR 10000 in the ledger still holds for what is pushed. It loads the pushed state and rows, skips steps that have a row and runs
+   is at most INR 10 per displaced container, and the project cap of INR 10000 in the ledger still holds for what is pushed. That spend is
+   not counted anywhere if its container cannot push, so "INR 200" is a limit on what is counted, and real spend can be above it by up to
+   INR 10 for each takeover or lost container. The ack for a checkpoint pause counts only for a run that is paused. It loads the pushed state and rows, skips steps that have a row and runs
    again a step that has none (its reserved spend is already in the ledger and counts). A paused run resumes only with `--ack-checkpoint`,
    the owner's decision. A stopped or finished run for this plan cannot be started again: that needs the owner and a new plan.
 7. **End:** it applies the comparison rule fixed in the plan to the rows and pushes `result.json`.

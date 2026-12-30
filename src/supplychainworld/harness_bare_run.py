@@ -105,7 +105,11 @@ class Remote:
                 theirs = self.remote_file(rel)
             except RunStopped as exc:
                 raise PushFailed('the pushed file cannot be read back') from exc
-            if theirs is None or theirs != (self.repo / rel).read_text():
+            if theirs is None:
+                raise PushFailed('the remote does not hold what was just pushed (%s)' % rel)
+            remote_blob = self._run('rev-parse', '%s/%s:%s' % (self.remote, self.branch, rel), check=False).stdout.strip()
+            local_blob = self._run('hash-object', '--', rel, check=False).stdout.strip()
+            if not remote_blob or remote_blob != local_blob:                  # compared as bytes: the same blob, not just the same text
                 raise PushFailed('the remote does not hold what was just pushed (%s)' % rel)
 
 
@@ -119,6 +123,14 @@ def _write(path, data):
     tmp = path.with_suffix(path.suffix + '.tmp')
     tmp.write_text(data)
     os.replace(tmp, path)
+
+
+def _cost_reported(result):
+    """True when a free model's reply carried a non-zero cost. Read from the shim's own accounting first, and from the stop text too, so a
+    Pi error that came first cannot hide it."""
+    acc = result.get('accounting') if isinstance(result.get('accounting'), dict) else {}
+    seen = [str(result.get('stop') or '')] + [str((v or {}).get('stopped') or '') for v in acc.values() if isinstance(v, dict)]
+    return any('non-zero cost' in x for x in seen)
 
 
 def _hard(row):
@@ -198,7 +210,7 @@ class Run:
             self.state.update({k: old[k] for k in ('excluded', 'translated_models', 'checkpoint_done', 'model_start_spent', 'provider_stops',
                                                    'harness_losses') if k in old})
             self.rows = [json.loads(x) for x in rows.splitlines() if x.strip()]
-            self.state['checkpoint_done'] = self.state['checkpoint_done'] or self.ack_checkpoint
+            self.state['checkpoint_done'] = self.state['checkpoint_done'] or (self.ack_checkpoint and claim['status'] == 'paused_checkpoint')
             self.budget.sarvam_requests = sum(r.get('requests', 0) for r in self.rows if r['provider'] == 'sarvam')
         self._persist('active', 'claim run %s epoch %d' % (run_id, epoch))      # the claim push: spend may start only after this succeeds
         return run_id
@@ -218,7 +230,8 @@ class Run:
         mine = (self.repo / self.ledger_rel).read_text().splitlines()
         if theirs is None or mine[:len(theirs.splitlines())] != theirs.splitlines():
             raise RunStopped('ledger', 'the ledger here is not an extension of the remote one (it was lowered or rewritten); not pushing it')
-        rels = [CLAIM_REL, str(self.run_dir.relative_to(self.repo)), self.ledger_rel]
+        files = [self.run_dir / n for n in ('state.json', 'rows.jsonl', 'result.json') if (self.run_dir / n).exists()]
+        rels = [CLAIM_REL, self.ledger_rel] + [str(f.relative_to(self.repo)) for f in files]       # exactly these files; nothing else in the directory
         verify = [CLAIM_REL, self.ledger_rel, str((self.run_dir / 'state.json').relative_to(self.repo)),
                   str((self.run_dir / 'rows.jsonl').relative_to(self.repo))]
         self.remote.commit_and_push(rels, 'Pi bare check run %s: %s' % (self.state['run_id'], message), verify=verify)
@@ -244,7 +257,7 @@ class Run:
             if exc.reason not in ('push_failed', 'claim_lost'):                 # a failed push cannot be pushed again
                 self._stop(exc)
             raise
-        except Exception:                                                       # anything else: save what was spent, leave the run resumable
+        except BaseException:                                                   # anything else, an interrupt too: save what was spent, leave it resumable
             try:
                 self._persist('active', 'interrupted by an unexpected error')
             except RunStopped:
@@ -294,10 +307,16 @@ class Run:
         row.update(extra)
         return row
 
+    def _cost_stop(self, result, model):
+        if _cost_reported(result):
+            self._persist('stopped', 'a free model reported a cost')
+            raise RunStopped('openrouter_cost', '%s reported a non-zero cost; the USD ceiling is 0, so the whole run stops' % model)
+
     def _probe(self, step, result, translation):
         """A probe is one or two episodes. Its rows and the model's translator setting are added together, after the last of them, so a
         crash between the two probes repeats both."""
         model = step['model']
+        self._cost_stop(result, model)
         facts = self.probe_facts_fn(result)
         verdict, reasons = bc.probe_verdict(facts, step['provider'])
         rows = [self._record(step, result, {'probe_facts': facts, 'verdict': verdict, 'reasons': reasons, 'translation': translation})]
@@ -305,6 +324,7 @@ class Run:
         if verdict == 'retry_translated' and translation is None:
             retry = {'kind': 'probe', 'model': model, 'provider': step['provider'], 'fixture_id': step['fixture_id'], 'repeat': 0}
             result = self.episode_fn(retry, self.budget, TRANSLATION)
+            self._cost_stop(result, model)
             facts = self.probe_facts_fn(result)
             verdict, reasons = bc.probe_verdict(facts, step['provider'])
             rows.append(self._record(retry, result, {'probe_facts': facts, 'verdict': verdict, 'reasons': reasons, 'translation': TRANSLATION,
@@ -325,9 +345,7 @@ class Run:
             self.state['harness_losses'] += 1
         stops = self.state['provider_stops']
         stops[model] = stops.get(model, 0) + 1 if row.get('provider_loss') else 0
-        if 'non-zero cost' in str(result.get('stop') or ''):
-            self._persist('stopped', 'a free model reported a cost')
-            raise RunStopped('openrouter_cost', '%s reported a non-zero cost; the USD ceiling is 0, so the whole run stops' % model)
+        self._cost_stop(result, model)
         if _hard(row):
             self._persist('stopped', 'integrity stop on %s %s' % (model, step['fixture_id']))
             raise RunStopped('integrity', '%s on %s repeat %d is infeasible, not replayable, leaking, or accepted a non-positive quantity'

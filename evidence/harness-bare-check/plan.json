@@ -3,16 +3,16 @@
   "price_table_sha256": "cf15c1a9b7b769840e4c8ef316941fb2f190ce332cd54c9fd53bd421a4676d32",
   "rule_files_sha256": {
    "scripts/harness_bare_episode.py": "83d97513fe5ee05b191950cc1425d26ca7a8b824e4237774ecf951c7c39f1cb8",
-   "scripts/harness_bare_run.py": "fd9d71c23ec2e79d6e4531c67661b156d32565eda8272882c94ff3c9036ec2bf",
+   "scripts/harness_bare_run.py": "62058be3bd4d76f5e19b8476250803df4415146f0ac9fcc966e6c1dd334b5e17",
    "src/supplychainworld/eval19.py": "fb4a7a3b7dd439f241626dc4d6101bf2ee3d4442454a78f22d6759ddafda92dc",
    "src/supplychainworld/harness_bare_check.py": "a55aad7b5336dbac580facb3355db84792768fe838692e8ec9bdfc5261db4b98",
    "src/supplychainworld/harness_bare_gate.py": "ebf5f97dfaef5c29e097cf656cbd8bf863fd7f3f1ad78175dcc5ce3733b0dd4d",
-   "src/supplychainworld/harness_bare_run.py": "67fb3ef018adf376e86c608c260fb0c7aaee04dc2ca043018cd41a76cebd0a49",
+   "src/supplychainworld/harness_bare_run.py": "3115208ec79029d11a873eb7098d0dfcc55dd933e6bf4d7097c5600f9a1669bc",
    "src/supplychainworld/harness_config.py": "a6e39afb04ec777119409be30d06de9fe2d0873e9f0440109af189c403770028",
    "src/supplychainworld/harness_live_transport.py": "6d0eb4a5b9ebd4cfd9f945efaaaa206f7417668fad8edf1508d44248b9b5d7ec",
    "src/supplychainworld/harness_mcp.py": "da03a7f709fbbe8205ab7f286a0a08f9b054ef4f4b0df784fc3bdc728cc41ae8",
    "src/supplychainworld/harness_model_shim.py": "17dbeb6386439ae00c417e8fc5984fd4631da656a64c02498404f02dcb372218",
-   "src/supplychainworld/harness_pi_runner.py": "8d523e32fc1743927a3f346c7a8b655b8131bf8c132efb9a09f8410e53104d13",
+   "src/supplychainworld/harness_pi_runner.py": "ebe0bd1adf656f522b4cdde7dec138a9cfb4aa3d98c8f187285812ac170c14b5",
    "src/supplychainworld/harness_sarvam_total.py": "f813a306a55236172cf3ec4dc07f8a2d30faf9da59d111f9459984be172bde3b",
    "src/supplychainworld/llm_adapter.py": "16b25c81f87d581a70f41de2a26d31c4e8681cf7edf39e4a64f0322438e56002",
    "src/supplychainworld/llm_adapter_v2.py": "dfd1395b86637da59ee86768e9153fa3922b00f2a882824096d7e1142eb998af",
@@ -466,7 +466,7 @@
   "s07-warned-delayed-10d": 60,
   "s07-warned-no-delay-10d": 60
  },
- "plan_sha256": "95a6a003a0fc839e9a5dbc8a3574371c80ad45771e70962796cc0e767cc2782b",
+ "plan_sha256": "614729fe7af6f5e18cc1759acc54fda85c62816540eac9799ce29be81557a984",
  "probe_fixture": "s07-sudden-5d",
  "purpose": "Check that stock Pi bare behaves, on the same world, checker, fixtures and models, close enough to the eval19-5 loop (v0.7) to serve as the baseline arm. A screen for breakage and large differences. Not a benchmark; no claim about model ability, generalization or training value.",
  "queue": [
