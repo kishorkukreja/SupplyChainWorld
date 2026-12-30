@@ -187,7 +187,7 @@ class RequestValidation(unittest.TestCase):
                     request(url='http://api.sarvam.ai/v2/chat/completions'), request(url='https://api.sarvam.ai@evil.example/v2/chat/completions'),
                     request(body=b''), request(body='text'), request(body=b'x' * (lt.MAX_REQUEST_BYTES + 1)), request(body=b'not json'), request(body=b'[1]'), request(body=b'{}'),
                     request(body=body_for('openrouter', models=['anthropic/claude-opus-4'], route='fallback')),   # a paid fallback behind a free model
-                    request(body=body_for('sarvam', provider={'order': ['x']})), request(body=body_for('sarvam', stream=True)),
+                    request(body=json.dumps({'model': MODEL['sarvam'], 'messages': [], 'provider': {'order': ['x']}}).encode()), request(body=body_for('sarvam', stream=True)),
                     request(body=b'{"model": 5}'), request(body=body_for('sarvam').replace(MODEL['sarvam'].encode(), b'sarvam-405b-unlisted')),
                     request(body=body_for('openrouter')),                      # an OpenRouter model sent to the Sarvam transport
                     request(body=b'[' * 100000),                               # deep nesting must not crash the check
