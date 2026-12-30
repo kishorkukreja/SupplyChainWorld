@@ -234,6 +234,26 @@ def lock_total_ledger():
     return lockfile
 
 
+COMMITTED_LEDGER_PATH = Path(__file__).resolve().parents[2] / 'config' / 'sarvam_total_ledger.jsonl'
+
+
+def using_test_ledger():
+    """True when the ledger in use is a test's throwaway rather than the committed project ledger. The launch gate never passes on one."""
+    return bool(_test_mode) or Path(LEDGER_PATH).resolve() != COMMITTED_LEDGER_PATH.resolve()
+
+
+def committed_total_spent():
+    """INR spent so far according to the COMMITTED ledger file (read only, whatever ledger a test has swapped in). The plan records this
+    figure, so the run allowance is measured from a number that survives a crash and a restart."""
+    return round(sa.SarvamSpend(TOTAL_CAP_INR, str(COMMITTED_LEDGER_PATH)).spent_inr, 6)
+
+
+def price_table_hash():
+    """Hash of the pinned Sarvam price table and GST factor. A price re-read is confirmed against this hash (read only)."""
+    body = json.dumps({'prices': {k: list(v) for k, v in sorted(sa.PRICES_INR_PER_M.items())}, 'gst': sa.GST_FACTOR}, sort_keys=True)
+    return hashlib.sha256(body.encode()).hexdigest()
+
+
 def status():
     spend = sa.SarvamSpend(TOTAL_CAP_INR, str(LEDGER_PATH))
     return {'ledger': str(LEDGER_PATH), 'spent_inr': round(spend.spent_inr, 6),
