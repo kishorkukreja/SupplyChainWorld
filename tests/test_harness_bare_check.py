@@ -396,7 +396,8 @@ class LaunchScript(unittest.TestCase):
 
 class PlanFiles(unittest.TestCase):
     def test_the_committed_plan_equals_what_the_code_builds(self):
-        self.assertEqual(json.loads((CHECK / 'plan.json').read_text()), plan_script.build())
+        plan = json.loads((CHECK / 'plan.json').read_text())             # the ledger moves on after a plan is made: rebuild from the total the plan recorded
+        self.assertEqual(plan, plan_script.build(ledger_total=plan['spend']['ledger_total_at_plan_inr']))
 
     def test_the_plan_hash_is_its_own_content_and_the_doc_quotes_it(self):
         plan = json.loads((CHECK / 'plan.json').read_text())

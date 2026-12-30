@@ -108,12 +108,14 @@ def limits(ref):
     return out
 
 
-def build():
+def build(ledger_total=None):
+    """`ledger_total` is the committed ledger total the plan is made from; left out it is the ledger of today. A test that rebuilds a committed
+    plan passes the plan's own recorded total, because the ledger moves on after a plan is made."""
     ref = reference_rows()
     est = estimate()
     return bc.build_plan(expected_sarvam_inr=est['expected_sarvam_inr_probes_plus_full'], estimate=est, reference_sha256=sha(REFERENCE),
                          dry_run_sha256=sha(DRY_RUN), limits=limits(ref),
-                         rule_files_sha256={f: sha(ROOT / f) for f in BOUND_FILES}, price_table_sha256=sat.price_table_hash(), ledger_total_at_plan_inr=sat.committed_total_spent())
+                         rule_files_sha256={f: sha(ROOT / f) for f in BOUND_FILES}, price_table_sha256=sat.price_table_hash(), ledger_total_at_plan_inr=sat.committed_total_spent() if ledger_total is None else ledger_total)
 
 
 def main():
