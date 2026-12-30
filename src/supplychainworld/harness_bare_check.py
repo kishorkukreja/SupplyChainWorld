@@ -30,6 +30,8 @@ FOLLOW_UP_MODELS = (
     {'id': 'prime-intellect/intellect-4:free', 'provider': 'openrouter', 'label': 'Intellect 4'},
     {'id': 'recursive/flint-v1.1:free', 'provider': 'openrouter', 'label': 'Flint v1.1'},
 )
+# every model any committed plan may run; a model outside this list is refused by the episode runner and the live transport
+RUNNABLE_MODELS = MODELS + tuple(m for m in FOLLOW_UP_MODELS if m['id'] not in {x['id'] for x in MODELS})
 FIXTURES = ('s07-sudden-5d', 's07-warned-delayed-10d', 's07-warned-no-delay-10d', 's07-multitier-cancel-10d', 's07-alt-cheaper-10d')
 HORIZON_DAYS = {'s07-sudden-5d': 5, 's07-warned-delayed-10d': 10, 's07-warned-no-delay-10d': 10, 's07-multitier-cancel-10d': 10,
                 's07-alt-cheaper-10d': 10}

@@ -101,10 +101,10 @@ def run_episode(fixture_id, model, provider, *, transports, keys, workdir, ledge
     Only the six models of the plan can run. A Sarvam episode needs `budget`, a `RunBudget` shared by every episode of the run: it is
     given what is left of the run allowance (never the whole allowance again), and does not start when nothing is left. A fixed
     `allowance_inr` is accepted only for an OpenRouter episode, where no INR can be spent."""
-    if (model, provider) not in {(m['id'], m['provider']) for m in bc.MODELS}:
-        raise bc.BareCheckError('%s on %s is not one of the six models of the plan' % (model, provider))
+    if (model, provider) not in {(m['id'], m['provider']) for m in bc.RUNNABLE_MODELS}:
+        raise bc.BareCheckError('%s on %s is not one of the models of a committed plan' % (model, provider))
     folder = str(Path(workdir).resolve()).lower()           # Pi tells the model its working folder in every request
-    names = [fixture_id, *FIXTURE_IDS, model, model.split('/')[-1], *(m['id'].split('/')[0] for m in bc.MODELS), 'scw', 'supplychain', 'sarvam', 'oracle', *ev.PRIVATE_MARKERS]
+    names = [fixture_id, *FIXTURE_IDS, model, model.split('/')[-1], *(m['id'].split('/')[0] for m in bc.RUNNABLE_MODELS), 'scw', 'supplychain', 'sarvam', 'oracle', *ev.PRIVATE_MARKERS]
     named = [x for x in names if x and x.lower() in folder]
     if named:
         raise bc.BareCheckError('the working folder names something the model must not see (%s); refusing before any request' % ', '.join(sorted(set(named))))

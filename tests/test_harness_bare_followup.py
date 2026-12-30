@@ -157,6 +157,39 @@ class ThePlanChoice(unittest.TestCase):
         self.assertFalse(next(c for c in bc.launch_checks(s) if c['name'].startswith('keys'))['ok'])           # unknown providers: both are needed
 
 
+class TheRunnableModels(unittest.TestCase):
+    """The episode runner and the live transport allow exactly the models of the committed plans: the first six and the two follow-up models.
+    The rehearsal of the follow-up plan found that Flint v1.1 was refused by both, and nothing else caught it."""
+
+    def test_the_follow_up_models_are_runnable_and_nothing_near_them_is(self):
+        import sys
+        sys.path.insert(0, str(ROOT / 'scripts'))
+        import harness_bare_episode as ep
+        from supplychainworld import harness_live_transport as lt
+        self.assertEqual({m['id'] for m in bc.RUNNABLE_MODELS}, {m['id'] for m in bc.MODELS} | {INTELLECT, FLINT})
+        t = lt.HttpTransport('openrouter', 'http://127.0.0.1:1/x', live=False, still_ok=None, timeout=1, token=lt._BUILD)
+        self.assertIn(FLINT, t.models)
+        self.assertIn(INTELLECT, t.models)
+        for bad in ('recursive/flint-latest:free', '~recursive/flint-latest:free', 'nvidia/nemotron-3-ultra-550b-a55b', 'prime-intellect/intellect-4',
+                    'recursive/flint-v1.1', 'recursive/flint-v1.1:free ', 'baidu/ernie-5.5-flash-preview'):
+            self.assertNotIn(bad, t.models, bad)
+            with tempfile.TemporaryDirectory() as d:
+                with self.assertRaises(bc.BareCheckError, msg=bad):
+                    ep.run_episode('s07-sudden-5d', bad, 'openrouter', transports={'openrouter': lambda r: self.fail('sent')}, keys={'openrouter': 'k'},
+                                   workdir=Path(d) / 'ep0001', ledger_dir=Path(d) / 'ledger', allowance_inr=1.0)
+
+    def test_a_follow_up_provider_prefix_is_in_the_folder_word_check(self):
+        import sys
+        sys.path.insert(0, str(ROOT / 'scripts'))
+        import harness_bare_episode as ep
+        with tempfile.TemporaryDirectory() as d:
+            bad = Path(d) / 'recursive-ep'
+            bad.mkdir()
+            with self.assertRaises(bc.BareCheckError):
+                ep.run_episode('s07-sudden-5d', FLINT, 'openrouter', transports={'openrouter': lambda r: self.fail('sent')}, keys={'openrouter': 'k'},
+                               workdir=bad, ledger_dir=bad / 'ledger', allowance_inr=1.0)
+
+
 class TheFollowUpPlanFile(unittest.TestCase):
     def test_it_is_exactly_the_two_models_by_exact_id_and_no_sarvam(self):
         self.assertEqual([m['id'] for m in FOLLOW['models']], [INTELLECT, FLINT])

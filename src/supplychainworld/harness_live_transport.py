@@ -122,7 +122,7 @@ class HttpTransport:
                 raise TransportRefused('%s must be above 0 and at most 3600 seconds' % name)
         self.provider, self.canonical, self.connect_url, self.live = provider, ENDPOINTS[provider], connect_url, live
         self.still_ok, self.timeout, self.total_deadline = still_ok, timeout, total_deadline
-        self.models = frozenset(m['id'] for m in bc.MODELS if m['provider'] == provider)
+        self.models = frozenset(m['id'] for m in bc.RUNNABLE_MODELS if m['provider'] == provider)
         self._opener = _opener(live)
         self._lock = threading.Lock()
         self.calls = self.refused = self.sent = 0
