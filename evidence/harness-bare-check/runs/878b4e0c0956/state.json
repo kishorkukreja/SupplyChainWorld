@@ -1,0 +1,12 @@
+{
+ "checkpoint_done": false,
+ "epoch": 1,
+ "excluded": {},
+ "harness_losses": 0,
+ "model_start_spent": {},
+ "plan_sha256": "614729fe7af6f5e18cc1759acc54fda85c62816540eac9799ce29be81557a984",
+ "provider_stops": {},
+ "run_id": "878b4e0c0956",
+ "status": "active",
+ "translated_models": []
+}
