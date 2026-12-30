@@ -13,6 +13,7 @@
  },
  "harness_losses": 0,
  "model_start_spent": {
+  "glm5.3-flash": 196.404009,
   "prime-intellect/intellect-4:free": 196.404009,
   "sarvam-105b": 167.041461
  },
