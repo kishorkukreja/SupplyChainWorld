@@ -33,6 +33,7 @@
  "harness_losses": 0,
  "model_start_spent": {
   "baidu/ernie-5.5-flash-preview:free": 162.645586,
+  "deepseekv4.1-flash-1017": 164.151237,
   "glm5.3-flash": 162.645586,
   "nvidia/nemotron-3-ultra-550b-a55b:free": 164.151237,
   "sarvam-105b": 160.426331
