@@ -39,7 +39,8 @@ EXACT_LIMIT = 16                      # at most this many non-zero cell differen
 RESAMPLES = 20000
 MIN_CELLS = 24                        # fewer comparable (model, fixture) cells than this: the verdict is `incomplete`
 HARNESS_LOSS_LIMIT = 3
-MAX_RUN_ALLOWANCE_INR = 200                 # a constant in code (hashed into the plan): a plan cannot raise the allowance by editing a number
+MAX_RUN_ALLOWANCE_INR = 200   # a constant in code (hashed into the plan): a plan cannot raise the allowance by editing a number
+EPISODE_CAP_INR = 10          # one Sarvam episode is expected to cost about INR 2.6 at most; 10 bounds an uncounted loss to one episode
 PROVIDER_LOSS_LIMIT = 0.25                  # more than this share of Pi episodes lost to the provider: no verdict, rerun first
                                             # (HARNESS_LOSS_LIMIT above: more episodes lost to the harness than this is `invalid`)
 PAIRED_METRICS = (('net_cost', 'lower'), ('unit_days_late', 'lower'), ('otif_orders_met', 'higher'))
@@ -417,8 +418,8 @@ class RunBudget:
         for name, v in (('allowance_inr', allowance_inr), ('spent_at_start', spent_at_start)):
             if not isinstance(v, (int, float)) or isinstance(v, bool) or not math.isfinite(v) or v < 0:
                 raise BareCheckError('%s must be a finite number of at least 0' % name)
-        if allowance_inr <= 0:
-            raise BareCheckError('the run allowance must be above 0')
+        if allowance_inr <= 0 or allowance_inr > MAX_RUN_ALLOWANCE_INR:
+            raise BareCheckError('the run allowance must be above 0 and at most INR %d' % MAX_RUN_ALLOWANCE_INR)
         self.allowance_inr, self.spent_at_start = float(allowance_inr), float(spent_at_start)
         self.request_cap = PROVIDER_REQUEST_CAP if request_cap is None else request_cap
         self.sarvam_requests = 0
@@ -444,6 +445,11 @@ class RunBudget:
     def episode_allowance(self, spent_now):
         """What the next episode may spend, in INR: 0 when the run allowance is used up."""
         return max(0.0, self.allowance_inr - self.used(spent_now))
+
+    def episode_cap(self, spent_now):
+        """What the shim of ONE Sarvam episode may spend: what is left of the run allowance, but never more than EPISODE_CAP_INR. A
+        container that is displaced or lost mid-episode can therefore leave at most this much spend that nobody counted."""
+        return min(self.episode_allowance(spent_now), EPISODE_CAP_INR)
 
     def may_start_sarvam_episode(self, spent_now, episode_request_cap):
         """(ok, reason). No Sarvam episode starts when the allowance is used up or when its worst-case requests would pass the run's

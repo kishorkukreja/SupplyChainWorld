@@ -50,6 +50,13 @@ def write_agent_dir(agent_dir, *, base_url, model_id, mcp_command, mcp_args, mcp
     (agent_dir / 'mcp.json').write_text(json.dumps({'mcpServers': servers}, indent=2))
 
 
+def child_env(environ):
+    """The environment Pi's process gets: an allowlist of the plain variables a node program needs (paths, locale, terminal, temp dir).
+    Everything else, proxies and anything that looks like a credential included, is left out. The real keys live only in the model shim."""
+    plain = ('PATH', 'HOME', 'USER', 'LOGNAME', 'SHELL', 'LANG', 'LANGUAGE', 'TERM', 'TMPDIR', 'TZ', 'PWD', 'LD_LIBRARY_PATH', 'NODE_PATH')
+    return {k: v for k, v in environ.items() if k in plain or k.startswith('LC_') or k.startswith('XDG_')}
+
+
 class PiError(RuntimeError):
     pass
 
@@ -104,8 +111,7 @@ class PiRpcSession:
         return json.loads((self.agent_dir / 'models.json').read_text())['providers'][PROVIDER]['models'][0]['id']
 
     def __enter__(self):
-        env = {k: v for k, v in os.environ.items()
-               if not k.endswith('_API_KEY') and not k.endswith('_TOKEN') and k not in ('HTTP_PROXY', 'HTTPS_PROXY', 'http_proxy', 'https_proxy')}
+        env = child_env(os.environ)
         env['PI_OFFLINE'] = '1'
         env['NO_PROXY'] = '127.0.0.1,localhost'
         env.update(self.extra_env)

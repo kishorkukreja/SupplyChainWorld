@@ -65,7 +65,7 @@ def scripted_edge(calls, *, as_text=False):
     return edge
 
 
-def one(model, provider, fixture_id, *, as_text=False, translation=None, allowance=1500.0, request_cap=None, budget=None, fresh=True):
+def one(model, provider, fixture_id, *, as_text=False, translation=None, allowance=200.0, request_cap=None, budget=None, fresh=True):
     fixture = w.fixture_by_id(fixture_id)
     calls = scripted_calls(fixture)
     if fresh:

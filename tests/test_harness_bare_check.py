@@ -452,6 +452,21 @@ class Independence(unittest.TestCase):
 
 @need_pi
 class DryRunEndToEnd(unittest.TestCase):
+    def test_a_sarvam_episode_shim_is_capped_at_the_episode_cap_not_at_what_is_left_of_the_run(self):
+        from unittest import mock
+        import support as sup
+        from supplychainworld import harness_model_shim as hm
+        seen = []
+        real = hm.Plan
+
+        def spy(*a, **k):
+            seen.append(k.get('cap_inr'))
+            return real(*a, **k)
+
+        with mock.patch.object(hm, 'Plan', side_effect=spy):
+            self.dry.one('sarvam-105b', 'sarvam', 's07-sudden-5d')
+        self.assertEqual(seen, [bc.EPISODE_CAP_INR])
+
     @classmethod
     def setUpClass(cls):
         sys.path.insert(0, str(ROOT / 'tests' / 'support'))
@@ -524,7 +539,7 @@ class RunLevelBudget(unittest.TestCase):
     """The allowance belongs to the run, not to each episode (found by the reviewer: a fresh shim per episode reset the cap)."""
 
     @FEW
-    @given(allowance=st.floats(min_value=0.01, max_value=10000, allow_nan=False), start=st.floats(min_value=0, max_value=9000, allow_nan=False),
+    @given(allowance=st.floats(min_value=0.01, max_value=200, allow_nan=False), start=st.floats(min_value=0, max_value=9000, allow_nan=False),
            spent=st.lists(st.floats(min_value=0, max_value=500, allow_nan=False), max_size=8))
     def test_what_the_episodes_may_spend_never_adds_up_past_the_allowance(self, allowance, start, spent):
         b = bc.RunBudget(allowance, start)
