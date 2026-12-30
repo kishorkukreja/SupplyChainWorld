@@ -24,6 +24,14 @@ MODELS = (
     {'id': 'deepseekv4.1-flash-1017', 'provider': 'sarvam', 'label': 'DeepSeek V4.1 flash'},
     {'id': 'recursive/flint-v1.0:free', 'provider': 'openrouter', 'label': 'Flint v1.0'},
 )
+# the follow-up (issue #131): the two free models the first run did not test. Flint v1.1 by its exact id, never the "latest" alias.
+# Neither has eval19-5 rows, so nothing in the follow-up is compared with the old harness: it is a first look at two new models.
+FOLLOW_UP_MODELS = (
+    {'id': 'prime-intellect/intellect-4:free', 'provider': 'openrouter', 'label': 'Intellect 4'},
+    {'id': 'recursive/flint-v1.1:free', 'provider': 'openrouter', 'label': 'Flint v1.1'},
+)
+# every model any committed plan may run; a model outside this list is refused by the episode runner and the live transport
+RUNNABLE_MODELS = MODELS + tuple(m for m in FOLLOW_UP_MODELS if m['id'] not in {x['id'] for x in MODELS})
 FIXTURES = ('s07-sudden-5d', 's07-warned-delayed-10d', 's07-warned-no-delay-10d', 's07-multitier-cancel-10d', 's07-alt-cheaper-10d')
 HORIZON_DAYS = {'s07-sudden-5d': 5, 's07-warned-delayed-10d': 10, 's07-warned-no-delay-10d': 10, 's07-multitier-cancel-10d': 10,
                 's07-alt-cheaper-10d': 10}
@@ -73,6 +81,52 @@ def build_queue(models=MODELS):
 
 def episode_request_cap(fixture_id):
     return REQUESTS_PER_DAY * HORIZON_DAYS[fixture_id]
+
+
+# ============================================================================ the public model list
+# the price fields every free listing must carry, each as the string "0"; a missing one is a refusal
+FREE_PRICE_KEYS = ('prompt', 'completion')
+
+
+def free_listing_problems(model_ids, listing):
+    """Why a model may not run: not on the public OpenRouter list, or any of its prices is not exactly 0. `listing` is the `data` list of the public
+    models endpoint. Returns a list of strings, empty when every model is listed and free. Anything odd in the listing is a problem, never a pass:
+    the first live run set aside a model whose free slug had been removed (HTTP 404 on every request)."""
+    if not isinstance(listing, list):
+        return ['the public model list could not be read']
+    entries = {}
+    for m in listing:
+        if isinstance(m, dict) and isinstance(m.get('id'), str):
+            entries.setdefault(m['id'], []).append(m)
+    problems = []
+    for mid in model_ids:
+        found = entries.get(mid, [])
+        if not found:
+            problems.append('%s is not on the public model list' % mid)
+            continue
+        if len(found) > 1:
+            problems.append('%s is on the public model list more than once' % mid)
+            continue
+        if not mid.endswith(':free'):
+            problems.append('%s is not a ":free" model id' % mid)
+            continue
+        pricing = found[0].get('pricing')
+        if not isinstance(pricing, dict) or not pricing:
+            problems.append('%s has no price on the public model list' % mid)
+            continue
+        missing = [k for k in FREE_PRICE_KEYS if k not in pricing]
+        if missing:
+            problems.append('%s: no price for %s' % (mid, ', '.join(missing)))
+            continue
+        for k, v in pricing.items():
+            try:
+                free = type(v) is str and bool(v.strip()) and float(v) == 0.0
+            except (TypeError, ValueError):
+                free = False
+            if not free:
+                problems.append('%s: price %s is not 0' % (mid, k))
+                break
+    return problems
 
 
 # ============================================================================ the probe
@@ -516,13 +570,18 @@ def launch_checks(state):
          and _allowance_is_the_rule(get('plan', 'allowance_inr'), get('plan', 'ledger_total_at_plan_inr')),
          'there is no limit of the run\'s own: the run may spend what was left of the INR %d total when the plan was made (the allowance equals '
          'INR %d minus the plan\'s recorded ledger total), the ledger never went below that recorded total, and some of the total is left' % (MAX_RUN_ALLOWANCE_INR, MAX_RUN_ALLOWANCE_INR)),
-        ('keys present by name', get('keys', 'SARVAM_API_KEY') is True and get('keys', 'OPENROUTER_API_KEY') is True,
-         'only whether each variable is set; no value is read into any output'),
+        ('keys present by name', (get('keys', 'SARVAM_API_KEY') is True or ('sarvam' not in (get('plan', 'providers') or ['sarvam'])
+                                                                          and isinstance(get('plan', 'providers'), list)))
+         and (get('keys', 'OPENROUTER_API_KEY') is True or ('openrouter' not in (get('plan', 'providers') or ['openrouter'])
+                                                           and isinstance(get('plan', 'providers'), list))),
+         'only whether each variable is set; no value is read into any output; a provider the plan does not use needs no key'),
         ('one run at a time', get('run', 'other_run_active') is False and get('run', 'owner_go_present') is True,
          'no other run holds the ledger lock and the owner has given a go for this run'),
         ('pi pinned and installed', get('pi', 'version') == get('pi', 'pinned_version') and get('pi', 'version') is not None,
          'the installed Pi version equals the pinned one'),
         ('probe not skipped', get('plan', 'probe_first') is True, 'the queue puts each model probe before that model episodes'),
+        ('free models still listed as free', get('models_free', 'checked') is True and get('models_free', 'problems') == [],
+         'every OpenRouter model of the plan is on the public model list now, at price 0 (no model call; a list that cannot be read refuses)'),
     ]
     return [{'name': n, 'ok': bool(ok), 'detail': d} for n, ok, d in checks]
 
@@ -535,7 +594,7 @@ def plan_hash(plan):
 
 
 def build_plan(*, expected_sarvam_inr, estimate, reference_sha256, dry_run_sha256, limits, rule_files_sha256=None, price_table_sha256=None,
-               ledger_total_at_plan_inr=None):
+               ledger_total_at_plan_inr=None, models=MODELS, follow_up=None):
     """The machine-readable plan. `estimate` is the projected cost table, `limits` the statistics worked out from the reference."""
     expected_sarvam_inr = round(expected_sarvam_inr, 1)
     allowance = allowance_for(ledger_total_at_plan_inr)
@@ -547,9 +606,9 @@ def build_plan(*, expected_sarvam_inr, estimate, reference_sha256, dry_run_sha25
         'purpose': 'Check that stock Pi bare behaves, on the same world, checker, fixtures and models, close enough to the eval19-5 loop '
                    '(v0.7) to serve as the baseline arm. A screen for breakage and large differences. Not a benchmark; no claim about '
                    'model ability, generalization or training value.',
-        'models': [dict(m) for m in MODELS],
+        'models': [dict(m) for m in models],
         'fixtures': list(FIXTURES), 'probe_fixture': PROBE_FIXTURE, 'repeats': REPEATS,
-        'queue_length': len(build_queue()), 'queue': build_queue(),
+        'queue_length': len(build_queue(models)), 'queue': build_queue(models),
         'per_episode_request_cap': {f: episode_request_cap(f) for f in FIXTURES},
         'stops': {'provider_request_cap': PROVIDER_REQUEST_CAP, 'breaker': BREAKER, 'episode_stops': list(EPISODE_STOPS),
                   'checkpoint': 'after the first Sarvam model finishes its probe and 10 episodes, if its spend is above %.1f x its '
@@ -573,6 +632,8 @@ def build_plan(*, expected_sarvam_inr, estimate, reference_sha256, dry_run_sha25
         # changing any of them after the plan was committed (or after the owner's go) stops the run until a new plan is committed
         'bound': {'rule_files_sha256': dict(rule_files_sha256 or {}), 'price_table_sha256': price_table_sha256},
     }
+    if follow_up is not None:                      # absent on the first plan, so its bytes do not change
+        plan['follow_up'] = dict(follow_up)
     plan['plan_sha256'] = plan_hash(plan)
     return plan
 

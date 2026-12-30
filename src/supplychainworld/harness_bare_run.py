@@ -149,7 +149,7 @@ class Run:
             raise RunStopped('plan_hash', 'the plan hash does not match its content')
         self.plan, self.repo, self.remote, self.episode_fn = plan, Path(repo), remote, episode_fn
         self.reference_rows, self.ledger_rel = reference_rows, str(Path(ledger_path).resolve().relative_to(Path(repo).resolve()))
-        self.queue = list(queue) if queue is not None else bc.build_queue()
+        self.queue = list(queue) if queue is not None else list(plan.get('queue') or bc.build_queue())
         self.spent_fn = spent_fn or (lambda: sat.status()['spent_inr'])
         self.row_fn, self.probe_facts_fn = row_fn, probe_facts_fn
         self.resume_run_id, self.ack_checkpoint, self._gate = resume_run_id, bool(ack_checkpoint), gate_fn
@@ -285,6 +285,8 @@ class Run:
 
     def _step(self, step):
         provider, model = step['provider'], step['model']
+        if model not in {m['id'] for m in self.plan['models']} or provider not in {m['provider'] for m in self.plan['models'] if m['id'] == model}:
+            raise RunStopped('not_started', '%s on %s is not one of the models of this plan' % (model, provider))
         if model not in self.state['model_start_spent']:
             self.state['model_start_spent'][model] = self._spent()
         translation = TRANSLATION if model in self.state['translated_models'] else None
@@ -389,7 +391,7 @@ class Run:
                              % (step['model'], spent, est['inr_probe_est'] + est['inr_full_set_est'], bc.CHECKPOINT_FACTOR))
 
     def _finish(self):
-        passed = [m['id'] for m in bc.MODELS if m['id'] not in self.state['excluded']]
+        passed = [m['id'] for m in (self.plan.get('models') or bc.MODELS) if m['id'] not in self.state['excluded']]
         pi_rows = [r['row'] for r in self.rows if r['kind'] == 'episode' and r['model'] in passed]
         result = bc.decide(self.reference_rows, pi_rows, models=passed) if pi_rows else {'verdict': 'incomplete', 'reasons': ['no episodes ran']}
         self.state['result'] = {'verdict': result['verdict'], 'reasons': result.get('reasons', []), 'models': passed,

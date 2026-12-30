@@ -112,7 +112,7 @@ class BoundHashes(unittest.TestCase):
             self.assertFalse(gate.bound_ok(PLAN))
 
     def test_the_gate_never_passes_on_a_test_ledger(self):
-        state = gate.gather({})                                    # this suite runs on a throwaway ledger
+        state = gate.gather({}, listing_fn=lambda: [])              # this suite runs on a throwaway ledger and makes no network call
         checks = {c['name']: c['ok'] for c in bc.launch_checks(state)}
         self.assertFalse(checks['ledger readable and current'])
         self.assertFalse(checks['one run at a time'])
