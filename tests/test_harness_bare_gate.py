@@ -131,7 +131,7 @@ class ThePlanIsTheOneOnMain(unittest.TestCase):
 
     def test_the_files_that_enforce_the_money_and_key_rules_are_bound(self):
         for f in ('sarvam_adapter.py', 'llm_adapter.py', 'eval19.py', 'harness_pi_runner.py', 'harness_config.py', 'harness_model_shim.py',
-                  'harness_bare_gate.py', 'harness_sarvam_total.py'):
+                  'harness_live_transport.py', 'harness_bare_gate.py', 'harness_sarvam_total.py'):
             self.assertIn('src/supplychainworld/' + f, gate.BOUND_FILES)
 
     def test_the_plan_records_the_ledger_total_it_was_made_from_and_the_allowance_constant_holds(self):
