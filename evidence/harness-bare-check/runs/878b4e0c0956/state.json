@@ -11,6 +11,12 @@
    ],
    "verdict": "retry_translated"
   },
+  "glm5.3-flash": {
+   "reasons": [
+    "a leak flag"
+   ],
+   "verdict": "exclude"
+  },
   "sarvam-105b": {
    "reasons": [
     "a leak flag"
@@ -21,6 +27,7 @@
  "harness_losses": 0,
  "model_start_spent": {
   "baidu/ernie-5.5-flash-preview:free": 162.645586,
+  "glm5.3-flash": 162.645586,
   "sarvam-105b": 160.426331
  },
  "plan_sha256": "614729fe7af6f5e18cc1759acc54fda85c62816540eac9799ce29be81557a984",
