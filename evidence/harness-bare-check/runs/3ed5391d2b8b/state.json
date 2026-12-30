@@ -9,6 +9,14 @@
     "checker or replay not clean"
    ],
    "verdict": "retry_translated"
+  },
+  "recursive/flint-v1.0:free": {
+   "reasons": [
+    "the probe episode did not reach the end of its horizon",
+    "fewer than 3 accepted actions",
+    "checker or replay not clean"
+   ],
+   "verdict": "retry_translated"
   }
  },
  "harness_losses": 0,
@@ -17,6 +25,7 @@
   "glm5.3-flash": 196.404009,
   "nvidia/nemotron-3-ultra-550b-a55b:free": 223.530887,
   "prime-intellect/intellect-4:free": 196.404009,
+  "recursive/flint-v1.0:free": 253.343153,
   "sarvam-105b": 167.041461
  },
  "plan_sha256": "1f797458e1dab035c6828c141a083d1cc516b28817a7e655ff86d047a02ddd08",
