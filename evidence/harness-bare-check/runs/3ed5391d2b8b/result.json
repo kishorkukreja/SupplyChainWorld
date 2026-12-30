@@ -1,0 +1,62 @@
+{
+ "cells": 20,
+ "compared_models": [
+  "sarvam-105b",
+  "glm5.3-flash",
+  "nvidia/nemotron-3-ultra-550b-a55b:free",
+  "deepseekv4.1-flash-1017"
+ ],
+ "episodes_pi": 40,
+ "harness_lost": 0,
+ "models": [
+  "sarvam-105b",
+  "glm5.3-flash",
+  "nvidia/nemotron-3-ultra-550b-a55b:free",
+  "deepseekv4.1-flash-1017"
+ ],
+ "not_compared": {},
+ "plan_sha256": "1f797458e1dab035c6828c141a083d1cc516b28817a7e655ff86d047a02ddd08",
+ "provider_lost": 0,
+ "reasons": [
+  "only 20 comparable (model, fixture) cells; at least 24 are needed"
+ ],
+ "run_id": "3ed5391d2b8b",
+ "tests": {
+  "completed": {
+   "p_pi_worse": 0.5,
+   "pi": [
+    38,
+    40
+   ],
+   "reference": [
+    39,
+    40
+   ]
+  },
+  "invalid_actions": {
+   "better_is": "lower",
+   "cells": 20,
+   "mean_relative_difference": 0.0,
+   "p_two_sided": 1.0
+  },
+  "net_cost": {
+   "better_is": "lower",
+   "cells": 20,
+   "mean_relative_difference": 0.0586,
+   "p_two_sided": 0.7214
+  },
+  "otif_orders_met": {
+   "better_is": "higher",
+   "cells": 20,
+   "mean_relative_difference": 0.05,
+   "p_two_sided": 0.75
+  },
+  "unit_days_late": {
+   "better_is": "lower",
+   "cells": 20,
+   "mean_relative_difference": 0.0496,
+   "p_two_sided": 0.8047
+  }
+ },
+ "verdict": "incomplete"
+}
