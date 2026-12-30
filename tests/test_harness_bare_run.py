@@ -28,6 +28,7 @@ GOOD_PROBE = {'accepted_actions': 9, 'refused_by_shim': 0, 'leaks': 0, 'feasible
               'cut_replies': 0, 'translated': 0, 'harness_error': False, 'completed': True, 'spent_inr': 0.5}
 SARVAM = [m['id'] for m in bc.MODELS if m['provider'] == 'sarvam']
 FREE = [m['id'] for m in bc.MODELS if m['provider'] == 'openrouter']
+FREE_REF = 'nvidia/nemotron-3-ultra-550b-a55b:free'
 
 
 def git(cwd, *args):
@@ -98,8 +99,10 @@ class Fake:
         facts = dict(GOOD_PROBE, spent_inr=inr)
         row = None
         if step['kind'] == 'episode':
-            ref = next(r for r in REF if r['model'] == step['model'] and r['fixture_id'] == step['fixture_id'] and r['repeat'] == step['repeat'])
-            row = dict(ref, zero_quantity_accepted=0, harness_loss=False, provider_loss=False)
+            own = [r for r in REF if r['model'] == step['model']]
+            donor = step['model'] if own else FREE_REF            # Intellect 4 has no eval19-5 rows: a stand-in row of another free model, under its own name
+            ref = next(r for r in REF if r['model'] == donor and r['fixture_id'] == step['fixture_id'] and r['repeat'] == step['repeat'])
+            row = dict(ref, model=step['model'], zero_quantity_accepted=0, harness_loss=False, provider_loss=False)
         result = {'model': step['model'], 'provider': step['provider'], 'fixture_id': step['fixture_id'], 'stop': None, 'requests': requests,
                   'inr_this_episode': inr, 'probe': facts, 'row': row}
         if self.patch:
@@ -704,7 +707,7 @@ class TheRealRequestsThroughTheLaunchScriptAndDriver(Base):
 
     def test_a_working_folder_naming_any_fixture_provider_or_project_word_is_refused(self):
         import harness_bare_episode as ep
-        for bad in ('S07-Sudden-5D/x', 's07-alt-cheaper-10d', 'nvidia/ep1', 'baidu-ep', 'scw-bare-run-abc', 'SupplyChainWorld', 'sarvam'):
+        for bad in ('S07-Sudden-5D/x', 's07-alt-cheaper-10d', 'nvidia/ep1', 'recursive-ep', 'prime-intellect-ep', 'scw-bare-run-abc', 'SupplyChainWorld', 'sarvam'):
             with tempfile.TemporaryDirectory() as t:
                 d = Path(t) / bad
                 d.mkdir(parents=True)

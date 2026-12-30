@@ -56,9 +56,12 @@ class Queue(unittest.TestCase):
         order = [s['model'] for s in q]
         self.assertEqual(order, sorted(order, key=lambda mid: [m['id'] for m in bc.MODELS].index(mid)))
 
-    def test_the_models_equal_the_eval19_5_roster(self):
+    def test_the_models_are_the_eval19_5_roster_minus_ernie_plus_intellect_in_ernies_place(self):
+        # ernie's free slug is no longer listed on OpenRouter (checked 2026-12-30), so it cannot run at $0; Intellect 4 free replaces it and has no eval19-5 rows
         roster = json.loads((ROOT / 'config' / 'eval19_v5_roster.json').read_text())['models']
-        self.assertEqual([(m['id'], m['provider']) for m in bc.MODELS], [(m['id'], m['provider']) for m in roster])
+        expect = [(m['id'], m['provider']) for m in roster]
+        expect = [('prime-intellect/intellect-4:free', 'openrouter') if m[0].startswith('baidu/ernie') else m for m in expect]
+        self.assertEqual([(m['id'], m['provider']) for m in bc.MODELS], expect)
 
     def test_the_request_cap_is_six_a_day(self):
         self.assertEqual(bc.episode_request_cap('s07-sudden-5d'), 30)
@@ -414,9 +417,9 @@ class PlanFiles(unittest.TestCase):
         self.assertEqual(plan['spend']['allowance_inr'], 200)
         self.assertIn('INR 76', doc)
         self.assertIn('**INR 200**', doc)
-        self.assertEqual(plan['limits_of_two_repeats']['completion_screen']['smallest_detectable_drop_in_completion_rate'], 0.12)
-        self.assertIn('22.5 percent', doc)
-        self.assertEqual(plan['limits_of_two_repeats']['split_half_false_alarm']['rate'], 0.225)
+        self.assertEqual(plan['limits_of_two_repeats']['completion_screen']['smallest_detectable_drop_in_completion_rate'], 0.14)      # 50 against 50: five models have eval19-5 rows
+        self.assertIn('18.5 percent', doc)
+        self.assertEqual(plan['limits_of_two_repeats']['split_half_false_alarm']['rate'], 0.185)
 
     def test_the_dry_run_evidence_is_clean_and_complete(self):
         dry = json.loads((CHECK / 'dry_run.json').read_text())
@@ -520,7 +523,7 @@ class DryRunEndToEnd(unittest.TestCase):
         self.assertEqual(bc.probe_verdict(self.ep.probe_facts(spoken), 'openrouter')[0], 'pass')
 
     def test_an_openrouter_episode_spends_no_inr_and_reports_no_usd(self):
-        res = self.dry.one('baidu/ernie-5.5-flash-preview:free', 'openrouter', 's07-warned-delayed-10d')
+        res = self.dry.one('prime-intellect/intellect-4:free', 'openrouter', 's07-warned-delayed-10d')
         self.assertEqual(res['inr_this_episode'], 0.0)
         self.assertEqual(res['accounting']['openrouter']['usd_reported'], 0.0)
         self.assertTrue(res['grade']['completed'])

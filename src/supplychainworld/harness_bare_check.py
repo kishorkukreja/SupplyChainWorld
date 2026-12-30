@@ -18,7 +18,7 @@ SCHEMA = 'harness-bare-check-plan-1'
 
 MODELS = (
     {'id': 'sarvam-105b', 'provider': 'sarvam', 'label': 'Sarvam 105B'},
-    {'id': 'baidu/ernie-5.5-flash-preview:free', 'provider': 'openrouter', 'label': 'Ernie 5.5 flash preview'},
+    {'id': 'prime-intellect/intellect-4:free', 'provider': 'openrouter', 'label': 'Intellect 4'},
     {'id': 'glm5.3-flash', 'provider': 'sarvam', 'label': 'GLM 5.3 flash'},
     {'id': 'nvidia/nemotron-3-ultra-550b-a55b:free', 'provider': 'openrouter', 'label': 'Nemotron 3 Ultra'},
     {'id': 'deepseekv4.1-flash-1017', 'provider': 'sarvam', 'label': 'DeepSeek V4.1 flash'},
@@ -307,11 +307,13 @@ def decide(ref_rows, pi_rows, models=None):
         models = sorted({r['model'] for r in pi_rows})
     if not isinstance(models, (list, tuple)) or not all(isinstance(m, str) for m in models):
         raise BareCheckError('models must be a list of ids')
-    ref = [r for r in ref_rows if r['model'] in models]
+    ref_models = {r['model'] for r in ref_rows}
+    compared = [m for m in models if m in ref_models]          # a model with no eval19-5 rows (Intellect 4) is run and checked, never compared
+    ref = [r for r in ref_rows if r['model'] in compared]
     pi_all = [r for r in pi_rows if r['model'] in models]
     harness_lost = [r for r in pi_all if r.get('harness_loss')]
     provider_lost = [r for r in pi_all if r.get('provider_loss')]
-    pi = [r for r in pi_all if not r.get('harness_loss') and not r.get('provider_loss')]
+    pi = [r for r in pi_all if r['model'] in compared and not r.get('harness_loss') and not r.get('provider_loss')]
     reasons, tests = [], {}
     # integrity is judged on EVERY Pi row, including rows set aside as lost: a leak or a non-positive quantity is a problem whatever else
     # went wrong, and a lost row that has a checker verdict must not hide it
@@ -324,7 +326,9 @@ def decide(ref_rows, pi_rows, models=None):
                        % (len(provider_lost), len(pi_all), 100 * PROVIDER_LOSS_LIMIT))
     if len(harness_lost) > HARNESS_LOSS_LIMIT:
         reasons.append('harness losses: %d episodes lost to the harness (limit %d)' % (len(harness_lost), HARNESS_LOSS_LIMIT))
-    out = {'models': list(models), 'episodes_pi': len(pi_all), 'harness_lost': len(harness_lost), 'provider_lost': len(provider_lost),
+    not_compared = {m: {'episodes': sum(1 for r in pi_all if r['model'] == m), 'completed': sum(1 for r in pi_all if r['model'] == m and r['completed'])}
+                    for m in models if m not in compared}
+    out = {'models': list(models), 'compared_models': compared, 'not_compared': not_compared, 'episodes_pi': len(pi_all), 'harness_lost': len(harness_lost), 'provider_lost': len(provider_lost),
            'tests': tests, 'reasons': reasons}
     if reasons:
         out['verdict'] = 'invalid'
