@@ -2,6 +2,15 @@
  "checkpoint_done": false,
  "epoch": 1,
  "excluded": {
+  "baidu/ernie-5.5-flash-preview:free": {
+   "reasons": [
+    "the probe episode did not reach the end of its horizon",
+    "fewer than 3 accepted actions",
+    "a leak flag",
+    "checker or replay not clean"
+   ],
+   "verdict": "retry_translated"
+  },
   "sarvam-105b": {
    "reasons": [
     "a leak flag"
@@ -11,6 +20,7 @@
  },
  "harness_losses": 0,
  "model_start_spent": {
+  "baidu/ernie-5.5-flash-preview:free": 162.645586,
   "sarvam-105b": 160.426331
  },
  "plan_sha256": "614729fe7af6f5e18cc1759acc54fda85c62816540eac9799ce29be81557a984",
