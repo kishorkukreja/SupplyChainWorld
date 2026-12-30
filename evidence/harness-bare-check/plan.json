@@ -2,10 +2,10 @@
  "bound": {
   "price_table_sha256": "cf15c1a9b7b769840e4c8ef316941fb2f190ce332cd54c9fd53bd421a4676d32",
   "rule_files_sha256": {
-   "scripts/harness_bare_episode.py": "83d97513fe5ee05b191950cc1425d26ca7a8b824e4237774ecf951c7c39f1cb8",
-   "scripts/harness_bare_run.py": "62058be3bd4d76f5e19b8476250803df4415146f0ac9fcc966e6c1dd334b5e17",
+   "scripts/harness_bare_episode.py": "42fa537df5f1881a4365917d317bd8f3bbbd59e595f43f4e915b2b9842e0336c",
+   "scripts/harness_bare_run.py": "3a107c11a8577f5d2c262204aeee33339c406f030a0b4d4f4853c961845bb5d8",
    "src/supplychainworld/eval19.py": "fb4a7a3b7dd439f241626dc4d6101bf2ee3d4442454a78f22d6759ddafda92dc",
-   "src/supplychainworld/harness_bare_check.py": "a55aad7b5336dbac580facb3355db84792768fe838692e8ec9bdfc5261db4b98",
+   "src/supplychainworld/harness_bare_check.py": "75ce138001cda3cfb59fcd43a37a1c4a26756555ec23aa36ec88286bc5dc074a",
    "src/supplychainworld/harness_bare_gate.py": "ebf5f97dfaef5c29e097cf656cbd8bf863fd7f3f1ad78175dcc5ce3733b0dd4d",
    "src/supplychainworld/harness_bare_run.py": "3115208ec79029d11a873eb7098d0dfcc55dd933e6bf4d7097c5600f9a1669bc",
    "src/supplychainworld/harness_config.py": "a6e39afb04ec777119409be30d06de9fe2d0873e9f0440109af189c403770028",
@@ -29,7 +29,8 @@
     "inr_ref": 1.415,
     "model": "sarvam-105b",
     "prompt_tokens_pi_est": 85520,
-    "prompt_tokens_ref": 94397
+    "prompt_tokens_ref": 94397,
+    "reference": "eval19-5"
    },
    {
     "calls": 17,
@@ -39,7 +40,8 @@
     "inr_ref": 2.463,
     "model": "sarvam-105b",
     "prompt_tokens_pi_est": 158965,
-    "prompt_tokens_ref": 180492
+    "prompt_tokens_ref": 180492,
+    "reference": "eval19-5"
    },
    {
     "calls": 17,
@@ -49,7 +51,8 @@
     "inr_ref": 2.113,
     "model": "sarvam-105b",
     "prompt_tokens_pi_est": 158151,
-    "prompt_tokens_ref": 150620
+    "prompt_tokens_ref": 150620,
+    "reference": "eval19-5"
    },
    {
     "calls": 16,
@@ -59,7 +62,8 @@
     "inr_ref": 2.452,
     "model": "sarvam-105b",
     "prompt_tokens_pi_est": 151878,
-    "prompt_tokens_ref": 150348
+    "prompt_tokens_ref": 150348,
+    "reference": "eval19-5"
    },
    {
     "calls": 17,
@@ -69,57 +73,63 @@
     "inr_ref": 2.496,
     "model": "sarvam-105b",
     "prompt_tokens_pi_est": 159117,
-    "prompt_tokens_ref": 163106
+    "prompt_tokens_ref": 163106,
+    "reference": "eval19-5"
    },
    {
-    "calls": 9,
-    "completion_tokens_est": 1596,
+    "calls": 10,
+    "completion_tokens_est": 10477,
     "fixture_id": "s07-sudden-5d",
     "inr_pi_est": 0.0,
-    "inr_ref": 0,
-    "model": "baidu/ernie-5.5-flash-preview:free",
-    "prompt_tokens_pi_est": 71170,
-    "prompt_tokens_ref": 70496
-   },
-   {
-    "calls": 14,
-    "completion_tokens_est": 4482,
-    "fixture_id": "s07-warned-delayed-10d",
-    "inr_pi_est": 0.0,
-    "inr_ref": 0,
-    "model": "baidu/ernie-5.5-flash-preview:free",
-    "prompt_tokens_pi_est": 118751,
-    "prompt_tokens_ref": 120110
-   },
-   {
-    "calls": 14,
-    "completion_tokens_est": 4042,
-    "fixture_id": "s07-warned-no-delay-10d",
-    "inr_pi_est": 0.0,
-    "inr_ref": 0,
-    "model": "baidu/ernie-5.5-flash-preview:free",
-    "prompt_tokens_pi_est": 118214,
-    "prompt_tokens_ref": 112338
+    "inr_ref": null,
+    "model": "prime-intellect/intellect-4:free",
+    "prompt_tokens_pi_est": 82103,
+    "prompt_tokens_ref": 90699,
+    "reference": "none: calls and tokens borrowed from the other free models (estimate)"
    },
    {
     "calls": 16,
-    "completion_tokens_est": 6066,
-    "fixture_id": "s07-multitier-cancel-10d",
+    "completion_tokens_est": 10871,
+    "fixture_id": "s07-warned-delayed-10d",
     "inr_pi_est": 0.0,
-    "inr_ref": 0,
-    "model": "baidu/ernie-5.5-flash-preview:free",
-    "prompt_tokens_pi_est": 142280,
-    "prompt_tokens_ref": 142398
+    "inr_ref": null,
+    "model": "prime-intellect/intellect-4:free",
+    "prompt_tokens_pi_est": 142087,
+    "prompt_tokens_ref": 144638,
+    "reference": "none: calls and tokens borrowed from the other free models (estimate)"
    },
    {
-    "calls": 14,
-    "completion_tokens_est": 2844,
+    "calls": 15,
+    "completion_tokens_est": 12207,
+    "fixture_id": "s07-warned-no-delay-10d",
+    "inr_pi_est": 0.0,
+    "inr_ref": null,
+    "model": "prime-intellect/intellect-4:free",
+    "prompt_tokens_pi_est": 131171,
+    "prompt_tokens_ref": 128351,
+    "reference": "none: calls and tokens borrowed from the other free models (estimate)"
+   },
+   {
+    "calls": 18,
+    "completion_tokens_est": 25060,
+    "fixture_id": "s07-multitier-cancel-10d",
+    "inr_pi_est": 0.0,
+    "inr_ref": null,
+    "model": "prime-intellect/intellect-4:free",
+    "prompt_tokens_pi_est": 167626,
+    "prompt_tokens_ref": 161175,
+    "reference": "none: calls and tokens borrowed from the other free models (estimate)"
+   },
+   {
+    "calls": 18,
+    "completion_tokens_est": 20711,
     "fixture_id": "s07-alt-cheaper-10d",
     "inr_pi_est": 0.0,
-    "inr_ref": 0,
-    "model": "baidu/ernie-5.5-flash-preview:free",
-    "prompt_tokens_pi_est": 118433,
-    "prompt_tokens_ref": 114400
+    "inr_ref": null,
+    "model": "prime-intellect/intellect-4:free",
+    "prompt_tokens_pi_est": 163618,
+    "prompt_tokens_ref": 151541,
+    "reference": "none: calls and tokens borrowed from the other free models (estimate)"
    },
    {
     "calls": 10,
@@ -129,7 +139,8 @@
     "inr_ref": 1.433,
     "model": "glm5.3-flash",
     "prompt_tokens_pi_est": 79894,
-    "prompt_tokens_ref": 73624
+    "prompt_tokens_ref": 73624,
+    "reference": "eval19-5"
    },
    {
     "calls": 16,
@@ -139,7 +150,8 @@
     "inr_ref": 2.552,
     "model": "glm5.3-flash",
     "prompt_tokens_pi_est": 138285,
-    "prompt_tokens_ref": 131407
+    "prompt_tokens_ref": 131407,
+    "reference": "eval19-5"
    },
    {
     "calls": 14,
@@ -149,7 +161,8 @@
     "inr_ref": 1.996,
     "model": "glm5.3-flash",
     "prompt_tokens_pi_est": 117873,
-    "prompt_tokens_ref": 107662
+    "prompt_tokens_ref": 107662,
+    "reference": "eval19-5"
    },
    {
     "calls": 18,
@@ -159,7 +172,8 @@
     "inr_ref": 3.205,
     "model": "glm5.3-flash",
     "prompt_tokens_pi_est": 163154,
-    "prompt_tokens_ref": 147237
+    "prompt_tokens_ref": 147237,
+    "reference": "eval19-5"
    },
    {
     "calls": 14,
@@ -169,7 +183,8 @@
     "inr_ref": 2.081,
     "model": "glm5.3-flash",
     "prompt_tokens_pi_est": 118092,
-    "prompt_tokens_ref": 116236
+    "prompt_tokens_ref": 116236,
+    "reference": "eval19-5"
    },
    {
     "calls": 9,
@@ -179,7 +194,8 @@
     "inr_ref": 0,
     "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
     "prompt_tokens_pi_est": 75683,
-    "prompt_tokens_ref": 74938
+    "prompt_tokens_ref": 74938,
+    "reference": "eval19-5"
    },
    {
     "calls": 15,
@@ -189,7 +205,8 @@
     "inr_ref": 0,
     "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
     "prompt_tokens_pi_est": 136788,
-    "prompt_tokens_ref": 145298
+    "prompt_tokens_ref": 145298,
+    "reference": "eval19-5"
    },
    {
     "calls": 14,
@@ -199,7 +216,8 @@
     "inr_ref": 0,
     "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
     "prompt_tokens_pi_est": 125708,
-    "prompt_tokens_ref": 119856
+    "prompt_tokens_ref": 119856,
+    "reference": "eval19-5"
    },
    {
     "calls": 16,
@@ -209,7 +227,8 @@
     "inr_ref": 0,
     "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
     "prompt_tokens_pi_est": 151300,
-    "prompt_tokens_ref": 141801
+    "prompt_tokens_ref": 141801,
+    "reference": "eval19-5"
    },
    {
     "calls": 14,
@@ -219,7 +238,8 @@
     "inr_ref": 0,
     "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
     "prompt_tokens_pi_est": 125942,
-    "prompt_tokens_ref": 121780
+    "prompt_tokens_ref": 121780,
+    "reference": "eval19-5"
    },
    {
     "calls": 10,
@@ -229,7 +249,8 @@
     "inr_ref": 1.976,
     "model": "deepseekv4.1-flash-1017",
     "prompt_tokens_pi_est": 84478,
-    "prompt_tokens_ref": 82956
+    "prompt_tokens_ref": 82956,
+    "reference": "eval19-5"
    },
    {
     "calls": 17,
@@ -239,7 +260,8 @@
     "inr_ref": 3.31,
     "model": "deepseekv4.1-flash-1017",
     "prompt_tokens_pi_est": 157020,
-    "prompt_tokens_ref": 149694
+    "prompt_tokens_ref": 149694,
+    "reference": "eval19-5"
    },
    {
     "calls": 14,
@@ -249,7 +271,8 @@
     "inr_ref": 2.616,
     "model": "deepseekv4.1-flash-1017",
     "prompt_tokens_pi_est": 124633,
-    "prompt_tokens_ref": 117939
+    "prompt_tokens_ref": 117939,
+    "reference": "eval19-5"
    },
    {
     "calls": 9,
@@ -259,7 +282,8 @@
     "inr_ref": 2.323,
     "model": "deepseekv4.1-flash-1017",
     "prompt_tokens_pi_est": 76973,
-    "prompt_tokens_ref": 78248
+    "prompt_tokens_ref": 78248,
+    "reference": "eval19-5"
    },
    {
     "calls": 14,
@@ -269,7 +293,8 @@
     "inr_ref": 2.485,
     "model": "deepseekv4.1-flash-1017",
     "prompt_tokens_pi_est": 124865,
-    "prompt_tokens_ref": 121407
+    "prompt_tokens_ref": 121407,
+    "reference": "eval19-5"
    },
    {
     "calls": 12,
@@ -279,7 +304,8 @@
     "inr_ref": 0,
     "model": "recursive/flint-v1.0:free",
     "prompt_tokens_pi_est": 97192,
-    "prompt_tokens_ref": 106460
+    "prompt_tokens_ref": 106460,
+    "reference": "eval19-5"
    },
    {
     "calls": 16,
@@ -289,7 +315,8 @@
     "inr_ref": 0,
     "model": "recursive/flint-v1.0:free",
     "prompt_tokens_pi_est": 136706,
-    "prompt_tokens_ref": 143977
+    "prompt_tokens_ref": 143977,
+    "reference": "eval19-5"
    },
    {
     "calls": 16,
@@ -299,7 +326,8 @@
     "inr_ref": 0,
     "model": "recursive/flint-v1.0:free",
     "prompt_tokens_pi_est": 136032,
-    "prompt_tokens_ref": 136846
+    "prompt_tokens_ref": 136846,
+    "reference": "eval19-5"
    },
    {
     "calls": 20,
@@ -309,7 +337,8 @@
     "inr_ref": 0,
     "model": "recursive/flint-v1.0:free",
     "prompt_tokens_pi_est": 183143,
-    "prompt_tokens_ref": 180549
+    "prompt_tokens_ref": 180549,
+    "reference": "eval19-5"
    },
    {
     "calls": 21,
@@ -319,7 +348,8 @@
     "inr_ref": 0,
     "model": "recursive/flint-v1.0:free",
     "prompt_tokens_pi_est": 190125,
-    "prompt_tokens_ref": 181302
+    "prompt_tokens_ref": 181302,
+    "reference": "eval19-5"
    }
   ],
   "estimated": "bytes per token (one first request per model and fixture against eval19-5 first-call tokens), the call count of a Pi run (taken to equal eval19-5 for the same model and fixture), the growth of later requests (from a scripted policy, not a model)",
@@ -328,14 +358,6 @@
   "measured": "request bytes per step through real Pi and the real shim (dry run); calls, completion tokens and first-call prompt tokens per model and fixture from eval19-5; the price table is the pinned one (PROVISIONAL, re-read before the run)",
   "not_known": "whether Pi bare makes the same number of calls as the eval19-5 loop; this run is what finds out. Reasoning tokens are billed as output on Sarvam and are inside the eval19-5 completion counts",
   "per_model": {
-   "baidu/ernie-5.5-flash-preview:free": {
-    "bytes_per_token_est": 4.417,
-    "calls_full_set_est": 134,
-    "inr_full_set_est": 0.0,
-    "inr_probe_est": 0.0,
-    "prompt_tokens_pi_over_reference": 1.016,
-    "provider": "openrouter"
-   },
    "deepseekv4.1-flash-1017": {
     "bytes_per_token_est": 4.184,
     "calls_full_set_est": 128,
@@ -358,6 +380,14 @@
     "inr_full_set_est": 0.0,
     "inr_probe_est": 0.0,
     "prompt_tokens_pi_over_reference": 1.019,
+    "provider": "openrouter"
+   },
+   "prime-intellect/intellect-4:free": {
+    "bytes_per_token_est": 4.311,
+    "calls_full_set_est": 154,
+    "inr_full_set_est": 0.0,
+    "inr_probe_est": 0.0,
+    "prompt_tokens_pi_over_reference": 1.015,
     "provider": "openrouter"
    },
    "recursive/flint-v1.0:free": {
@@ -386,44 +416,51 @@
   "s07-alt-cheaper-10d"
  ],
  "inputs": {
-  "dry_run_sha256": "9bdf22b3dc81cb2d90b2f782909998567b4b9ca6eda9117b749fb56e2a471801",
+  "dry_run_sha256": "63ffb94a8e4a071f8c125683312ab655e35d0374a28cdea1fa737e2d35899390",
   "eval19_5_reference_sha256": "28635ed864448a1a416df81b674742ab12921453c688313b9eaa92617e7ded7b"
  },
  "limits_of_two_repeats": {
-  "cells_with_a_scored_reference_episode": 30,
+  "cells_with_a_scored_reference_episode": 25,
+  "compared_models": [
+   "deepseekv4.1-flash-1017",
+   "glm5.3-flash",
+   "nvidia/nemotron-3-ultra-550b-a55b:free",
+   "recursive/flint-v1.0:free",
+   "sarvam-105b"
+  ],
   "completion_screen": {
-   "n_pi": 60,
-   "n_reference": 60,
+   "n_pi": 50,
+   "n_reference": 50,
    "reference_rate_used": 0.98,
-   "smallest_detectable_drop_in_completion_rate": 0.12
+   "smallest_detectable_drop_in_completion_rate": 0.14
   },
+  "not_compared": "prime-intellect/intellect-4:free has no eval19-5 rows; it is run and checked (integrity, probe) but not compared with the old harness",
   "paired_screens_smallest_detectable_mean_shift": {
    "invalid_actions": {
-    "detectable_relative_shift": 0.223,
-    "within_cell_sd_relative": 0.491
+    "detectable_relative_shift": 0.259,
+    "within_cell_sd_relative": 0.52
    },
    "net_cost": {
-    "detectable_relative_shift": 0.264,
-    "within_cell_sd_relative": 0.58
+    "detectable_relative_shift": 0.281,
+    "within_cell_sd_relative": 0.566
    },
    "otif_orders_met": {
-    "detectable_relative_shift": 0.084,
-    "within_cell_sd_relative": 0.186
+    "detectable_relative_shift": 0.102,
+    "within_cell_sd_relative": 0.204
    },
    "unit_days_late": {
     "detectable_relative_shift": 0.4,
-    "within_cell_sd_relative": 0.881
+    "within_cell_sd_relative": 0.805
    }
   },
-  "reading": "Shifts are in units of the reference mean size of that metric on that fixture (at least 1). A true mean shift smaller than the listed value is not reliably detected by 60 against 60 episodes. They are floors: they leave out real differences between the two loops for particular models or fixtures. A single model or a single fixture has 2 episodes per side and nothing can be said about it. The false-alarm rate is measured by splitting eval19-5 into two halves of the same loop.",
+  "reading": "Shifts are in units of the reference mean size of that metric on that fixture (at least 1). A true mean shift smaller than the listed value is not reliably detected by 50 against 50 episodes. They are floors: they leave out real differences between the two loops for particular models or fixtures. A single model or a single fixture has 2 episodes per side and nothing can be said about it. The false-alarm rate is measured by splitting eval19-5 into two halves of the same loop.",
   "split_half_false_alarm": {
    "by_screen": {
-    "invalid_actions": 12,
-    "net_cost": 20,
-    "unit_days_late": 13
+    "invalid_actions": 22,
+    "net_cost": 15
    },
-   "flagged": 45,
-   "rate": 0.225,
+   "flagged": 37,
+   "rate": 0.185,
    "trials": 200
   }
  },
@@ -434,8 +471,8 @@
    "provider": "sarvam"
   },
   {
-   "id": "baidu/ernie-5.5-flash-preview:free",
-   "label": "Ernie 5.5 flash preview",
+   "id": "prime-intellect/intellect-4:free",
+   "label": "Intellect 4",
    "provider": "openrouter"
   },
   {
@@ -466,7 +503,7 @@
   "s07-warned-delayed-10d": 60,
   "s07-warned-no-delay-10d": 60
  },
- "plan_sha256": "614729fe7af6f5e18cc1759acc54fda85c62816540eac9799ce29be81557a984",
+ "plan_sha256": "486adc08c44e4dc346e510881a4560076d47ef4e8d47bc6a68adf864650bf0d7",
  "probe_fixture": "s07-sudden-5d",
  "purpose": "Check that stock Pi bare behaves, on the same world, checker, fixtures and models, close enough to the eval19-5 loop (v0.7) to serve as the baseline arm. A screen for breakage and large differences. Not a benchmark; no claim about model ability, generalization or training value.",
  "queue": [
@@ -550,77 +587,77 @@
   {
    "fixture_id": "s07-sudden-5d",
    "kind": "probe",
-   "model": "baidu/ernie-5.5-flash-preview:free",
+   "model": "prime-intellect/intellect-4:free",
    "provider": "openrouter",
    "repeat": 0
   },
   {
    "fixture_id": "s07-sudden-5d",
    "kind": "episode",
-   "model": "baidu/ernie-5.5-flash-preview:free",
+   "model": "prime-intellect/intellect-4:free",
    "provider": "openrouter",
    "repeat": 1
   },
   {
    "fixture_id": "s07-warned-delayed-10d",
    "kind": "episode",
-   "model": "baidu/ernie-5.5-flash-preview:free",
+   "model": "prime-intellect/intellect-4:free",
    "provider": "openrouter",
    "repeat": 1
   },
   {
    "fixture_id": "s07-warned-no-delay-10d",
    "kind": "episode",
-   "model": "baidu/ernie-5.5-flash-preview:free",
+   "model": "prime-intellect/intellect-4:free",
    "provider": "openrouter",
    "repeat": 1
   },
   {
    "fixture_id": "s07-multitier-cancel-10d",
    "kind": "episode",
-   "model": "baidu/ernie-5.5-flash-preview:free",
+   "model": "prime-intellect/intellect-4:free",
    "provider": "openrouter",
    "repeat": 1
   },
   {
    "fixture_id": "s07-alt-cheaper-10d",
    "kind": "episode",
-   "model": "baidu/ernie-5.5-flash-preview:free",
+   "model": "prime-intellect/intellect-4:free",
    "provider": "openrouter",
    "repeat": 1
   },
   {
    "fixture_id": "s07-sudden-5d",
    "kind": "episode",
-   "model": "baidu/ernie-5.5-flash-preview:free",
+   "model": "prime-intellect/intellect-4:free",
    "provider": "openrouter",
    "repeat": 2
   },
   {
    "fixture_id": "s07-warned-delayed-10d",
    "kind": "episode",
-   "model": "baidu/ernie-5.5-flash-preview:free",
+   "model": "prime-intellect/intellect-4:free",
    "provider": "openrouter",
    "repeat": 2
   },
   {
    "fixture_id": "s07-warned-no-delay-10d",
    "kind": "episode",
-   "model": "baidu/ernie-5.5-flash-preview:free",
+   "model": "prime-intellect/intellect-4:free",
    "provider": "openrouter",
    "repeat": 2
   },
   {
    "fixture_id": "s07-multitier-cancel-10d",
    "kind": "episode",
-   "model": "baidu/ernie-5.5-flash-preview:free",
+   "model": "prime-intellect/intellect-4:free",
    "provider": "openrouter",
    "repeat": 2
   },
   {
    "fixture_id": "s07-alt-cheaper-10d",
    "kind": "episode",
-   "model": "baidu/ernie-5.5-flash-preview:free",
+   "model": "prime-intellect/intellect-4:free",
    "provider": "openrouter",
    "repeat": 2
   },
@@ -973,7 +1010,7 @@
   "allowance_inr": 200,
   "currency": "INR",
   "expected_sarvam_inr": 76.0,
-  "ledger_total_at_plan_inr": 160.426331,
+  "ledger_total_at_plan_inr": 167.041461,
   "openrouter": "free-tier models only, USD 0 ceiling, through the existing adapter",
   "rule": "the INR 10000 total across all runs, committed ledger config/sarvam_total_ledger.jsonl",
   "run_cap": "the run may spend until the committed ledger holds ledger_total_at_plan_inr + allowance_inr; the start is this recorded figure, so a crash and restart forgive nothing"

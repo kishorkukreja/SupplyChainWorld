@@ -2,7 +2,7 @@
 
 Status: PLAN. No model has been called. Merging this plan does not authorize the run: that needs the owner's separate go, a re-read price table and the launch checks below. All business numbers are PROVISIONAL, needs practitioner value. Review so far is owner review only, not independent. Nothing here says anything about model ability, generalization or training value.
 
-plan_sha256: `614729fe7af6f5e18cc1759acc54fda85c62816540eac9799ce29be81557a984` (the hash of `evidence/harness-bare-check/plan.json`; the launch check compares them)
+plan_sha256: `486adc08c44e4dc346e510881a4560076d47ef4e8d47bc6a68adf864650bf0d7` (the hash of `evidence/harness-bare-check/plan.json`; the launch check compares them)
 
 ## What the run is for
 
@@ -12,8 +12,8 @@ Differences are expected by design and are not bugs: Pi keeps the whole conversa
 
 ## What is run
 
-- Models, in eval19-5's order: sarvam-105b, Ernie 5.5 flash preview (free), glm5.3-flash, Nemotron 3 Ultra (free), deepseekv4.1-flash-1017, Flint v1.0 (free).
-- Fixtures: the five S01 v0.7 fixtures. Repeats: 2. That is 60 episodes, 30 on Sarvam.
+- Models, in eval19-5's order with Ernie replaced: sarvam-105b, Intellect 4 (free, `prime-intellect/intellect-4:free`), glm5.3-flash, Nemotron 3 Ultra (free), deepseekv4.1-flash-1017, Flint v1.0 (free). Ernie 5.5 flash preview was dropped on 2026-12-30: its free slug is no longer on OpenRouter's public model list (only the paid one is), so it cannot run at USD 0; in the stopped run every one of its requests got HTTP 404 "unavailable for free", which also explains why it took no action. Intellect 4 free is listed with price 0 and supports tools; it has no eval19-5 results, so it is run and checked (probe, integrity) but never compared with the old harness. Its calls and tokens in the estimate are borrowed from the other free models (an estimate; it is free).
+- Fixtures: the five S01 v0.7 fixtures. Repeats: 2. That is 60 episodes, 30 on Sarvam, of which 50 (five models) are compared with eval19-5.
 - One episode at a time. For each model: one probe episode, then its 10 episodes (repeat 1 over the five fixtures, then repeat 2). The queue has 66 steps (`plan.json`, `queue`).
 - Per-episode request cap: 6 per day of the horizon (30 for 5 days, 60 for 10), as in eval19-5. The shim enforces it; a reply cut at the output cap is retried at a larger cap (4096, then 8192) and each retry counts.
 - Every model call goes through the model shim, so the free-only OpenRouter rule and the INR 10000 total across all runs hold. Pi's own process gets no key variable.
@@ -70,17 +70,17 @@ Screens: completed episodes (one-sided exact Fisher, Pi worse); and, over (model
 
 ## How small a difference 2 repeats can detect
 
-60 episodes against 60, 30 cells. Measured on eval19-5's own noise:
+50 episodes against 50, 25 cells (Intellect 4 has no reference). Measured on eval19-5's own noise:
 
 | Screen | Smallest true shift reliably found (80 percent) |
 |---|---|
-| completed episodes | a drop of about 12 points (98 to 86 percent) |
-| net cost | about 26 percent of the fixture's mean cost |
+| completed episodes | a drop of about 14 points (98 to 84 percent) |
+| net cost | about 28 percent of the fixture's mean cost |
 | unit days late | about 40 percent |
-| invalid actions | about 0.22 of the fixture's mean |
-| on-time orders | about 0.08 orders per cell |
+| invalid actions | about 0.26 of the fixture's mean |
+| on-time orders | about 0.10 orders per cell |
 
-These are floors: they leave out real differences between the loops for particular models or fixtures. One model or one fixture has 2 episodes per side and nothing can be said about it. The false-alarm rate was measured by splitting eval19-5 into two halves of the same loop: **22.5 percent** of 200 splits were flagged. So `flagged` is a reason to look, not a failure, and a clean verdict does not prove the loops are equal.
+These are floors: they leave out real differences between the loops for particular models or fixtures. One model or one fixture has 2 episodes per side and nothing can be said about it. The false-alarm rate was measured by splitting eval19-5 into two halves of the same loop: **18.5 percent** of 200 splits were flagged. So `flagged` is a reason to look, not a failure, and a clean verdict does not prove the loops are equal.
 
 ## What must be true at launch
 

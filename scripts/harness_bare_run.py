@@ -48,6 +48,19 @@ def choose_keys(standin, env=None):
     return {p: 'standin' for p in lt.PROVIDERS} if standin else keys_from_env(env)
 
 
+def build_episode_fn(transports, keys, scratch):
+    """The episode function the driver calls. Every episode gets a folder with a neutral name (`ep0001`, ...): Pi tells the model its working
+    folder in every request, so a name with the fixture, the model or a path of ours would reach the model."""
+    counter = iter(range(1, 10 ** 6))
+
+    def episode_fn(step, budget, translation):
+        d = Path(scratch) / ('ep%04d' % next(counter))
+        d.mkdir(parents=True, exist_ok=True)
+        return ep.run_episode(step['fixture_id'], step['model'], step['provider'], transports=transports, keys=keys, workdir=d,
+                              ledger_dir=d / 'ledger', budget=budget if step['provider'] == 'sarvam' else None, translation=translation)
+    return episode_fn
+
+
 def main(argv=None, *, transports=None, env=None):
     ap = argparse.ArgumentParser()
     ap.add_argument('--resume')
@@ -61,13 +74,7 @@ def main(argv=None, *, transports=None, env=None):
     if transports is None:
         transports = lt.build_standin_transports(json.loads(a.standin_urls)) if a.standin_urls else lt.build_live_transports()
     keys = choose_keys(bool(a.standin_urls), env)
-    scratch = Path(tempfile.mkdtemp(prefix='scw-bare-run-'))
-
-    def episode_fn(step, budget, translation):
-        d = scratch / ('%s-%s-%s-%d' % (step['kind'], step['model'].replace('/', '_'), step['fixture_id'], step['repeat']))
-        d.mkdir(parents=True, exist_ok=True)
-        return ep.run_episode(step['fixture_id'], step['model'], step['provider'], transports=transports, keys=keys, workdir=d,
-                              ledger_dir=d / 'ledger', budget=budget if step['provider'] == 'sarvam' else None, translation=translation)
+    episode_fn = build_episode_fn(transports, keys, Path(tempfile.mkdtemp(prefix='w', dir='/tmp')))   # Pi announces this path to the model: a fixed neutral root, never TMPDIR or a project name
 
     driver = run.Run(plan, repo=ROOT, remote=run.Remote(ROOT), episode_fn=episode_fn, reference_rows=reference, ledger_path=sat.COMMITTED_LEDGER_PATH,
                      row_fn=ep.row_for_decide, probe_facts_fn=ep.probe_facts, resume_run_id=a.resume, ack_checkpoint=a.ack_checkpoint, ack_takeover=a.takeover,
