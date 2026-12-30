@@ -5,7 +5,7 @@
    "scripts/harness_bare_episode.py": "42fa537df5f1881a4365917d317bd8f3bbbd59e595f43f4e915b2b9842e0336c",
    "scripts/harness_bare_run.py": "3a107c11a8577f5d2c262204aeee33339c406f030a0b4d4f4853c961845bb5d8",
    "src/supplychainworld/eval19.py": "fb4a7a3b7dd439f241626dc4d6101bf2ee3d4442454a78f22d6759ddafda92dc",
-   "src/supplychainworld/harness_bare_check.py": "75ce138001cda3cfb59fcd43a37a1c4a26756555ec23aa36ec88286bc5dc074a",
+   "src/supplychainworld/harness_bare_check.py": "17160bb6167359bd178a7538138130a3d91b34d5fe7852fad17cc04bf86c6214",
    "src/supplychainworld/harness_bare_gate.py": "ebf5f97dfaef5c29e097cf656cbd8bf863fd7f3f1ad78175dcc5ce3733b0dd4d",
    "src/supplychainworld/harness_bare_run.py": "3115208ec79029d11a873eb7098d0dfcc55dd933e6bf4d7097c5600f9a1669bc",
    "src/supplychainworld/harness_config.py": "a6e39afb04ec777119409be30d06de9fe2d0873e9f0440109af189c403770028",
@@ -503,7 +503,7 @@
   "s07-warned-delayed-10d": 60,
   "s07-warned-no-delay-10d": 60
  },
- "plan_sha256": "486adc08c44e4dc346e510881a4560076d47ef4e8d47bc6a68adf864650bf0d7",
+ "plan_sha256": "1f797458e1dab035c6828c141a083d1cc516b28817a7e655ff86d047a02ddd08",
  "probe_fixture": "s07-sudden-5d",
  "purpose": "Check that stock Pi bare behaves, on the same world, checker, fixtures and models, close enough to the eval19-5 loop (v0.7) to serve as the baseline arm. A screen for breakage and large differences. Not a benchmark; no claim about model ability, generalization or training value.",
  "queue": [
@@ -1006,14 +1006,13 @@
  },
  "schema": "harness-bare-check-plan-1",
  "spend": {
-  "allowance_factor": 2.0,
-  "allowance_inr": 200,
+  "allowance_inr": 9832.958539,
   "currency": "INR",
   "expected_sarvam_inr": 76.0,
   "ledger_total_at_plan_inr": 167.041461,
   "openrouter": "free-tier models only, USD 0 ceiling, through the existing adapter",
   "rule": "the INR 10000 total across all runs, committed ledger config/sarvam_total_ledger.jsonl",
-  "run_cap": "the run may spend until the committed ledger holds ledger_total_at_plan_inr + allowance_inr; the start is this recorded figure, so a crash and restart forgive nothing"
+  "run_cap": "no limit of the run's own (the owner removed the INR 200 limit on 2026-12-30): the run may spend until the committed ledger holds INR 10000, the total across all runs; allowance_inr is what was left of it when the plan was made, and the start is the recorded ledger_total_at_plan_inr, so a crash and restart forgive nothing. One Sarvam episode never spends more than EPISODE_CAP_INR, and the run pauses if the first Sarvam model costs over 1.5 x its estimate"
  },
  "status": "PLAN. Commit this file on its own before any model call. A plan committed after a call is not a pre-registration. Merging the plan does not authorize the run: that needs the owner's separate go.",
  "stops": {

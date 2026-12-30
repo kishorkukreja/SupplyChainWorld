@@ -33,7 +33,7 @@ so the plan hash Kish approves covers it. It makes no model call itself and neve
    that is still running, so resuming it needs the owner's statement that the old container is gone (`--takeover`). Even then, a displaced
    container's episode in flight can finish and spend: one Sarvam episode's shim is capped at `EPISODE_CAP_INR` (10), so what nobody counts
    is at most INR 10 per displaced container, and the project cap of INR 10000 in the ledger still holds for what is pushed. That spend is
-   not counted anywhere if its container cannot push, so "INR 200" is a limit on what is counted, and real spend can be above it by up to
+   not counted anywhere if its container cannot push, so the INR 10000 total is a limit on what is counted, and real spend can be above it by up to
    INR 10 for each takeover or lost container. The ack for a checkpoint pause counts only for a run that is paused. It loads the pushed state and rows, skips steps that have a row and runs
    again a step that has none (its reserved spend is already in the ledger and counts). A paused run resumes only with `--ack-checkpoint`,
    the owner's decision. A stopped or finished run for this plan cannot be started again: that needs the owner and a new plan.

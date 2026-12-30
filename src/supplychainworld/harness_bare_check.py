@@ -39,7 +39,8 @@ EXACT_LIMIT = 16                      # at most this many non-zero cell differen
 RESAMPLES = 20000
 MIN_CELLS = 24                        # fewer comparable (model, fixture) cells than this: the verdict is `incomplete`
 HARNESS_LOSS_LIMIT = 3
-MAX_RUN_ALLOWANCE_INR = 200   # a constant in code (hashed into the plan): a plan cannot raise the allowance by editing a number
+MAX_RUN_ALLOWANCE_INR = 10000  # the whole project total (a constant in code, hashed into the plan). The owner removed the separate INR 200 limit of a run on
+                               # 2026-12-30: a run is now bounded only by what is left of the INR 10000 total across all runs, plus EPISODE_CAP_INR and the checkpoint
 EPISODE_CAP_INR = 10          # one Sarvam episode is expected to cost about INR 2.6 at most; 10 bounds an uncounted loss to one episode
 PROVIDER_LOSS_LIMIT = 0.25                  # more than this share of Pi episodes lost to the provider: no verdict, rerun first
                                             # (HARNESS_LOSS_LIMIT above: more episodes lost to the harness than this is `invalid`)
@@ -49,7 +50,6 @@ INVALID_ACTIONS = 'invalid_actions'
 # ---- stops and the allowance rule
 PROVIDER_REQUEST_CAP = 1500           # per provider, whole run, retries included; the shim also caps each episode
 CHECKPOINT_FACTOR = 1.5               # after the first Sarvam model: spend above 1.5 x its estimate pauses the run for a decision
-ALLOWANCE_FACTOR = 2.0                # run allowance = 2 x the expected Sarvam spend, rounded up to INR 50
 BREAKER = {'consecutive_429': 6, 'consecutive_403': 2}
 EPISODE_STOPS = ('provider_stopped', 'pi_error', 'no_world_record', 'not_sent')
 
@@ -395,19 +395,17 @@ def project_prompt_bytes(request_bytes, calls):
     return sum(sizes[:calls])
 
 
-def allowance_for(expected_inr, factor=ALLOWANCE_FACTOR, step=50):
-    """Run allowance in INR: factor x the expected Sarvam spend, rounded up to a multiple of `step`."""
-    if not (isinstance(expected_inr, (int, float)) and expected_inr >= 0 and math.isfinite(expected_inr)):
-        raise BareCheckError('expected spend must be a finite non-negative number')
-    out = int(math.ceil(expected_inr * factor / step) * step)
-    if out > MAX_RUN_ALLOWANCE_INR:
-        raise BareCheckError('an allowance above INR %d is never valid for this run (a new limit needs a code change and the owner)' % MAX_RUN_ALLOWANCE_INR)
-    return out
+def allowance_for(ledger_total_at_plan_inr):
+    """What a run may spend, in INR: everything that was left of the INR 10000 total when the plan was made (no limit of its own)."""
+    if not (isinstance(ledger_total_at_plan_inr, (int, float)) and not isinstance(ledger_total_at_plan_inr, bool)
+            and math.isfinite(ledger_total_at_plan_inr) and 0 <= ledger_total_at_plan_inr < MAX_RUN_ALLOWANCE_INR):
+        raise BareCheckError('the ledger total recorded in the plan must be a finite number of at least 0 and below INR %d' % MAX_RUN_ALLOWANCE_INR)
+    return round(MAX_RUN_ALLOWANCE_INR - ledger_total_at_plan_inr, 6)
 
 
-def _allowance_is_the_rule(allowance, expected):
+def _allowance_is_the_rule(allowance, recorded_total):
     try:
-        return _num(expected) and allowance == allowance_for(expected)
+        return _num(recorded_total) and allowance == allowance_for(recorded_total)
     except BareCheckError:
         return False
 
@@ -509,12 +507,12 @@ def launch_checks(state):
          and get('ledger', 'stop_events') == 0 and get('ledger', 'clean_worktree') is True,
          'the committed total ledger opens, equals origin/main, has no stop events and no uncommitted change'),
         ('allowance fits the remaining total', _num(get('ledger', 'remaining_inr')) and _num(get('plan', 'allowance_inr'))
-         and 0 < get('plan', 'allowance_inr') <= min(MAX_RUN_ALLOWANCE_INR, get('ledger', 'remaining_inr'))
+         and 0 < get('plan', 'allowance_inr') <= MAX_RUN_ALLOWANCE_INR
          and _num(get('plan', 'ledger_total_at_plan_inr')) and _num(get('ledger', 'spent_inr'))
-         and 0 < get('plan', 'ledger_total_at_plan_inr') + get('plan', 'allowance_inr') - get('ledger', 'spent_inr') <= get('plan', 'allowance_inr')
-         and _allowance_is_the_rule(get('plan', 'allowance_inr'), get('plan', 'expected_sarvam_inr')),
-         'allowance is above 0, at most INR %d, equals the rule applied to the plan\'s own expected spend, is at most the remaining INR of the '
-         'INR 10000 total, and some of it is left: the plan\'s recorded ledger total plus the allowance is above what the ledger holds now' % MAX_RUN_ALLOWANCE_INR),
+         and 0 < round(get('plan', 'ledger_total_at_plan_inr') + get('plan', 'allowance_inr') - get('ledger', 'spent_inr'), 6) <= get('plan', 'allowance_inr')   # rounded: 167.041461 + 200 - 167.041461 is 200.00000000000003 in floats
+         and _allowance_is_the_rule(get('plan', 'allowance_inr'), get('plan', 'ledger_total_at_plan_inr')),
+         'there is no limit of the run\'s own: the run may spend what was left of the INR %d total when the plan was made (the allowance equals '
+         'INR %d minus the plan\'s recorded ledger total), the ledger never went below that recorded total, and some of the total is left' % (MAX_RUN_ALLOWANCE_INR, MAX_RUN_ALLOWANCE_INR)),
         ('keys present by name', get('keys', 'SARVAM_API_KEY') is True and get('keys', 'OPENROUTER_API_KEY') is True,
          'only whether each variable is set; no value is read into any output'),
         ('one run at a time', get('run', 'other_run_active') is False and get('run', 'owner_go_present') is True,
@@ -536,8 +534,8 @@ def plan_hash(plan):
 def build_plan(*, expected_sarvam_inr, estimate, reference_sha256, dry_run_sha256, limits, rule_files_sha256=None, price_table_sha256=None,
                ledger_total_at_plan_inr=None):
     """The machine-readable plan. `estimate` is the projected cost table, `limits` the statistics worked out from the reference."""
-    expected_sarvam_inr = round(expected_sarvam_inr, 1)         # the plan stores this figure, so the allowance is the rule applied to it
-    allowance = allowance_for(expected_sarvam_inr)
+    expected_sarvam_inr = round(expected_sarvam_inr, 1)
+    allowance = allowance_for(ledger_total_at_plan_inr)
     plan = {
         'schema': SCHEMA,
         'status': 'PLAN. Commit this file on its own before any model call. A plan committed after a call is not a pre-registration. '
@@ -556,10 +554,12 @@ def build_plan(*, expected_sarvam_inr, estimate, reference_sha256, dry_run_sha25
                   'integrity': 'the first scored episode the checker finds infeasible, not replayable or leaking stops the whole run',
                   'harness_loss_limit': HARNESS_LOSS_LIMIT},
         'spend': {'currency': 'INR', 'rule': 'the INR 10000 total across all runs, committed ledger config/sarvam_total_ledger.jsonl',
-                  'expected_sarvam_inr': round(expected_sarvam_inr, 1), 'allowance_factor': ALLOWANCE_FACTOR, 'allowance_inr': allowance,
+                  'expected_sarvam_inr': round(expected_sarvam_inr, 1), 'allowance_inr': allowance,
                   'ledger_total_at_plan_inr': ledger_total_at_plan_inr,
-                  'run_cap': 'the run may spend until the committed ledger holds ledger_total_at_plan_inr + allowance_inr; the start is this recorded figure, '
-                             'so a crash and restart forgive nothing',
+                  'run_cap': 'no limit of the run\'s own (the owner removed the INR 200 limit on 2026-12-30): the run may spend until the committed ledger '
+                             'holds INR 10000, the total across all runs; allowance_inr is what was left of it when the plan was made, and the start is the '
+                             'recorded ledger_total_at_plan_inr, so a crash and restart forgive nothing. One Sarvam episode never spends more than '
+                             'EPISODE_CAP_INR, and the run pauses if the first Sarvam model costs over 1.5 x its estimate',
                   'openrouter': 'free-tier models only, USD 0 ceiling, through the existing adapter'},
         'rule': {'alpha': ALPHA_FLAG, 'seed': SEED, 'exact_limit': EXACT_LIMIT, 'resamples': RESAMPLES, 'min_cells': MIN_CELLS,
                  'paired_metrics': [list(m) for m in PAIRED_METRICS], 'also_screened': [INVALID_ACTIONS, 'completed episodes (one-sided Fisher)'],
