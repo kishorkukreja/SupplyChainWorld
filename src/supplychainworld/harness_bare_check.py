@@ -39,6 +39,7 @@ EXACT_LIMIT = 16                      # at most this many non-zero cell differen
 RESAMPLES = 20000
 MIN_CELLS = 24                        # fewer comparable (model, fixture) cells than this: the verdict is `incomplete`
 HARNESS_LOSS_LIMIT = 3
+MAX_RUN_ALLOWANCE_INR = 200                 # a constant in code (hashed into the plan): a plan cannot raise the allowance by editing a number
 PROVIDER_LOSS_LIMIT = 0.25                  # more than this share of Pi episodes lost to the provider: no verdict, rerun first
                                             # (HARNESS_LOSS_LIMIT above: more episodes lost to the harness than this is `invalid`)
 PAIRED_METRICS = (('net_cost', 'lower'), ('unit_days_late', 'lower'), ('otif_orders_met', 'higher'))
@@ -394,8 +395,8 @@ def allowance_for(expected_inr, factor=ALLOWANCE_FACTOR, step=50):
     if not (isinstance(expected_inr, (int, float)) and expected_inr >= 0 and math.isfinite(expected_inr)):
         raise BareCheckError('expected spend must be a finite non-negative number')
     out = int(math.ceil(expected_inr * factor / step) * step)
-    if out > 10000:
-        raise BareCheckError('an allowance above the INR 10000 total is never valid')
+    if out > MAX_RUN_ALLOWANCE_INR:
+        raise BareCheckError('an allowance above INR %d is never valid for this run (a new limit needs a code change and the owner)' % MAX_RUN_ALLOWANCE_INR)
     return out
 
 
@@ -421,6 +422,18 @@ class RunBudget:
         self.allowance_inr, self.spent_at_start = float(allowance_inr), float(spent_at_start)
         self.request_cap = PROVIDER_REQUEST_CAP if request_cap is None else request_cap
         self.sarvam_requests = 0
+
+    @classmethod
+    def from_plan(cls, plan):
+        """The budget a real run must use: its start is the ledger total the PLAN recorded, not what the ledger says when the driver starts,
+        so a crash and a restart do not forgive spend already made. Whatever the ledger holds above that figure counts as used."""
+        try:
+            sp = plan['spend']
+            if plan.get('plan_sha256') != plan_hash(plan):
+                raise BareCheckError('the plan\'s hash does not match its content')
+            return cls(sp['allowance_inr'], sp['ledger_total_at_plan_inr'])
+        except (KeyError, TypeError, AttributeError) as exc:
+            raise BareCheckError('the plan does not carry the figures a run budget needs') from exc
 
     def used(self, spent_now):
         if not isinstance(spent_now, (int, float)) or isinstance(spent_now, bool) or not math.isfinite(spent_now) \
@@ -486,9 +499,12 @@ def launch_checks(state):
          and get('ledger', 'stop_events') == 0 and get('ledger', 'clean_worktree') is True,
          'the committed total ledger opens, equals origin/main, has no stop events and no uncommitted change'),
         ('allowance fits the remaining total', _num(get('ledger', 'remaining_inr')) and _num(get('plan', 'allowance_inr'))
-         and 0 < get('plan', 'allowance_inr') <= get('ledger', 'remaining_inr')
+         and 0 < get('plan', 'allowance_inr') <= min(MAX_RUN_ALLOWANCE_INR, get('ledger', 'remaining_inr'))
+         and _num(get('plan', 'ledger_total_at_plan_inr')) and _num(get('ledger', 'spent_inr'))
+         and 0 < get('plan', 'ledger_total_at_plan_inr') + get('plan', 'allowance_inr') - get('ledger', 'spent_inr') <= get('plan', 'allowance_inr')
          and _allowance_is_the_rule(get('plan', 'allowance_inr'), get('plan', 'expected_sarvam_inr')),
-         'allowance is above 0, equals the rule applied to the plan\'s own expected spend, and is at most the remaining INR of the INR 10000 total'),
+         'allowance is above 0, at most INR %d, equals the rule applied to the plan\'s own expected spend, is at most the remaining INR of the '
+         'INR 10000 total, and some of it is left: the plan\'s recorded ledger total plus the allowance is above what the ledger holds now' % MAX_RUN_ALLOWANCE_INR),
         ('keys present by name', get('keys', 'SARVAM_API_KEY') is True and get('keys', 'OPENROUTER_API_KEY') is True,
          'only whether each variable is set; no value is read into any output'),
         ('one run at a time', get('run', 'other_run_active') is False and get('run', 'owner_go_present') is True,
@@ -507,7 +523,8 @@ def plan_hash(plan):
     return hashlib.sha256(json.dumps(body, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
 
 
-def build_plan(*, expected_sarvam_inr, estimate, reference_sha256, dry_run_sha256, limits, rule_files_sha256=None, price_table_sha256=None):
+def build_plan(*, expected_sarvam_inr, estimate, reference_sha256, dry_run_sha256, limits, rule_files_sha256=None, price_table_sha256=None,
+               ledger_total_at_plan_inr=None):
     """The machine-readable plan. `estimate` is the projected cost table, `limits` the statistics worked out from the reference."""
     expected_sarvam_inr = round(expected_sarvam_inr, 1)         # the plan stores this figure, so the allowance is the rule applied to it
     allowance = allowance_for(expected_sarvam_inr)
@@ -530,6 +547,9 @@ def build_plan(*, expected_sarvam_inr, estimate, reference_sha256, dry_run_sha25
                   'harness_loss_limit': HARNESS_LOSS_LIMIT},
         'spend': {'currency': 'INR', 'rule': 'the INR 10000 total across all runs, committed ledger config/sarvam_total_ledger.jsonl',
                   'expected_sarvam_inr': round(expected_sarvam_inr, 1), 'allowance_factor': ALLOWANCE_FACTOR, 'allowance_inr': allowance,
+                  'ledger_total_at_plan_inr': ledger_total_at_plan_inr,
+                  'run_cap': 'the run may spend until the committed ledger holds ledger_total_at_plan_inr + allowance_inr; the start is this recorded figure, '
+                             'so a crash and restart forgive nothing',
                   'openrouter': 'free-tier models only, USD 0 ceiling, through the existing adapter'},
         'rule': {'alpha': ALPHA_FLAG, 'seed': SEED, 'exact_limit': EXACT_LIMIT, 'resamples': RESAMPLES, 'min_cells': MIN_CELLS,
                  'paired_metrics': [list(m) for m in PAIRED_METRICS], 'also_screened': [INVALID_ACTIONS, 'completed episodes (one-sided Fisher)'],

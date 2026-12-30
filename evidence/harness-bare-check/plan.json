@@ -3,11 +3,17 @@
   "price_table_sha256": "cf15c1a9b7b769840e4c8ef316941fb2f190ce332cd54c9fd53bd421a4676d32",
   "rule_files_sha256": {
    "scripts/harness_bare_episode.py": "3d436e0ed25eed43751d7e4767a1c762123528e32010709838d4cc96a20f7d46",
-   "src/supplychainworld/harness_bare_check.py": "b618b5608aeb870ee8658e76122a9d28f8dbe0247a7ec16e258f3f1ff68650c3",
-   "src/supplychainworld/harness_bare_gate.py": "2b4ac9dbab32a9fa3f5a717dacffbc58a8fbafbabb1a23a9608ec174716e632b",
-   "src/supplychainworld/harness_live_transport.py": "4b5ca55e795926b4538314007363df431d1cd8e4a70bca6e7ef61c4c625a8f71",
+   "src/supplychainworld/eval19.py": "fb4a7a3b7dd439f241626dc4d6101bf2ee3d4442454a78f22d6759ddafda92dc",
+   "src/supplychainworld/harness_bare_check.py": "d03d16b1d597cb44e84c3a78fefd7f0a630aebd6802e59e145fa71c58508dd64",
+   "src/supplychainworld/harness_bare_gate.py": "846d5c87117844721f744f642b20fefe00248d968929e979153307644c2dbf7f",
+   "src/supplychainworld/harness_config.py": "a6e39afb04ec777119409be30d06de9fe2d0873e9f0440109af189c403770028",
+   "src/supplychainworld/harness_live_transport.py": "c6e5b3067198c136ac097cffbb20e610c3d151d1161a716be30ff6c252b38927",
+   "src/supplychainworld/harness_mcp.py": "da03a7f709fbbe8205ab7f286a0a08f9b054ef4f4b0df784fc3bdc728cc41ae8",
    "src/supplychainworld/harness_model_shim.py": "17dbeb6386439ae00c417e8fc5984fd4631da656a64c02498404f02dcb372218",
-   "src/supplychainworld/harness_sarvam_total.py": "a92d38ce82eb0a13492b739ee611d83f9715764505d2fa56163e151c6cd06214"
+   "src/supplychainworld/harness_pi_runner.py": "9ebe4980f54c0de784ef311c4a0ae7888b7e57427bc2a85ebbf97dea4d0d715f",
+   "src/supplychainworld/harness_sarvam_total.py": "f813a306a55236172cf3ec4dc07f8a2d30faf9da59d111f9459984be172bde3b",
+   "src/supplychainworld/llm_adapter.py": "16b25c81f87d581a70f41de2a26d31c4e8681cf7edf39e4a64f0322438e56002",
+   "src/supplychainworld/sarvam_adapter.py": "c3e55f8b6bb9909c9885f579379a012175972014214964cb1d6a487aa8522f77"
   }
  },
  "estimate": {
@@ -457,7 +463,7 @@
   "s07-warned-delayed-10d": 60,
   "s07-warned-no-delay-10d": 60
  },
- "plan_sha256": "7fbdb0f80c4e8a2cffa217534e26b1d6dcfabb05292fa63d9baff3effd59aa2c",
+ "plan_sha256": "bad7286f27f80aa0fd99246c5d107ab8fbd9dbf581efb9a480f719445570a729",
  "probe_fixture": "s07-sudden-5d",
  "purpose": "Check that stock Pi bare behaves, on the same world, checker, fixtures and models, close enough to the eval19-5 loop (v0.7) to serve as the baseline arm. A screen for breakage and large differences. Not a benchmark; no claim about model ability, generalization or training value.",
  "queue": [
@@ -964,8 +970,10 @@
   "allowance_inr": 200,
   "currency": "INR",
   "expected_sarvam_inr": 76.0,
+  "ledger_total_at_plan_inr": 160.426331,
   "openrouter": "free-tier models only, USD 0 ceiling, through the existing adapter",
-  "rule": "the INR 10000 total across all runs, committed ledger config/sarvam_total_ledger.jsonl"
+  "rule": "the INR 10000 total across all runs, committed ledger config/sarvam_total_ledger.jsonl",
+  "run_cap": "the run may spend until the committed ledger holds ledger_total_at_plan_inr + allowance_inr; the start is this recorded figure, so a crash and restart forgive nothing"
  },
  "status": "PLAN. Commit this file on its own before any model call. A plan committed after a call is not a pre-registration. Merging the plan does not authorize the run: that needs the owner's separate go.",
  "stops": {

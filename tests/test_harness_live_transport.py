@@ -186,6 +186,8 @@ class RequestValidation(unittest.TestCase):
                     request(url=lt.ENDPOINTS['sarvam'] + '/'), request(url=lt.ENDPOINTS['sarvam'] + '?x=1'),
                     request(url='http://api.sarvam.ai/v2/chat/completions'), request(url='https://api.sarvam.ai@evil.example/v2/chat/completions'),
                     request(body=b''), request(body='text'), request(body=b'x' * (lt.MAX_REQUEST_BYTES + 1)), request(body=b'not json'), request(body=b'[1]'), request(body=b'{}'),
+                    request(body=body_for('openrouter', models=['anthropic/claude-opus-4'], route='fallback')),   # a paid fallback behind a free model
+                    request(body=body_for('sarvam', provider={'order': ['x']})), request(body=body_for('sarvam', stream=True)),
                     request(body=b'{"model": 5}'), request(body=body_for('sarvam').replace(MODEL['sarvam'].encode(), b'sarvam-405b-unlisted')),
                     request(body=body_for('openrouter')),                      # an OpenRouter model sent to the Sarvam transport
                     request(body=b'[' * 100000),                               # deep nesting must not crash the check
@@ -211,7 +213,7 @@ class RequestValidation(unittest.TestCase):
     @FEW
     @given(note=st.text(max_size=60), tail=st.text(alphabet='abcdef0123456789', min_size=8, max_size=30))
     def test_an_exactly_valid_request_is_the_only_kind_that_gets_as_far_as_a_lookup(self, note, tail):
-        req = request(body=body_for('sarvam', note=note), headers={'Content-Type': 'application/json', 'Authorization': 'Bearer ' + tail})
+        req = request(body=body_for('sarvam', messages=[{'role': 'user', 'content': note}]), headers={'Content-Type': 'application/json', 'Authorization': 'Bearer ' + tail})
         with Dns() as dns:
             status, _, _ = self.fresh()(req)
         self.assertEqual(dns.hosts, ['api.sarvam.ai'])
@@ -243,7 +245,7 @@ class StandinTransports(unittest.TestCase):
     def test_a_stand_in_transport_sends_exactly_the_two_headers_and_the_body(self):
         with ProviderStandin() as srv:
             t = lt.build_standin_transports({'sarvam': srv.url})['sarvam']
-            sent_body = body_for('sarvam', hello=1)
+            sent_body = body_for('sarvam', temperature=0.2)
             status, headers, raw = t(request(body=sent_body))
         self.assertEqual((status, raw), (200, b'{"ok": true}'))
         self.assertEqual(len(srv.seen), 1)

@@ -103,7 +103,7 @@ def build():
     est = estimate()
     return bc.build_plan(expected_sarvam_inr=est['expected_sarvam_inr_probes_plus_full'], estimate=est, reference_sha256=sha(REFERENCE),
                          dry_run_sha256=sha(DRY_RUN), limits=limits(ref),
-                         rule_files_sha256={f: sha(ROOT / f) for f in BOUND_FILES}, price_table_sha256=sat.price_table_hash())
+                         rule_files_sha256={f: sha(ROOT / f) for f in BOUND_FILES}, price_table_sha256=sat.price_table_hash(), ledger_total_at_plan_inr=sat.committed_total_spent())
 
 
 def main():

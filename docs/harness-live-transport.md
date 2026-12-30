@@ -20,7 +20,9 @@ What it guarantees, and what each guarantee is backed by (tests in `tests/test_h
 Reviewer findings fixed in this PR: the gate and check could be passed positionally (now private seams); a live transport could be
 constructed for another URL with the private token (now refused in the constructor); no total response deadline (a trickle held a
 call open for 51 seconds at a 2 second timeout; now cut at the deadline); the go file could arrive with a merge (now must be untracked,
-see the plan); the transport accepted any model in the body (now only the plan's models per provider).
+see the plan); the transport accepted any model in the body (now only the plan's models per provider, and only the fields the adapter builds: a body with OpenRouter `models` fallbacks, `route` or `provider` routing is refused, since a free primary could fall back to a paid model).
+
+A second reviewer, on both PRs together, found no way around the go check beyond what is stated here, and no key reaching a log, error, record or Pi's process (Pi gets a per-run token, not the key; its environment is stripped; the guard ledger holds meta only). Its other findings are fixed or stated at the end of `docs/harness-bare-check-plan.md`.
 
 Known limits, stated plainly:
 - A module constant cannot be hidden in Python. The private token and seams stop mistakes and are pinned by tests; they do not stop

@@ -28,6 +28,8 @@ KEY_NAMES = ('SARVAM_API_KEY', 'OPENROUTER_API_KEY')
 # the code that judges, spends and starts the run: the plan records their hashes and the launch check recomputes them
 BOUND_FILES = ('src/supplychainworld/harness_bare_check.py', 'src/supplychainworld/harness_bare_gate.py',
                'src/supplychainworld/harness_sarvam_total.py', 'src/supplychainworld/harness_model_shim.py',
+               'src/supplychainworld/sarvam_adapter.py', 'src/supplychainworld/llm_adapter.py', 'src/supplychainworld/eval19.py',
+               'src/supplychainworld/harness_pi_runner.py', 'src/supplychainworld/harness_config.py', 'src/supplychainworld/harness_mcp.py',
                'src/supplychainworld/harness_live_transport.py', 'scripts/harness_bare_episode.py')
 PROXY_FLAG = 'SCW_OPENROUTER_VIA_PROXY'
 
@@ -84,21 +86,30 @@ def bound_ok(plan):
         return False
 
 
-def plan_unchanged():
-    """True if plan.json is tracked, has no change against HEAD, and its own hash field equals the hash of its content. Cheap enough to
-    run before every request, so a plan edited after the owner's go stops the next request."""
-    plan = _load(PLAN)
+def _plan_equals_main():
+    """The plan on disk is byte for byte the plan in origin/main. Compared by content, so `git update-index --skip-worktree` or an
+    unpushed local commit cannot make a different plan look committed. (Needs origin/main to be fetched; the ledger check fetches it.)"""
     rel = str(PLAN.relative_to(ROOT))
+    shown = _git('show', 'origin/main:' + rel)
     try:
-        return (bool(plan) and bc.plan_hash(plan) == plan.get('plan_sha256') and _git('ls-files', '--error-unmatch', '--', rel).returncode == 0
-                and _git('diff', '--quiet', 'HEAD', '--', rel).returncode == 0)
+        return shown.returncode == 0 and shown.stdout == PLAN.read_text()
+    except OSError:
+        return False
+
+
+def plan_unchanged():
+    """True if plan.json equals the plan in origin/main and its own hash field equals the hash of its content. Cheap enough to run
+    before every request, so a plan edited after the owner's go stops the next request."""
+    plan = _load(PLAN)
+    try:
+        return bool(plan) and bc.plan_hash(plan) == plan.get('plan_sha256') and _plan_equals_main()
     except (TypeError, ValueError):
         return False
 
 
 def still_authorized():
     """The per-request check of the live transport: the owner's go is on the machine, untracked, and names this plan; and the plan is
-    the committed one, unchanged."""
+    the one on origin/main, unchanged."""
     return go_valid() and plan_unchanged()
 
 
@@ -113,17 +124,16 @@ def gather(env=None):
     if DOC.exists():
         m = re.search(r'plan_sha256:\s*`?([0-9a-f]{64})', DOC.read_text())
         doc_hash = m.group(1) if m else None
-    rel = str(PLAN.relative_to(ROOT))
-    tracked = _git('ls-files', '--error-unmatch', rel).returncode == 0
-    clean = _git('diff', '--quiet', 'HEAD', '--', rel).returncode == 0
+    committed = _plan_equals_main()
     try:
         hash_ok = bool(plan) and bc.plan_hash(plan) == plan.get('plan_sha256') == doc_hash
     except (TypeError, ValueError):
         hash_ok = False
     queue = (plan or {}).get('queue') or []
-    state['plan'] = {'committed': bool(plan) and tracked and clean, 'hash_matches': hash_ok, 'bound_matches': bound_ok(plan),
+    state['plan'] = {'committed': bool(plan) and committed, 'hash_matches': hash_ok, 'bound_matches': bound_ok(plan),
                      'expected_sarvam_inr': ((plan or {}).get('spend') or {}).get('expected_sarvam_inr'),
                      'allowance_inr': ((plan or {}).get('spend') or {}).get('allowance_inr'),
+                     'ledger_total_at_plan_inr': ((plan or {}).get('spend') or {}).get('ledger_total_at_plan_inr'),
                      'probe_first': bool(queue) and all(queue[i]['kind'] == 'probe' for i in range(0, len(queue), 1 + bc.REPEATS * len(bc.FIXTURES)))}
     conf = _load(CONFIRMATION)
     age = None
@@ -145,6 +155,7 @@ def gather(env=None):
         sat.validate_records(lines)
         led['stop_events'] = 1 if sat._other_stop_events(lines) else 0
         led['remaining_inr'] = sat.status()['remaining_inr']
+        led['spent_inr'] = sat.status()['spent_inr']
         led['opens'] = True
         sat.check_remote(sat.LEDGER_PATH, sat.DEFAULT_REMOTE_REF)
         led['in_sync_with_origin_main'] = True

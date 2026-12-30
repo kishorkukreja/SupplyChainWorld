@@ -46,6 +46,8 @@ MAX_REQUEST_BYTES = 2_000_000
 MAX_RESPONSE_BYTES = 4_000_000
 TOTAL_DEADLINE_SECONDS = 180            # a whole call, connect to last byte
 CHUNK = 16384
+# exactly the fields `llm_adapter.chat_request` builds; anything else (OpenRouter `models` fallbacks, `route`, `provider`) is refused
+BODY_KEYS = frozenset({'model', 'messages', 'temperature', 'max_tokens', 'tools', 'tool_choice', 'parallel_tool_calls'})
 LOOPBACK = ('127.0.0.1', 'localhost', '::1')
 ALLOWED_REQUEST_HEADERS = ('Content-Type', 'Authorization')
 KEPT_RESPONSE_HEADERS = ('retry-after', 'content-type')
@@ -152,10 +154,12 @@ class HttpTransport:
         if _clean_headers(request.get('headers')) is None:
             return 'the headers are not exactly Content-Type and a Bearer Authorization'
         try:
-            model = json.loads(body).get('model')
-        except (ValueError, AttributeError, RecursionError):
-            return 'the body is not a JSON object with a model'
-        if model not in self.models:
+            parsed = json.loads(body)
+        except (ValueError, RecursionError):
+            return 'the body is not a JSON object'
+        if not isinstance(parsed, dict) or set(parsed) - BODY_KEYS:
+            return 'the body has a field the adapter does not send (for example fallback models or routing)'
+        if parsed.get('model') not in self.models:
             return 'the model is not one of the plan\'s models for this provider'
         return None
 
