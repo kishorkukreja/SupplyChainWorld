@@ -631,6 +631,76 @@ class TheReviewersFindings(Base):
         self.assertEqual(f2.calls, [])
 
 
+from test_harness_pi_runtime import need_pi  # noqa: E402
+
+
+@need_pi
+class TheRealRequestsThroughTheLaunchScriptAndDriver(Base):
+    """What the model is sent, as real Pi builds it, through the script's own episode function and the real driver. The first live run
+    flagged a leak on every request: the working folder was named with the fixture id and Pi tells the model its working folder."""
+
+    def run_probe(self, model, provider):
+        import sys
+        sys.path.insert(0, str(ROOT / 'tests' / 'support'))
+        import bare_dry_run
+        import harness_bare_episode as ep
+        import harness_bare_run as script
+        from supplychainworld import world_mcp_v7 as w
+        calls = bare_dry_run.scripted_calls(w.fixture_by_id('s07-sudden-5d'))
+        edge = bare_dry_run.scripted_edge(calls)
+        bodies = []
+
+        def recording(request):
+            bodies.append(request['body'])
+            return edge(request)
+
+        with tempfile.TemporaryDirectory() as scratch:
+            fn = script.build_episode_fn({provider: recording}, {provider: 'standin'}, scratch)
+            fake = Fake(self.repo)
+            q = [s for s in queue_of(model) if s['kind'] == 'probe']
+            seen = []
+
+            def episode(step, budget, translation):
+                res = fn(step, budget, translation)
+                seen.append(res)
+                return res
+
+            r = run.Run(PLAN, repo=self.repo, remote=run.Remote(self.repo), episode_fn=episode, reference_rows=REF,
+                        ledger_path=self.repo / LEDGER_REL, row_fn=ep.row_for_decide, probe_facts_fn=ep.probe_facts, queue=q,
+                        spent_fn=fake.spent, gate_fn=OK_GATE)
+            try:
+                r.run()
+            except run.RunStopped:
+                pass
+            return bodies, seen, r, scratch
+
+    def test_no_request_names_the_fixture_the_model_or_our_paths_and_the_probe_passes(self):
+        model = FREE[0]
+        bodies, seen, r, scratch = self.run_probe(model, 'openrouter')
+        self.assertTrue(bodies, 'no request was sent')
+        text = [b.decode() if isinstance(b, bytes) else str(b) for b in bodies]
+        for needle in ('s07-sudden-5d', 'probe-'):
+            self.assertFalse([i for i, x in enumerate(text) if needle in x], 'a request names %r' % needle)
+        for x in text:             # Pi adds two lines of its own to the prompt: the model id (<model>) and the working folder (<cwd>); nothing else of ours
+            body = json.loads(x)
+            self.assertEqual(sorted(k for k in body if k not in ('model', 'messages', 'tools', 'temperature', 'max_tokens', 'tool_choice', 'parallel_tool_calls')), [])
+        self.assertTrue(any('/ep0001/' in x for x in text), 'the working folder Pi announces is the neutral one (this proves the scan sees it)')
+        row = r.rows[0]
+        self.assertEqual(row['probe_facts']['leaks'], 0)
+        self.assertEqual(row['verdict'], 'pass')
+
+    def test_a_working_folder_that_names_the_fixture_is_refused_before_any_request(self):
+        import harness_bare_episode as ep
+        sent = []
+        with tempfile.TemporaryDirectory() as t:
+            bad = Path(t) / 'probe-s07-sudden-5d-0'
+            bad.mkdir()
+            with self.assertRaises(bc.BareCheckError):
+                ep.run_episode('s07-sudden-5d', FREE[0], 'openrouter', transports={'openrouter': lambda r: sent.append(r)},
+                               keys={'openrouter': 'k'}, workdir=bad, ledger_dir=bad / 'ledger', allowance_inr=1.0)
+        self.assertEqual(sent, [])
+
+
 class Independence(unittest.TestCase):
     def test_the_driver_imports_only_harness_modules_and_the_standard_library(self):
         tree = ast.parse((ROOT / 'src' / 'supplychainworld' / 'harness_bare_run.py').read_text())

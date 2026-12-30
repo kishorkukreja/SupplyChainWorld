@@ -2,8 +2,8 @@
  "bound": {
   "price_table_sha256": "cf15c1a9b7b769840e4c8ef316941fb2f190ce332cd54c9fd53bd421a4676d32",
   "rule_files_sha256": {
-   "scripts/harness_bare_episode.py": "83d97513fe5ee05b191950cc1425d26ca7a8b824e4237774ecf951c7c39f1cb8",
-   "scripts/harness_bare_run.py": "62058be3bd4d76f5e19b8476250803df4415146f0ac9fcc966e6c1dd334b5e17",
+   "scripts/harness_bare_episode.py": "7cc896a20e6de0d6332ec2df76318f3396ad45dc2aa4050462476036b79a3163",
+   "scripts/harness_bare_run.py": "7b44d029acdd06c3840a086cfa3841209f59a464bea430c20782d44b2d9a2f33",
    "src/supplychainworld/eval19.py": "fb4a7a3b7dd439f241626dc4d6101bf2ee3d4442454a78f22d6759ddafda92dc",
    "src/supplychainworld/harness_bare_check.py": "a55aad7b5336dbac580facb3355db84792768fe838692e8ec9bdfc5261db4b98",
    "src/supplychainworld/harness_bare_gate.py": "ebf5f97dfaef5c29e097cf656cbd8bf863fd7f3f1ad78175dcc5ce3733b0dd4d",
@@ -466,7 +466,7 @@
   "s07-warned-delayed-10d": 60,
   "s07-warned-no-delay-10d": 60
  },
- "plan_sha256": "614729fe7af6f5e18cc1759acc54fda85c62816540eac9799ce29be81557a984",
+ "plan_sha256": "5d35e361d44541f942d3bace334c3d8fb0797d317a61e8132e2ca1822fe36f39",
  "probe_fixture": "s07-sudden-5d",
  "purpose": "Check that stock Pi bare behaves, on the same world, checker, fixtures and models, close enough to the eval19-5 loop (v0.7) to serve as the baseline arm. A screen for breakage and large differences. Not a benchmark; no claim about model ability, generalization or training value.",
  "queue": [
@@ -973,7 +973,7 @@
   "allowance_inr": 200,
   "currency": "INR",
   "expected_sarvam_inr": 76.0,
-  "ledger_total_at_plan_inr": 160.426331,
+  "ledger_total_at_plan_inr": 167.041461,
   "openrouter": "free-tier models only, USD 0 ceiling, through the existing adapter",
   "rule": "the INR 10000 total across all runs, committed ledger config/sarvam_total_ledger.jsonl",
   "run_cap": "the run may spend until the committed ledger holds ledger_total_at_plan_inr + allowance_inr; the start is this recorded figure, so a crash and restart forgive nothing"

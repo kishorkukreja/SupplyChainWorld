@@ -59,3 +59,9 @@ step), two claimants including a race, push failure and a moved remote, crash an
 allowance exhaustion, checkpoint pause and ack, integrity, harness-loss and provider-stop stops, probe exclusion and the translated retry,
 a property test over random crash points, and AST checks that the driver and script never name the go file or a gate-free transport.
 No live call and no key are used.
+
+## Run log
+
+- Run `878b4e0c0956` (plan `614729fe…a984`) was stopped by the owner's session at about 15:28 UTC on 2026-12-30, during the short checks. The launch script named each episode's working folder after the fixture id and the model, Pi tells the model its working folder in every request, and the leak scan flagged every request. Recorded Sarvam spend was about INR 6.61 (ledger 160.43 to 167.04, including one interrupted probe at worst-case price). It counts toward the INR 10000 total but not toward the allowance of any later plan, which starts from the ledger total recorded in that plan (167.04 for the current plan).
+- The probes still showed real tool calling with Pi bare: sarvam-105b 11 accepted actions, glm5.3-flash 8, nemotron 9, all completed. Ernie took no action: OpenRouter answered every request with HTTP 404 ("This model is unavailable for free"), which is a provider-side change, not a tool-calling failure.
+- Fix (issue #125): neutral folder names `ep0001`..., a refusal in `run_episode` if the folder names the fixture, the model or a private marker, a test over the full real request through the launch script and driver, and removal of the stale claim file so a new run can start. Records of the stopped run stay under `evidence/harness-bare-check/runs/878b4e0c0956/`, unedited.
