@@ -31,7 +31,9 @@ REF = plan_script.reference_rows()
 PI = [dict(r, zero_quantity_accepted=0) for r in REF]          # the reference played as Pi rows: every Pi row states its zero-quantity count
 FEW = settings(max_examples=6, deadline=None)
 GOOD = {'plan': {'committed': True, 'hash_matches': True, 'bound_matches': True, 'expected_sarvam_inr': 76.0, 'allowance_inr': 9839.57,
-                   'ledger_total_at_plan_inr': 160.43, 'probe_first': True},
+                   'ledger_total_at_plan_inr': 160.43, 'probe_first': True,
+                   'providers': ['openrouter', 'sarvam']},
+        'models_free': {'checked': True, 'problems': []},
         'prices': {'confirmation_present': True, 'table_hash_matches': True, 'confirmed_age_days': 1.0},
         'ledger': {'opens': True, 'in_sync_with_origin_main': True, 'stop_events': 0, 'clean_worktree': True, 'remaining_inr': 9839.5,
                    'spent_inr': 160.5},

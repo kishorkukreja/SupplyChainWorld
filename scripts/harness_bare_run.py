@@ -68,7 +68,7 @@ def main(argv=None, *, transports=None, env=None):
     ap.add_argument('--takeover', action='store_true', help='resume a claim that is still marked active: the owner states the old container is gone')
     ap.add_argument('--standin-urls', help='JSON {provider: http://127.0.0.1:port/...}; loopback only (tests)')
     a = ap.parse_args(argv)
-    plan = json.loads((CHECK / 'plan.json').read_text())
+    plan = json.loads(gate.plan_path(env).read_text())                 # plan.json, or the plan named by SCW_BARE_PLAN (only the listed ones)
     reference = json.loads((CHECK / 'eval19_5_reference.json').read_text())['rows']
     gate_fn = (lambda: gate.check(env)) if env is not None else None
     if transports is None:

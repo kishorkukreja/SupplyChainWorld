@@ -3,11 +3,11 @@
   "price_table_sha256": "cf15c1a9b7b769840e4c8ef316941fb2f190ce332cd54c9fd53bd421a4676d32",
   "rule_files_sha256": {
    "scripts/harness_bare_episode.py": "3b4e7bcc45cb15287a889af389d612d052a10ddaecb3bae80a1d707aa0ec354e",
-   "scripts/harness_bare_run.py": "3a107c11a8577f5d2c262204aeee33339c406f030a0b4d4f4853c961845bb5d8",
+   "scripts/harness_bare_run.py": "a883c222251c9bf5dd7feeaca06640770be33dbe0d7bfbcae3de4e020a29522c",
    "src/supplychainworld/eval19.py": "fb4a7a3b7dd439f241626dc4d6101bf2ee3d4442454a78f22d6759ddafda92dc",
-   "src/supplychainworld/harness_bare_check.py": "9d8f09c65a06e2005893f64f814a580066bf464b7c5fdb644fe1f284383fc315",
-   "src/supplychainworld/harness_bare_gate.py": "ebf5f97dfaef5c29e097cf656cbd8bf863fd7f3f1ad78175dcc5ce3733b0dd4d",
-   "src/supplychainworld/harness_bare_run.py": "8e7e43d40153c085151c911f540e76183b34364b037f2de7c6b72357261caf99",
+   "src/supplychainworld/harness_bare_check.py": "25934fc312e3acf1622aa47122feaaac80ca70b082d10c011057ae0bc0a968b0",
+   "src/supplychainworld/harness_bare_gate.py": "ce3df942ca66a1d6fab1ca51271eab0702fd9ed2fdec9b994101441adbe66cf7",
+   "src/supplychainworld/harness_bare_run.py": "7f79efe5cb5ef5cc64c91481b8cee7ad233ff691ff7c37399c5ecc7f87d5b1bd",
    "src/supplychainworld/harness_config.py": "a6e39afb04ec777119409be30d06de9fe2d0873e9f0440109af189c403770028",
    "src/supplychainworld/harness_live_transport.py": "6d0eb4a5b9ebd4cfd9f945efaaaa206f7417668fad8edf1508d44248b9b5d7ec",
    "src/supplychainworld/harness_mcp.py": "da03a7f709fbbe8205ab7f286a0a08f9b054ef4f4b0df784fc3bdc728cc41ae8",
@@ -503,7 +503,7 @@
   "s07-warned-delayed-10d": 60,
   "s07-warned-no-delay-10d": 60
  },
- "plan_sha256": "ae9c0d607ddb39182835ff0d227b9d4abfcbf459e0c50b749ee2b8dc3e06483d",
+ "plan_sha256": "150b62006595b7113a89f7e57d73770dafada77ffe0ca4cf28a2203f57c38a43",
  "probe_fixture": "s07-sudden-5d",
  "purpose": "Check that stock Pi bare behaves, on the same world, checker, fixtures and models, close enough to the eval19-5 loop (v0.7) to serve as the baseline arm. A screen for breakage and large differences. Not a benchmark; no claim about model ability, generalization or training value.",
  "queue": [

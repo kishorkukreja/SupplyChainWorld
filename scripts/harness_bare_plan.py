@@ -22,6 +22,10 @@ CHECK = ROOT / 'evidence' / 'harness-bare-check'
 BOUND_FILES = gate.BOUND_FILES
 FREE_REF_MODELS = tuple(m['id'] for m in bc.MODELS if m['provider'] == 'openrouter' and m['id'] != 'prime-intellect/intellect-4:free')
 REFERENCE, DRY_RUN, PLAN = CHECK / 'eval19_5_reference.json', CHECK / 'dry_run.json', CHECK / 'plan.json'
+FOLLOW_UP_PLAN = CHECK / 'plan_followup_1.json'
+FIRST_RUN = {'run_id': '3ed5391d2b8b', 'plan_sha256': '1f797458e1dab035c6828c141a083d1cc516b28817a7e655ff86d047a02ddd08'}
+# the committed dry run has no entry for Flint v1.1; its request bytes are the same as Flint v1.0's (same provider, same Pi, same prompt): an ESTIMATE
+DRY_RUN_STAND_IN = {'recursive/flint-v1.1:free': 'recursive/flint-v1.0:free'}
 
 
 def sha(path):
@@ -36,19 +40,20 @@ def reference_rows():
     return out
 
 
-def estimate():
+def estimate(models=None):
+    models = bc.MODELS if models is None else models
     ref = json.loads(REFERENCE.read_text())['rows']
     dry = {(e['model'], e['fixture_id']): e for e in json.loads(DRY_RUN.read_text())['episodes']}
     rows, per_model = [], {}
     has_ref = {r['model'] for r in ref}
-    for m in bc.MODELS:
+    for m in models:
         cells = {}
         for f in bc.FIXTURES:
             if m['id'] in has_ref:
                 rs = [r for r in ref if r['model'] == m['id'] and r['fixture_id'] == f]
             else:       # no eval19-5 rows (Intellect 4): borrow the other free models' calls and tokens for this fixture; free, so only the call count matters. An ESTIMATE
                 rs = [r for r in ref if r['fixture_id'] == f and r['model'] in FREE_REF_MODELS]
-            d = dry[(m['id'], f)]
+            d = dry[(DRY_RUN_STAND_IN.get(m['id'], m['id']), f)]
             cells[f] = {'ref': rs, 'bytes': d['request_bytes']}
         ratio = bc.calibrate_bytes_per_token({f: c['bytes'][0] for f, c in cells.items()},
                                              {f: statistics.mean(r['first_call_prompt_tokens'] for r in c['ref']) for f, c in cells.items()})
@@ -87,9 +92,14 @@ def estimate():
                          'billed as output on Sarvam and are inside the eval19-5 completion counts'}
 
 
-def limits(ref):
-    ids = {m['id'] for m in bc.MODELS}
+def limits(ref, models=None):
+    ids = {m['id'] for m in (bc.MODELS if models is None else models)}
     ref = [r for r in ref if r['model'] in ids]           # only the models that are in this run and have eval19-5 rows are compared
+    if not ref:                      # the follow-up: no model of the plan has eval19-5 rows, so nothing is compared
+        return {'compared_models': [], 'cells_with_a_scored_reference_episode': 0,
+                'not_compared': sorted(ids), 'reading': 'No model of this plan has eval19-5 rows (they are new models), so nothing is compared with the old '
+                'harness and the rule cannot give a verdict other than `incomplete`. The records are a first look: integrity (checker, replay, leaks) '
+                'and what each model did with Pi bare.'}
     n = len(ref)
     cells = len({(r['model'], r['fixture_id']) for r in ref if r['scored']})
     out = {'cells_with_a_scored_reference_episode': cells, 'compared_models': sorted({r['model'] for r in ref}),
@@ -108,21 +118,31 @@ def limits(ref):
     return out
 
 
-def build(ledger_total=None):
+def build(ledger_total=None, follow_up=False):
     """`ledger_total` is the committed ledger total the plan is made from; left out it is the ledger of today. A test that rebuilds a committed
     plan passes the plan's own recorded total, because the ledger moves on after a plan is made."""
     ref = reference_rows()
-    est = estimate()
+    models = bc.FOLLOW_UP_MODELS if follow_up else bc.MODELS
+    est = estimate(models)
+    extra = {}
+    if follow_up:
+        extra = {'models': models, 'follow_up': {
+            'of_run': FIRST_RUN['run_id'], 'of_plan_sha256': FIRST_RUN['plan_sha256'],
+            'why': 'the first run did not test these models: Intellect 4 was rate-limited (HTTP 429), Flint v1.0 was gone from the free list (HTTP 404); '
+                   'Flint v1.1 is used by its exact id. Neither has eval19-5 rows, so this run is a first look at two new models and cannot lift the '
+                   'first run\'s comparable cells; the first run\'s verdict stays `incomplete`.'}}
     return bc.build_plan(expected_sarvam_inr=est['expected_sarvam_inr_probes_plus_full'], estimate=est, reference_sha256=sha(REFERENCE),
-                         dry_run_sha256=sha(DRY_RUN), limits=limits(ref),
-                         rule_files_sha256={f: sha(ROOT / f) for f in BOUND_FILES}, price_table_sha256=sat.price_table_hash(), ledger_total_at_plan_inr=sat.committed_total_spent() if ledger_total is None else ledger_total)
+                         dry_run_sha256=sha(DRY_RUN), limits=limits(ref, models),
+                         rule_files_sha256={f: sha(ROOT / f) for f in BOUND_FILES}, price_table_sha256=sat.price_table_hash(),
+                         ledger_total_at_plan_inr=sat.committed_total_spent() if ledger_total is None else ledger_total, **extra)
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--write')
+    ap.add_argument('--follow-up', action='store_true', help='the plan for the models the first run did not test (writes plan_followup_1.json)')
     a = ap.parse_args()
-    plan = build()
+    plan = build(follow_up=a.follow_up)
     text = json.dumps(plan, indent=1, sort_keys=True) + '\n'
     if a.write:
         Path(a.write).write_text(text)
