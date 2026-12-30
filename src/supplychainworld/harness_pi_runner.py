@@ -50,6 +50,15 @@ def write_agent_dir(agent_dir, *, base_url, model_id, mcp_command, mcp_args, mcp
     (agent_dir / 'mcp.json').write_text(json.dumps({'mcpServers': servers}, indent=2))
 
 
+def child_env(environ):
+    """The environment Pi's process gets: everything except names that look like a key, token, secret, password, credential, auth or git
+    setting, and the proxy variables. A name filter is a best effort: the real keys live only in the model shim, never in this process's
+    environment for Pi."""
+    return {k: v for k, v in environ.items()
+            if not any(w in k.upper() for w in ('KEY', 'TOKEN', 'SECRET', 'PASSWORD', 'CREDENTIAL', 'AUTH', 'GIT_'))
+            and k not in ('HTTP_PROXY', 'HTTPS_PROXY', 'http_proxy', 'https_proxy')}
+
+
 class PiError(RuntimeError):
     pass
 
@@ -104,8 +113,7 @@ class PiRpcSession:
         return json.loads((self.agent_dir / 'models.json').read_text())['providers'][PROVIDER]['models'][0]['id']
 
     def __enter__(self):
-        env = {k: v for k, v in os.environ.items()
-               if not k.endswith('_API_KEY') and not k.endswith('_TOKEN') and k not in ('HTTP_PROXY', 'HTTPS_PROXY', 'http_proxy', 'https_proxy')}
+        env = child_env(os.environ)
         env['PI_OFFLINE'] = '1'
         env['NO_PROXY'] = '127.0.0.1,localhost'
         env.update(self.extra_env)

@@ -94,6 +94,7 @@ class Fake:
             inr = self.per_step.get(step['model'], 1.0)
             with open(self.ledger, 'a') as f:
                 f.write(json.dumps({'inr': inr}) + '\n')
+            budget.note_sarvam_requests(requests)               # run_episode counts the requests itself
         facts = dict(GOOD_PROBE, spent_inr=inr)
         row = None
         if step['kind'] == 'episode':
@@ -217,11 +218,11 @@ class ThePushFailing(Base):
         class Flaky(run.Remote):
             pushes = 0
 
-            def commit_and_push(self, rels, message):
+            def commit_and_push(self, rels, message, verify=()):
                 Flaky.pushes += 1
                 if Flaky.pushes == 4:
                     raise run.PushFailed('simulated')
-                super().commit_and_push(rels, message)
+                super().commit_and_push(rels, message, verify)
 
         fake = Fake(self.repo)
         with self.assertRaises(run.PushFailed):
@@ -259,7 +260,7 @@ class CrashAndResume(Base):
         fresh = self.env.clone()                            # a new container: only what was pushed exists
         f2 = Fake(fresh)
         self.assertAlmostEqual(f2.spent() - BASE, 6.0)      # the six finished Sarvam steps are in the pushed ledger
-        r2 = make_run(self.env, fresh, f2, queue=q, resume_run_id=run_id)
+        r2 = make_run(self.env, fresh, f2, queue=q, resume_run_id=run_id, ack_takeover=True)
         r2.run()
         done = [(c[0], c[1], c[2], c[4]) for c in fake.calls[:-1]] + [(c[0], c[1], c[2], c[4]) for c in f2.calls]
         self.assertEqual(len(done), len(q))
@@ -274,7 +275,7 @@ class CrashAndResume(Base):
         other = self.env.clone()
         for rid in ('deadbeef0000', None):
             with self.assertRaises(run.RunStopped):
-                make_run(self.env, other, Fake(other), queue=queue_of(SARVAM[0]), resume_run_id=rid or 'x').run()
+                make_run(self.env, other, Fake(other), queue=queue_of(SARVAM[0]), resume_run_id=rid or 'x', ack_takeover=True).run()
 
     def test_a_restart_forgives_no_spend(self):
         q = queue_of(SARVAM[0])
@@ -284,7 +285,7 @@ class CrashAndResume(Base):
             r1.run()
         fresh = self.env.clone()
         f2 = Fake(fresh, per_step={SARVAM[0]: 60.0})
-        r2 = make_run(self.env, fresh, f2, queue=q, resume_run_id=r1.state['run_id'])
+        r2 = make_run(self.env, fresh, f2, queue=q, resume_run_id=r1.state['run_id'], ack_takeover=True)
         with self.assertRaises(run.RunStopped) as cm:
             r2.run()
         self.assertEqual(cm.exception.reason, 'not_started')
@@ -315,11 +316,11 @@ class TheStops(Base):
         self.assertEqual(self.claim()['status'], 'paused_checkpoint')
         no_ack = Fake(self.env.clone())
         with self.assertRaises(run.RunStopped) as cm:
-            make_run(self.env, no_ack.ledger.parents[1], no_ack, queue=q, resume_run_id=r1.state['run_id']).run()
+            make_run(self.env, no_ack.ledger.parents[1], no_ack, queue=q, resume_run_id=r1.state['run_id'], ack_takeover=True).run()
         self.assertEqual(cm.exception.reason, 'checkpoint_unacknowledged')
         self.assertEqual(no_ack.calls, [])
         ack = Fake(self.env.clone(), per_step={SARVAM[1]: 0.5})
-        make_run(self.env, ack.ledger.parents[1], ack, queue=q, resume_run_id=r1.state['run_id'], ack_checkpoint=True).run()
+        make_run(self.env, ack.ledger.parents[1], ack, queue=q, resume_run_id=r1.state['run_id'], ack_checkpoint=True, ack_takeover=True).run()
         self.assertEqual(len(ack.calls), 11)                # only the second model's steps; the checkpoint does not fire again
 
     def test_an_infeasible_scored_episode_stops_everything_and_cannot_be_restarted(self):
@@ -397,6 +398,157 @@ class TheProbes(Base):
         self.assertEqual(len(fake.calls), 2)
 
 
+class TheReviewersFindings(Base):
+    """Each test reproduces something the fresh reviewer broke and asserts it now stops or is refused."""
+
+    def test_a_failing_commit_is_an_error_not_a_claim(self):
+        hook = self.repo / '.git' / 'hooks' / 'pre-commit'
+        hook.write_text('#!/bin/sh\nexit 1\n')
+        hook.chmod(0o755)
+        fake = Fake(self.repo)
+        with self.assertRaises(run.PushFailed):
+            make_run(self.env, self.repo, fake, queue=queue_of(SARVAM[0])).run()
+        self.assertEqual(fake.calls, [])
+        self.assertIsNone(self.claim())
+
+    def test_resuming_a_claim_that_is_still_active_needs_the_takeover_statement(self):
+        fake = Fake(self.repo)
+        r1 = make_run(self.env, self.repo, fake, queue=queue_of(SARVAM[0]))
+        r1.start()
+        other = self.env.clone()
+        f2 = Fake(other)
+        with self.assertRaises(run.RunStopped) as cm:
+            make_run(self.env, other, f2, queue=queue_of(SARVAM[0]), resume_run_id=r1.state['run_id']).run()
+        self.assertEqual(cm.exception.reason, 'takeover_unacknowledged')
+        self.assertEqual(f2.calls, [])
+
+    def test_one_sarvam_episode_never_gets_more_than_the_episode_cap(self):
+        b = bc.RunBudget.from_plan(PLAN)
+        self.assertEqual(b.episode_cap(BASE), bc.EPISODE_CAP_INR)
+        self.assertAlmostEqual(b.episode_cap(BASE + 195), 5.0)
+        self.assertEqual(b.episode_cap(BASE + 200), 0.0)
+        self.assertIn('budget.episode_cap(', (ROOT / 'scripts' / 'harness_bare_episode.py').read_text())
+
+    def test_a_remote_that_cannot_be_read_is_never_read_as_having_no_claim(self):
+        first = make_run(self.env, self.repo, Fake(self.repo), queue=queue_of(SARVAM[0]))
+        first.start()
+        other = self.env.clone()
+        fb = Fake(other)
+
+        class Broken(run.Remote):
+            def _git(self, *args, check=True):
+                out = super()._git(*args, check=check)
+                if args[0] == 'show' and args[-1].endswith(run.CLAIM_REL):
+                    out.returncode = 128
+                return out
+
+        with self.assertRaises(run.RunStopped) as cm:
+            make_run(self.env, other, fb, queue=queue_of(SARVAM[0]), remote=Broken(other)).run()
+        self.assertEqual(cm.exception.reason, 'remote_unreadable')
+        self.assertEqual(fb.calls, [])
+        self.assertEqual(self.claim()['run_id'], first.state['run_id'])
+
+    def test_an_unexpected_error_after_a_spend_still_pushes_the_spend_and_leaves_the_run_resumable(self):
+        fake = Fake(self.repo)
+        r = run.Run(PLAN, repo=self.repo, remote=run.Remote(self.repo), episode_fn=fake, reference_rows=REF, ledger_path=self.repo / LEDGER_REL,
+                    row_fn=lambda r_, rep: dict(r_['row'], repeat=rep), probe_facts_fn=lambda r_: r_['nope'], queue=queue_of(SARVAM[0]),
+                    spent_fn=fake.spent, gate_fn=OK_GATE)
+        with self.assertRaises(KeyError):
+            r.run()
+        self.assertEqual(len((self.env.origin_file(LEDGER_REL) or '').splitlines()), 2)       # the seed line and the one spent episode
+        self.assertEqual(self.claim()['status'], 'active')
+
+    def test_the_checkpoint_is_not_skipped_when_the_container_died_just_before_it(self):
+        est = PLAN['estimate']['per_model'][SARVAM[0]]
+        per = {SARVAM[0]: (est['inr_probe_est'] + est['inr_full_set_est']) * 2.5 / 11}
+        q = queue_of(SARVAM[0], SARVAM[1])
+        killed = Fake(self.repo, per_step=per)
+        r1 = make_run(self.env, self.repo, killed, queue=q)
+
+        original = r1._maybe_checkpoint
+
+        def die(step):
+            if step is [x for x in q if x['model'] == step['model']][-1]:
+                raise RuntimeError('killed before the checkpoint')
+            original(step)
+        r1._maybe_checkpoint = die
+        with self.assertRaises(RuntimeError):
+            r1.run()
+        fresh = self.env.clone()
+        f2 = Fake(fresh, per_step=per)
+        with self.assertRaises(run.RunStopped) as cm:
+            make_run(self.env, fresh, f2, queue=q, resume_run_id=r1.state['run_id'], ack_takeover=True).run()
+        self.assertEqual(cm.exception.reason, 'checkpoint')
+        self.assertEqual(f2.calls, [])
+
+    def test_an_unrelated_local_commit_is_never_published(self):
+        (self.repo / 'evil.txt').write_text('unreviewed')
+        git(self.repo, 'add', '-A')
+        git(self.repo, 'commit', '-q', '-m', 'local only')
+        fake = Fake(self.repo)
+        with self.assertRaises(run.PushFailed):
+            make_run(self.env, self.repo, fake, queue=queue_of(SARVAM[0])).run()
+        self.assertIsNone(self.env.origin_file('evil.txt'))
+        self.assertEqual(fake.calls, [])
+
+    def test_a_ledger_that_was_lowered_or_rewritten_is_not_pushed_and_stops_the_run(self):
+        fake = Fake(self.repo)
+
+        def before(step):
+            if len(fake.calls) == 2:
+                fake.ledger.write_text(json.dumps({'inr': 0.0}) + '\n')           # the spend of the first two episodes is gone from this copy
+        fake.before = before
+        with self.assertRaises(run.RunStopped) as cm:
+            make_run(self.env, self.repo, fake, queue=queue_of(SARVAM[0])).run()
+        self.assertEqual(cm.exception.reason, 'ledger')
+        self.assertEqual(len((self.env.origin_file(LEDGER_REL) or '').splitlines()), 3)      # still the seed line and the two real episodes
+
+    def test_a_free_model_that_reports_a_cost_stops_the_whole_run(self):
+        fake = Fake(self.repo, patch=lambda s, tr, r: s['kind'] == 'episode' and r.update(
+            stop='provider_stopped: a non-zero cost was reported; the USD ceiling is 0'))
+        with self.assertRaises(run.RunStopped) as cm:
+            make_run(self.env, self.repo, fake, queue=queue_of(FREE[0], FREE[1])).run()
+        self.assertEqual(cm.exception.reason, 'openrouter_cost')
+        self.assertEqual([c for c in fake.calls if c[0] == FREE[1]], [])
+
+    def test_the_request_count_is_the_one_run_episode_makes_and_survives_a_restart(self):
+        fake = Fake(self.repo, crash_at=5)
+        r1 = make_run(self.env, self.repo, fake, queue=queue_of(SARVAM[0]))
+        with self.assertRaises(RuntimeError):
+            r1.run()
+        self.assertEqual(r1.budget.sarvam_requests, 4 * 20)
+        fresh = self.env.clone()
+        r2 = make_run(self.env, fresh, Fake(fresh), queue=queue_of(SARVAM[0]), resume_run_id=r1.state['run_id'], ack_takeover=True)
+        r2.start()
+        self.assertEqual(r2.budget.sarvam_requests, 4 * 20)
+
+    def test_a_run_allowance_above_the_code_limit_cannot_build_a_budget(self):
+        for bad in (200.01, 9000, 0, -1, float('nan')):
+            with self.assertRaises(bc.BareCheckError):
+                bc.RunBudget(bad, BASE)
+
+    def test_a_crash_while_the_translated_retry_probe_runs_repeats_both_probes(self):
+        def patch(step, translation, result):
+            if step['kind'] == 'probe' and translation is None:
+                result['probe'] = dict(result['probe'], accepted_actions=0)
+        fake = Fake(self.repo, patch=patch, crash_at=2)
+        r1 = make_run(self.env, self.repo, fake, queue=queue_of(FREE[0]))
+        with self.assertRaises(RuntimeError):
+            r1.run()
+        fresh = self.env.clone()
+        f2 = Fake(fresh, patch=patch)
+        make_run(self.env, fresh, f2, queue=queue_of(FREE[0]), resume_run_id=r1.state['run_id'], ack_takeover=True).run()
+        self.assertEqual([c[3] for c in f2.calls if c[1] == 'probe'], [None, run.TRANSLATION])
+
+    def test_the_stand_ins_never_get_a_real_key_and_pi_never_gets_a_secret_looking_variable(self):
+        import harness_bare_run as script
+        from supplychainworld import harness_pi_runner as pr
+        self.assertEqual(set(script.choose_keys(True, {'SARVAM_API_KEY': 'real'}).values()), {'standin'})
+        env = pr.child_env({'PATH': '/bin', 'HOME': '/h', 'SARVAM_KEY': 'a', 'SCW_SECRET': 'b', 'GIT_ASKPASS': 'c', 'MY_PASSWORD': 'd',
+                            'OPENROUTER_API_KEY': 'e', 'GH_TOKEN': 'f', 'HTTPS_PROXY': 'g', 'SSH_AUTH_SOCK': 'h', 'LANG': 'C'})
+        self.assertEqual(set(env), {'PATH', 'HOME', 'LANG'})
+
+
 class Independence(unittest.TestCase):
     def test_the_driver_imports_only_harness_modules_and_the_standard_library(self):
         tree = ast.parse((ROOT / 'src' / 'supplychainworld' / 'harness_bare_run.py').read_text())
@@ -412,7 +564,8 @@ class Independence(unittest.TestCase):
 
     def test_the_driver_never_names_the_go_file_the_live_builders_or_a_key(self):
         text = (ROOT / 'src' / 'supplychainworld' / 'harness_bare_run.py').read_text()
-        for word in ('owner_go', 'build_live_transports', '_build_live', 'api_key', 'Authorization', 'SARVAM_API_KEY', '_test_mode', '.override('):
+        for word in ('owner_go', 'build_live_transports', '_build_live', 'api_key', 'Authorization', 'SARVAM_API_KEY', '_test_mode', '.override(',
+                     'push --force', "'-f'", '--force'):
             self.assertNotIn(word, text, word)
 
     def test_the_launch_script_never_writes_the_go_file_or_the_price_confirmation_and_never_builds_a_gate_free_live_transport(self):
@@ -455,7 +608,7 @@ class Properties(unittest.TestCase):
             repo, run_id, executed = env.clone(), None, []
             for crash in sorted(crashes) + [None]:
                 fake = Fake(repo, crash_at=crash)
-                r = make_run(env, repo, fake, queue=q, resume_run_id=run_id)
+                r = make_run(env, repo, fake, queue=q, resume_run_id=run_id, ack_takeover=True)
                 try:
                     r.run()
                 except RuntimeError:

@@ -54,6 +54,16 @@ KEPT_RESPONSE_HEADERS = ('retry-after', 'content-type')
 _BUILD = object()
 
 
+def _no_duplicate_keys(pairs):
+    """A body that names a key twice is refused: servers differ on which one wins, and the check reads only the last."""
+    out = {}
+    for k, v in pairs:
+        if k in out:
+            raise ValueError('duplicate key')
+        out[k] = v
+    return out
+
+
 class TransportRefused(RuntimeError):
     pass
 
@@ -154,7 +164,7 @@ class HttpTransport:
         if _clean_headers(request.get('headers')) is None:
             return 'the headers are not exactly Content-Type and a Bearer Authorization'
         try:
-            parsed = json.loads(body)
+            parsed = json.loads(body, object_pairs_hook=_no_duplicate_keys)
         except (ValueError, RecursionError):
             return 'the body is not a JSON object'
         if not isinstance(parsed, dict) or set(parsed) - BODY_KEYS:

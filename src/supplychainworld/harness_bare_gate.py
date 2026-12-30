@@ -31,7 +31,7 @@ BOUND_FILES = ('src/supplychainworld/harness_bare_check.py', 'src/supplychainwor
                'src/supplychainworld/sarvam_adapter.py', 'src/supplychainworld/llm_adapter.py', 'src/supplychainworld/eval19.py',
                'src/supplychainworld/harness_pi_runner.py', 'src/supplychainworld/harness_config.py', 'src/supplychainworld/harness_mcp.py',
                'src/supplychainworld/harness_live_transport.py', 'scripts/harness_bare_episode.py',
-               'src/supplychainworld/harness_bare_run.py', 'scripts/harness_bare_run.py')
+               'src/supplychainworld/harness_bare_run.py', 'scripts/harness_bare_run.py', 'src/supplychainworld/llm_adapter_v2.py')
 PROXY_FLAG = 'SCW_OPENROUTER_VIA_PROXY'
 
 

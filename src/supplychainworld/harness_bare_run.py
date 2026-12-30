@@ -58,7 +58,10 @@ class Remote:
         self._run = runner or self._git
 
     def _git(self, *args, check=True):
-        out = subprocess.run(['git', *args], cwd=self.repo, capture_output=True, text=True, timeout=180)
+        try:
+            out = subprocess.run(['git', *args], cwd=self.repo, capture_output=True, text=True, timeout=180)
+        except (OSError, subprocess.SubprocessError) as exc:
+            raise PushFailed('git %s could not run (%s)' % (args[0], exc.__class__.__name__)) from exc
         if check and out.returncode != 0:
             raise PushFailed('git %s failed' % args[0])              # only the sub-command: never output that could carry a URL or a token
         return out
@@ -67,20 +70,43 @@ class Remote:
         self._run('fetch', self.remote, self.branch)
 
     def remote_file(self, rel):
+        """The file's text on the remote branch, or None if the path is absent there. Any failure to LIST or READ is an error, never 'absent'."""
         self.fetch()
-        out = self._run('show', '%s/%s:%s' % (self.remote, self.branch, rel), check=False)
-        return out.stdout if out.returncode == 0 else None
+        ref = '%s/%s' % (self.remote, self.branch)
+        tree = self._run('ls-tree', ref, '--', rel, check=False)
+        if tree.returncode != 0:
+            raise RunStopped('remote_unreadable', 'cannot list %s on the remote; not assuming it is absent' % rel)
+        if not tree.stdout.strip():
+            return None
+        out = self._run('show', '%s:%s' % (ref, rel), check=False)
+        if out.returncode != 0:
+            raise RunStopped('remote_unreadable', 'cannot read %s on the remote; not assuming it is absent' % rel)
+        return out.stdout
 
-    def commit_and_push(self, rels, message):
-        """Commit exactly `rels` and push HEAD to the remote branch if it is a fast-forward of what the remote holds. Raises PushFailed."""
+    def commit_and_push(self, rels, message, verify=()):
+        """Commit exactly `rels` on top of the remote's tip and push. This copy must BE the remote tip first (so no unrelated local commit
+        or branch is published), a failing commit is an error, and after the push the files in `verify` must read back from the remote
+        exactly as they are here. Raises PushFailed."""
         self.fetch()
-        ancestor = self._run('merge-base', '--is-ancestor', '%s/%s' % (self.remote, self.branch), 'HEAD', check=False)
-        if ancestor.returncode != 0:
-            raise PushFailed('the remote has commits this copy does not (another run, or someone pushed)')
+        ref = '%s/%s' % (self.remote, self.branch)
+        head = self._run('rev-parse', 'HEAD').stdout.strip()
+        tip = self._run('rev-parse', ref).stdout.strip()
+        if not head or head != tip:
+            raise PushFailed('this copy is not at the remote tip (the remote moved, or this copy has commits of its own)')
         self._run('add', '--', *rels)
-        self._run('-c', 'user.name=pi-bare-check', '-c', 'user.email=pi-bare-check@invalid', 'commit', '-q', '-m', message, '--', *rels,
-                  check=False)                                       # nothing to commit is fine
+        staged = self._run('diff', '--cached', '--quiet', '--', *rels, check=False)
+        if staged.returncode == 1:
+            self._run('-c', 'user.name=pi-bare-check', '-c', 'user.email=pi-bare-check@invalid', 'commit', '-q', '-m', message, '--', *rels)
+        elif staged.returncode != 0:
+            raise PushFailed('git diff could not tell whether there is anything to commit')
         self._run('push', '-q', self.remote, 'HEAD:refs/heads/%s' % self.branch)
+        for rel in verify:
+            try:
+                theirs = self.remote_file(rel)
+            except RunStopped as exc:
+                raise PushFailed('the pushed file cannot be read back') from exc
+            if theirs is None or theirs != (self.repo / rel).read_text():
+                raise PushFailed('the remote does not hold what was just pushed (%s)' % rel)
 
 
 def _utc():
@@ -105,7 +131,7 @@ class Run:
     and may raise `bc.BareCheckError` for a Sarvam step that must not start. `reference_rows` are the eval19-5 rows."""
 
     def __init__(self, plan, *, repo, remote, episode_fn, reference_rows, ledger_path, row_fn, probe_facts_fn, queue=None, spent_fn=None,
-                 resume_run_id=None, ack_checkpoint=False, gate_fn=None):
+                 resume_run_id=None, ack_checkpoint=False, ack_takeover=False, gate_fn=None):
         if plan.get('plan_sha256') != bc.plan_hash(plan):
             raise RunStopped('plan_hash', 'the plan hash does not match its content')
         self.plan, self.repo, self.remote, self.episode_fn = plan, Path(repo), remote, episode_fn
@@ -114,8 +140,9 @@ class Run:
         self.spent_fn = spent_fn or (lambda: sat.status()['spent_inr'])
         self.row_fn, self.probe_facts_fn = row_fn, probe_facts_fn
         self.resume_run_id, self.ack_checkpoint, self._gate = resume_run_id, bool(ack_checkpoint), gate_fn
+        self.ack_takeover = bool(ack_takeover)
         self.budget = bc.RunBudget.from_plan(plan)
-        self.state, self.rows, self.run_dir, self.claimed = None, [], None, False
+        self.state, self.rows, self.run_dir, self.claimed, self._max_spent = None, [], None, False, 0.0
 
     # ------------------------------------------------------------------ claim and state
     def _claim_doc(self, status):
@@ -152,6 +179,9 @@ class Run:
                 raise RunStopped('resume_mismatch', 'the claim on the remote is not this run of this plan')
             if claim['status'] not in ('active', 'paused_checkpoint'):
                 raise RunStopped('resume_mismatch', 'the claim says the run is %s' % claim['status'])
+            if claim['status'] == 'active' and not self.ack_takeover:
+                raise RunStopped('takeover_unacknowledged', 'the claim is active: the container holding it may still be running. Resuming needs the '
+                                 'owner\'s statement that it is gone (--takeover), because it can still finish an episode that spends')
             if claim['status'] == 'paused_checkpoint' and not self.ack_checkpoint:
                 raise RunStopped('checkpoint_unacknowledged', 'the run paused at the checkpoint; resuming needs the owner\'s decision')
             run_id, epoch = claim['run_id'], claim['epoch'] + 1
@@ -184,8 +214,14 @@ class Run:
             claim = self._read_claim()
             if claim is None or claim['run_id'] != self.state['run_id'] or claim['epoch'] != self.state['epoch']:
                 raise RunStopped('claim_lost', 'the claim on the remote is no longer ours')
+        theirs = self.remote.remote_file(self.ledger_rel)
+        mine = (self.repo / self.ledger_rel).read_text().splitlines()
+        if theirs is None or mine[:len(theirs.splitlines())] != theirs.splitlines():
+            raise RunStopped('ledger', 'the ledger here is not an extension of the remote one (it was lowered or rewritten); not pushing it')
         rels = [CLAIM_REL, str(self.run_dir.relative_to(self.repo)), self.ledger_rel]
-        self.remote.commit_and_push(rels, 'Pi bare check run %s: %s' % (self.state['run_id'], message))
+        verify = [CLAIM_REL, self.ledger_rel, str((self.run_dir / 'state.json').relative_to(self.repo)),
+                  str((self.run_dir / 'rows.jsonl').relative_to(self.repo))]
+        self.remote.commit_and_push(rels, 'Pi bare check run %s: %s' % (self.state['run_id'], message), verify=verify)
         self.claimed = True
 
     # ------------------------------------------------------------------ the loop
@@ -195,7 +231,10 @@ class Run:
         try:
             for step in self.queue:
                 key = (step['model'], step['fixture_id'], step['repeat'], step['kind'])
-                if key in done or step['model'] in self.state['excluded']:
+                if step['model'] in self.state['excluded']:
+                    continue
+                if key in done:
+                    self._maybe_checkpoint(step)                        # a crash between a model's last push and its checkpoint must not skip it
                     continue
                 self._step(step)
                 done.add(key)
@@ -204,6 +243,12 @@ class Run:
         except RunStopped as exc:
             if exc.reason not in ('push_failed', 'claim_lost'):                 # a failed push cannot be pushed again
                 self._stop(exc)
+            raise
+        except Exception:                                                       # anything else: save what was spent, leave the run resumable
+            try:
+                self._persist('active', 'interrupted by an unexpected error')
+            except RunStopped:
+                pass
             raise
 
     def _stop(self, exc):
@@ -216,8 +261,11 @@ class Run:
 
     def _spent(self):
         v = self.spent_fn()
-        if not isinstance(v, (int, float)) or isinstance(v, bool):
+        if not isinstance(v, (int, float)) or isinstance(v, bool) or v != v or v < 0 or v == float('inf'):
             raise RunStopped('ledger', 'the ledger total cannot be read; not assuming zero')
+        if v < self._max_spent:
+            raise RunStopped('ledger', 'the ledger total went down during the run; not forgiving spend')
+        self._max_spent = v
         return v
 
     def _step(self, step):
@@ -234,8 +282,7 @@ class Run:
         else:
             self._episode(step, result)
         if provider == 'sarvam':
-            self.budget.note_sarvam_requests(result.get('requests', 0))
-            try:
+            try:                                                        # (run_episode counts the Sarvam requests itself; not counted twice here)
                 self.budget.used(self._spent())                         # the ledger went down or cannot be read: the run stops
             except bc.BareCheckError as exc:
                 raise RunStopped('ledger', str(exc)) from exc
@@ -245,35 +292,42 @@ class Run:
                'repeat': step['repeat'], 'stop': result.get('stop'), 'requests': result.get('requests', 0),
                'inr': result.get('inr_this_episode', 0.0), 'utc': _utc()}
         row.update(extra)
-        self.rows.append(row)
         return row
 
     def _probe(self, step, result, translation):
+        """A probe is one or two episodes. Its rows and the model's translator setting are added together, after the last of them, so a
+        crash between the two probes repeats both."""
+        model = step['model']
         facts = self.probe_facts_fn(result)
         verdict, reasons = bc.probe_verdict(facts, step['provider'])
-        self._record(step, result, {'probe_facts': facts, 'verdict': verdict, 'reasons': reasons, 'translation': translation})
-        model = step['model']
+        rows = [self._record(step, result, {'probe_facts': facts, 'verdict': verdict, 'reasons': reasons, 'translation': translation})]
+        translated = False
         if verdict == 'retry_translated' and translation is None:
-            self.state['translated_models'].append(model)
-            self._persist('active', 'probe %s needs the translator' % model)
             retry = {'kind': 'probe', 'model': model, 'provider': step['provider'], 'fixture_id': step['fixture_id'], 'repeat': 0}
             result = self.episode_fn(retry, self.budget, TRANSLATION)
             facts = self.probe_facts_fn(result)
             verdict, reasons = bc.probe_verdict(facts, step['provider'])
-            self._record(retry, result, {'probe_facts': facts, 'verdict': verdict, 'reasons': reasons, 'translation': TRANSLATION,
-                                         'second_probe': True})
+            rows.append(self._record(retry, result, {'probe_facts': facts, 'verdict': verdict, 'reasons': reasons, 'translation': TRANSLATION,
+                                                     'second_probe': True}))
+            translated = verdict == 'pass'
+        self.rows.extend(rows)
+        if translated:
+            self.state['translated_models'].append(model)
         if verdict != 'pass':
             self.state['excluded'][model] = {'verdict': verdict, 'reasons': reasons}
         self._persist('active', 'probe %s: %s' % (model, verdict))
 
     def _episode(self, step, result):
         row = self.row_fn(result, step['repeat'])
-        self._record(step, result, {'row': row})
+        self.rows.append(self._record(step, result, {'row': row}))
         model = step['model']
         if row.get('harness_loss'):
             self.state['harness_losses'] += 1
         stops = self.state['provider_stops']
         stops[model] = stops.get(model, 0) + 1 if row.get('provider_loss') else 0
+        if 'non-zero cost' in str(result.get('stop') or ''):
+            self._persist('stopped', 'a free model reported a cost')
+            raise RunStopped('openrouter_cost', '%s reported a non-zero cost; the USD ceiling is 0, so the whole run stops' % model)
         if _hard(row):
             self._persist('stopped', 'integrity stop on %s %s' % (model, step['fixture_id']))
             raise RunStopped('integrity', '%s on %s repeat %d is infeasible, not replayable, leaking, or accepted a non-positive quantity'

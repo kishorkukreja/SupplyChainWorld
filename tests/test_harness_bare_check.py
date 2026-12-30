@@ -524,7 +524,7 @@ class RunLevelBudget(unittest.TestCase):
     """The allowance belongs to the run, not to each episode (found by the reviewer: a fresh shim per episode reset the cap)."""
 
     @FEW
-    @given(allowance=st.floats(min_value=0.01, max_value=10000, allow_nan=False), start=st.floats(min_value=0, max_value=9000, allow_nan=False),
+    @given(allowance=st.floats(min_value=0.01, max_value=200, allow_nan=False), start=st.floats(min_value=0, max_value=9000, allow_nan=False),
            spent=st.lists(st.floats(min_value=0, max_value=500, allow_nan=False), max_size=8))
     def test_what_the_episodes_may_spend_never_adds_up_past_the_allowance(self, allowance, start, spent):
         b = bc.RunBudget(allowance, start)

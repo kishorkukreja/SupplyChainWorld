@@ -42,10 +42,16 @@ def keys_from_env(env=None):
     return out
 
 
+def choose_keys(standin, env=None):
+    """Stand-in transports never see a real key."""
+    return {p: 'standin' for p in lt.PROVIDERS} if standin else keys_from_env(env)
+
+
 def main(argv=None, *, transports=None, env=None):
     ap = argparse.ArgumentParser()
     ap.add_argument('--resume')
     ap.add_argument('--ack-checkpoint', action='store_true')
+    ap.add_argument('--takeover', action='store_true', help='resume a claim that is still marked active: the owner states the old container is gone')
     ap.add_argument('--standin-urls', help='JSON {provider: http://127.0.0.1:port/...}; loopback only (tests)')
     a = ap.parse_args(argv)
     plan = json.loads((CHECK / 'plan.json').read_text())
@@ -53,7 +59,7 @@ def main(argv=None, *, transports=None, env=None):
     gate_fn = (lambda: gate.check(env)) if env is not None else None
     if transports is None:
         transports = lt.build_standin_transports(json.loads(a.standin_urls)) if a.standin_urls else lt.build_live_transports()
-    keys = keys_from_env(env)
+    keys = choose_keys(bool(a.standin_urls), env)
     scratch = Path(tempfile.mkdtemp(prefix='scw-bare-run-'))
 
     def episode_fn(step, budget, translation):
@@ -63,7 +69,7 @@ def main(argv=None, *, transports=None, env=None):
                               ledger_dir=d / 'ledger', budget=budget if step['provider'] == 'sarvam' else None, translation=translation)
 
     driver = run.Run(plan, repo=ROOT, remote=run.Remote(ROOT), episode_fn=episode_fn, reference_rows=reference, ledger_path=sat.COMMITTED_LEDGER_PATH,
-                     row_fn=ep.row_for_decide, probe_facts_fn=ep.probe_facts, resume_run_id=a.resume, ack_checkpoint=a.ack_checkpoint,
+                     row_fn=ep.row_for_decide, probe_facts_fn=ep.probe_facts, resume_run_id=a.resume, ack_checkpoint=a.ack_checkpoint, ack_takeover=a.takeover,
                      gate_fn=gate_fn)
     try:
         result = driver.run()

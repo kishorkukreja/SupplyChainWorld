@@ -109,7 +109,7 @@ def run_episode(fixture_id, model, provider, *, transports, keys, workdir, ledge
         ok, why = budget.may_start_sarvam_episode(sat.status()['spent_inr'], episode_request_cap(w.fixture_by_id(fixture_id)))
         if not ok:
             raise bc.BareCheckError('not started: %s' % why)
-        allowance_inr = budget.episode_allowance(sat.status()['spent_inr'])
+        allowance_inr = budget.episode_cap(sat.status()['spent_inr'])
     elif allowance_inr is None:
         allowance_inr = 1.0                                 # unused: an OpenRouter plan has no Sarvam model, so no INR can be reserved
     fixture = w.fixture_by_id(fixture_id)
