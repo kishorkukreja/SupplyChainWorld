@@ -26,7 +26,6 @@ PLAN, DOC = CHECK / 'plan.json', ROOT / 'docs' / 'harness-bare-check-plan.md'
 # the plans a run may be started from, by file name, with the document that quotes each plan's hash. Anything else is refused.
 PLAN_FILES = {'plan.json': 'harness-bare-check-plan.md', 'plan_followup_1.json': 'harness-bare-followup-1-plan.md'}
 PLAN_ENV = 'SCW_BARE_PLAN'
-MODEL_LIST_URL = 'https://openrouter.ai/api/v1/models'          # public: no key, no model call
 CONFIRMATION, GO = CHECK / 'price_table_confirmation.json', CHECK / 'owner_go.json'
 KEY_NAMES = ('SARVAM_API_KEY', 'OPENROUTER_API_KEY')
 # the code that judges, spends and starts the run: the plan records their hashes and the launch check recomputes them
@@ -50,19 +49,6 @@ def plan_path(env=None):
 
 def doc_path(env=None):
     return ROOT / 'docs' / PLAN_FILES[plan_path(env).name]
-
-
-def fetch_model_list(urlopen=None, timeout=30):
-    """The `data` list of OpenRouter's public models endpoint. One GET with no key and no model call. Any failure raises."""
-    import urllib.request
-    opener = urlopen or urllib.request.urlopen
-    req = urllib.request.Request(MODEL_LIST_URL, headers={'User-Agent': 'harness-bare-launch-check'})
-    with opener(req, timeout=timeout) as resp:
-        body = json.loads(resp.read().decode('utf-8'))
-    data = body.get('data') if isinstance(body, dict) else None
-    if not isinstance(data, list):
-        raise ValueError('the public model list has no data')
-    return data
 
 
 def _git(*args):
@@ -181,7 +167,10 @@ def gather(env=None, listing_fn=None):
                      'probe_first': _probe_first(queue), 'providers': sorted({m.get('provider') for m in (plan or {}).get('models') or []})}
     free_ids = [m['id'] for m in (plan or {}).get('models') or [] if m.get('provider') == 'openrouter']
     try:                                                    # a list that cannot be read is a refusal, never a pass
-        state['models_free'] = {'checked': True, 'problems': bc.free_listing_problems(free_ids, (listing_fn or fetch_model_list)())}
+        if listing_fn is None:                              # not fetched here: `check` fetches it, and only when every other check holds
+            state['models_free'] = {'checked': False, 'problems': ['the public model list was not read yet']}
+        else:
+            state['models_free'] = {'checked': True, 'problems': bc.free_listing_problems(free_ids, listing_fn())}
     except Exception as exc:  # noqa: BLE001 - only the class is kept
         state['models_free'] = {'checked': False, 'problems': ['the public model list could not be read (%s)' % type(exc).__name__]}
     conf = _load(CONFIRMATION)
@@ -231,8 +220,14 @@ def gather(env=None, listing_fn=None):
 
 
 def check(env=None, listing_fn=None):
-    """The list of launch checks for the facts as they are now."""
-    return bc.launch_checks(gather(env, listing_fn))
+    """The list of launch checks for the facts as they are now. The public model list (the only network read of the gate, one GET with no key and
+    no model call, made by the live transport module) is read last, and only when every other check already holds, so a launch that is
+    refused for any other reason opens no socket."""
+    checks = bc.launch_checks(gather(env, listing_fn))
+    if listing_fn is None and all(c['ok'] for c in checks if not c['name'].startswith('free models')):
+        from . import harness_live_transport as lt            # lazily: that module imports this one
+        checks = bc.launch_checks(gather(env, lt.fetch_public_model_list))
+    return checks
 
 
 def refusals(checks):

@@ -218,6 +218,22 @@ def build_live_transports(providers=PROVIDERS, timeout=120):
     return _build_live_transports(gate_mod.check, gate_mod.still_authorized, providers, timeout)
 
 
+MODEL_LIST_URL = 'https://openrouter.ai/api/v1/models'          # public: no key, no model call
+
+
+def fetch_public_model_list(urlopen=None, timeout=30):
+    """The `data` list of OpenRouter's public models endpoint, for the launch check that a model is still listed as free. One GET with no key
+    and no model call. Any failure raises (the check then refuses)."""
+    opener = urlopen or urllib.request.urlopen
+    req = urllib.request.Request(MODEL_LIST_URL, headers={'User-Agent': 'harness-bare-launch-check'})
+    with opener(req, timeout=timeout) as resp:
+        body = json.loads(resp.read().decode('utf-8'))
+    data = body.get('data') if isinstance(body, dict) else None
+    if not isinstance(data, list):
+        raise ValueError('the public model list has no data')
+    return data
+
+
 def build_standin_transports(urls, timeout=30):
     """Transports to local stand-in servers. `urls` maps provider to an http URL on a loopback address. No gate, because none of
     these can reach a real host; the constructor refuses anything else."""

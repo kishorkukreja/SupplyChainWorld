@@ -97,6 +97,7 @@ class TheLaunchCheck(unittest.TestCase):
                          ['free models still listed as free'])                       # the alias is not the model: only the exact id counts
 
     def test_the_public_list_fetch_sends_no_key_and_reads_only_the_data_list(self):
+        from supplychainworld import harness_live_transport as lt
         seen = []
 
         class Resp:
@@ -108,14 +109,30 @@ class TheLaunchCheck(unittest.TestCase):
         def opener(req, timeout):
             seen.append((req.full_url, dict(req.header_items()), timeout))
             return Resp(json.dumps({'data': listing(INTELLECT)}).encode())
-        self.assertEqual(gate.fetch_model_list(opener)[0]['id'], INTELLECT)
+        self.assertEqual(lt.fetch_public_model_list(opener)[0]['id'], INTELLECT)
         url, headers, timeout = seen[0]
         self.assertEqual(url, 'https://openrouter.ai/api/v1/models')
         self.assertFalse([k for k in headers if k.lower() in ('authorization', 'x-api-key')])
         self.assertEqual(timeout, 30)
         for body in (b'{}', b'[]', b'{"data": 3}', b'not json'):
             with self.assertRaises(Exception):
-                gate.fetch_model_list(lambda r, timeout, b=body: Resp(b))
+                lt.fetch_public_model_list(lambda r, timeout, b=body: Resp(b))
+
+
+class TheListIsReadLast(unittest.TestCase):
+    def test_a_launch_refused_for_another_reason_opens_no_socket_and_one_that_holds_reads_the_list_once(self):
+        from unittest import mock
+        from supplychainworld import harness_live_transport as lt
+        calls = []
+        with mock.patch.object(lt, 'fetch_public_model_list', side_effect=lambda *a, **k: calls.append(1) or listing(INTELLECT, FLINT)):
+            checks = gate.check({gate.PLAN_ENV: 'plan_followup_1.json'})          # no go file, a test ledger: refused for other reasons
+            self.assertFalse(all(c['ok'] for c in checks))
+            self.assertEqual(calls, [])
+            self.assertFalse(next(c for c in checks if c['name'].startswith('free models'))['ok'])        # not read yet is never a pass
+            with mock.patch.object(gate, 'gather', side_effect=lambda env=None, listing_fn=None: dict(GOOD, models_free=(
+                    {'checked': True, 'problems': bc.free_listing_problems(['x'], listing_fn())} if listing_fn else {'checked': False, 'problems': ['not yet']}))):
+                gate.check({})
+            self.assertEqual(calls, [1])
 
 
 class ThePlanChoice(unittest.TestCase):
