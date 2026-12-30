@@ -2,16 +2,16 @@
  "bound": {
   "price_table_sha256": "cf15c1a9b7b769840e4c8ef316941fb2f190ce332cd54c9fd53bd421a4676d32",
   "rule_files_sha256": {
-   "scripts/harness_bare_episode.py": "42fa537df5f1881a4365917d317bd8f3bbbd59e595f43f4e915b2b9842e0336c",
+   "scripts/harness_bare_episode.py": "3b4e7bcc45cb15287a889af389d612d052a10ddaecb3bae80a1d707aa0ec354e",
    "scripts/harness_bare_run.py": "3a107c11a8577f5d2c262204aeee33339c406f030a0b4d4f4853c961845bb5d8",
    "src/supplychainworld/eval19.py": "fb4a7a3b7dd439f241626dc4d6101bf2ee3d4442454a78f22d6759ddafda92dc",
-   "src/supplychainworld/harness_bare_check.py": "17160bb6167359bd178a7538138130a3d91b34d5fe7852fad17cc04bf86c6214",
+   "src/supplychainworld/harness_bare_check.py": "9d8f09c65a06e2005893f64f814a580066bf464b7c5fdb644fe1f284383fc315",
    "src/supplychainworld/harness_bare_gate.py": "ebf5f97dfaef5c29e097cf656cbd8bf863fd7f3f1ad78175dcc5ce3733b0dd4d",
-   "src/supplychainworld/harness_bare_run.py": "3115208ec79029d11a873eb7098d0dfcc55dd933e6bf4d7097c5600f9a1669bc",
+   "src/supplychainworld/harness_bare_run.py": "8e7e43d40153c085151c911f540e76183b34364b037f2de7c6b72357261caf99",
    "src/supplychainworld/harness_config.py": "a6e39afb04ec777119409be30d06de9fe2d0873e9f0440109af189c403770028",
    "src/supplychainworld/harness_live_transport.py": "6d0eb4a5b9ebd4cfd9f945efaaaa206f7417668fad8edf1508d44248b9b5d7ec",
    "src/supplychainworld/harness_mcp.py": "da03a7f709fbbe8205ab7f286a0a08f9b054ef4f4b0df784fc3bdc728cc41ae8",
-   "src/supplychainworld/harness_model_shim.py": "17dbeb6386439ae00c417e8fc5984fd4631da656a64c02498404f02dcb372218",
+   "src/supplychainworld/harness_model_shim.py": "d424eced7fbced8f06aa19b5fa530c370f602694bff6198a2ae4253bc5a93047",
    "src/supplychainworld/harness_pi_runner.py": "ebe0bd1adf656f522b4cdde7dec138a9cfb4aa3d98c8f187285812ac170c14b5",
    "src/supplychainworld/harness_sarvam_total.py": "f813a306a55236172cf3ec4dc07f8a2d30faf9da59d111f9459984be172bde3b",
    "src/supplychainworld/llm_adapter.py": "16b25c81f87d581a70f41de2a26d31c4e8681cf7edf39e4a64f0322438e56002",
@@ -503,7 +503,7 @@
   "s07-warned-delayed-10d": 60,
   "s07-warned-no-delay-10d": 60
  },
- "plan_sha256": "1f797458e1dab035c6828c141a083d1cc516b28817a7e655ff86d047a02ddd08",
+ "plan_sha256": "ae9c0d607ddb39182835ff0d227b9d4abfcbf459e0c50b749ee2b8dc3e06483d",
  "probe_fixture": "s07-sudden-5d",
  "purpose": "Check that stock Pi bare behaves, on the same world, checker, fixtures and models, close enough to the eval19-5 loop (v0.7) to serve as the baseline arm. A screen for breakage and large differences. Not a benchmark; no claim about model ability, generalization or training value.",
  "queue": [
@@ -1006,10 +1006,10 @@
  },
  "schema": "harness-bare-check-plan-1",
  "spend": {
-  "allowance_inr": 9832.958539,
+  "allowance_inr": 9776.469113,
   "currency": "INR",
   "expected_sarvam_inr": 76.0,
-  "ledger_total_at_plan_inr": 167.041461,
+  "ledger_total_at_plan_inr": 223.530887,
   "openrouter": "free-tier models only, USD 0 ceiling, through the existing adapter",
   "rule": "the INR 10000 total across all runs, committed ledger config/sarvam_total_ledger.jsonl",
   "run_cap": "no limit of the run's own (the owner removed the INR 200 limit on 2026-12-30): the run may spend until the committed ledger holds INR 10000, the total across all runs; allowance_inr is what was left of it when the plan was made, and the start is the recorded ledger_total_at_plan_inr, so a crash and restart forgive nothing. One Sarvam episode never spends more than EPISODE_CAP_INR, and the run pauses if the first Sarvam model costs over 1.5 x its estimate"

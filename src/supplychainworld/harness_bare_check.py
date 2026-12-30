@@ -114,6 +114,9 @@ def probe_verdict(result, provider):
         reasons.append('no Sarvam call was priced')
     if not reasons:
         return 'pass', []
+    if result.get('provider_limited') is True and _count(result['accepted_actions']) == 0 and result['harness_error'] is False \
+            and _count(result['leaks']) == 0:
+        return 'not_tested', ['the provider rate-limited the model (HTTP 429); its tool calling was not tested'] + reasons
     if (provider == 'openrouter' and _count(result['accepted_actions']) == 0 and _count(result['translated']) == 0
             and not result['provider_stopped'] and _count(result['refused_by_shim']) == 0):
         return 'retry_translated', reasons

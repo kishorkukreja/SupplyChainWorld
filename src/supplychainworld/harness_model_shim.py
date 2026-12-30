@@ -194,9 +194,9 @@ class ModelShim:
     # ---- accounting views (separate currencies, never added)
     def accounting(self):
         return {'openrouter': dict(self.counts['openrouter'], usd_reported=self.usd_reported, usd_ceiling=0.0,
-                                   stopped=self.stopped.get('openrouter')),
+                                   stopped=self.stopped.get('openrouter'), model_stopped=dict(self.guards['openrouter'].stopped)),
                 'sarvam': dict(self.counts['sarvam'], inr_spent=round(self.spend.spent_inr, 6), inr_cap=self.spend.cap_inr, run_allowance_inr=self.plan.cap_inr, inr_total_cap=sat.TOTAL_CAP_INR,
-                               stopped=self.stopped.get('sarvam') or self.spend.exhausted)}
+                               stopped=self.stopped.get('sarvam') or self.spend.exhausted, model_stopped=dict(self.guards['sarvam'].stopped))}
 
     # ---- one request
     @staticmethod

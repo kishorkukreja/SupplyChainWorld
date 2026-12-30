@@ -136,7 +136,8 @@ class ThePlanIsTheOneOnMain(unittest.TestCase):
 
     def test_the_plan_records_the_ledger_total_it_was_made_from_and_the_allowance_constant_holds(self):
         sp = PLAN['spend']
-        self.assertAlmostEqual(sp['ledger_total_at_plan_inr'], 167.041461, places=3)    # 160.43 before the stopped run 878b4e0c0956 spent INR 6.61
+        self.assertGreaterEqual(sp['ledger_total_at_plan_inr'], 167.041461 - 1e-6)      # 160.43 before the stopped run 878b4e0c0956 spent INR 6.61: never below that
+        self.assertAlmostEqual(sp['allowance_inr'], bc.MAX_RUN_ALLOWANCE_INR - sp['ledger_total_at_plan_inr'], places=5)    # the plan is made from the ledger of its day
         self.assertLessEqual(sp['allowance_inr'], bc.MAX_RUN_ALLOWANCE_INR)
         from supplychainworld import harness_sarvam_total as sat
         self.assertGreaterEqual(sat.committed_total_spent(), sp['ledger_total_at_plan_inr'])

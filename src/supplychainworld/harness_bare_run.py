@@ -33,6 +33,7 @@ from . import harness_sarvam_total as sat
 CLAIM_REL = 'config/sarvam_run_claim.json'
 RUNS_REL = 'evidence/harness-bare-check/runs'
 TRANSLATION = 'json_in_text'
+LIMIT_WAIT_SECONDS = (300, 900, 1800)        # a rate-limited probe waits this long before each retry; after the last it is "not tested"
 PROVIDER_STOP_BREAKER = 2                   # consecutive provider-stopped episodes of one model: the model is set aside (BREAKER, driver level)
 STATUSES = ('active', 'paused_checkpoint', 'stopped', 'finished')
 
@@ -143,7 +144,7 @@ class Run:
     and may raise `bc.BareCheckError` for a Sarvam step that must not start. `reference_rows` are the eval19-5 rows."""
 
     def __init__(self, plan, *, repo, remote, episode_fn, reference_rows, ledger_path, row_fn, probe_facts_fn, queue=None, spent_fn=None,
-                 resume_run_id=None, ack_checkpoint=False, ack_takeover=False, gate_fn=None):
+                 resume_run_id=None, ack_checkpoint=False, ack_takeover=False, gate_fn=None, sleep=time.sleep, limit_waits=LIMIT_WAIT_SECONDS):
         if plan.get('plan_sha256') != bc.plan_hash(plan):
             raise RunStopped('plan_hash', 'the plan hash does not match its content')
         self.plan, self.repo, self.remote, self.episode_fn = plan, Path(repo), remote, episode_fn
@@ -153,6 +154,7 @@ class Run:
         self.row_fn, self.probe_facts_fn = row_fn, probe_facts_fn
         self.resume_run_id, self.ack_checkpoint, self._gate = resume_run_id, bool(ack_checkpoint), gate_fn
         self.ack_takeover = bool(ack_takeover)
+        self._sleep, self.limit_waits = sleep, tuple(limit_waits)
         self.budget = bc.RunBudget.from_plan(plan)
         self.state, self.rows, self.run_dir, self.claimed, self._max_spent = None, [], None, False, 0.0
 
@@ -320,6 +322,17 @@ class Run:
         facts = self.probe_facts_fn(result)
         verdict, reasons = bc.probe_verdict(facts, step['provider'])
         rows = [self._record(step, result, {'probe_facts': facts, 'verdict': verdict, 'reasons': reasons, 'translation': translation})]
+        for attempt, wait in enumerate(self.limit_waits, 1):          # a rate limit says nothing about the model: wait, then probe again
+            if verdict != 'not_tested':
+                break
+            self._persist('active', 'probe %s rate-limited; waiting %d s before try %d' % (model, wait, attempt + 1))
+            self._sleep(wait)
+            result = self.episode_fn(step, self.budget, translation)
+            self._cost_stop(result, model)
+            facts = self.probe_facts_fn(result)
+            verdict, reasons = bc.probe_verdict(facts, step['provider'])
+            rows.append(self._record(step, result, {'probe_facts': facts, 'verdict': verdict, 'reasons': reasons, 'translation': translation,
+                                                    'attempt': attempt + 1, 'waited_s': wait}))
         translated = False
         if verdict == 'retry_translated' and translation is None:
             retry = {'kind': 'probe', 'model': model, 'provider': step['provider'], 'fixture_id': step['fixture_id'], 'repeat': 0}
@@ -354,7 +367,10 @@ class Run:
             self._persist('stopped', 'harness losses over the limit')
             raise RunStopped('harness_losses', '%d episodes lost to the harness (limit %d)' % (self.state['harness_losses'], bc.HARNESS_LOSS_LIMIT))
         if stops[model] >= PROVIDER_STOP_BREAKER:
-            self.state['excluded'][model] = {'verdict': 'provider_breaker', 'reasons': ['%d episodes in a row stopped by the provider' % stops[model]]}
+            limited = bool(row.get('provider_limited'))
+            self.state['excluded'][model] = {'verdict': 'not_tested' if limited else 'provider_breaker',
+                                             'reasons': ['%d episodes in a row %s' % (stops[model], 'rate-limited by the provider (not tested)' if limited
+                                                                                      else 'stopped by the provider')]}
         self._persist('active', 'episode %s %s repeat %d' % (model, step['fixture_id'], step['repeat']))
 
     def _maybe_checkpoint(self, step):
@@ -377,7 +393,8 @@ class Run:
         pi_rows = [r['row'] for r in self.rows if r['kind'] == 'episode' and r['model'] in passed]
         result = bc.decide(self.reference_rows, pi_rows, models=passed) if pi_rows else {'verdict': 'incomplete', 'reasons': ['no episodes ran']}
         self.state['result'] = {'verdict': result['verdict'], 'reasons': result.get('reasons', []), 'models': passed,
-                                'excluded': self.state['excluded'], 'spent_inr_this_run': round(self._spent() - self.budget.spent_at_start, 4)}
+                                'excluded': self.state['excluded'], 'not_tested': sorted(m for m, v in self.state['excluded'].items() if v.get('verdict') == 'not_tested'),
+                                'spent_inr_this_run': round(self._spent() - self.budget.spent_at_start, 4)}
         _write(self.run_dir / 'result.json', json.dumps(dict(result, run_id=self.state['run_id'], plan_sha256=self.plan['plan_sha256']),
                                                          indent=1, sort_keys=True) + '\n')
         self._persist('finished', 'finished: %s' % result['verdict'])

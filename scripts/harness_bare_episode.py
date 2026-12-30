@@ -152,6 +152,11 @@ def run_episode(fixture_id, model, provider, *, transports, keys, workdir, ledge
     a = accounting[provider]                       # only the provider of this model: the other one is not in the plan and reads as stopped
     if a.get('stopped'):
         stop = stop or 'provider_stopped: %s' % a['stopped']
+    limited = (a.get('model_stopped') or {}).get(model)
+    if limited and 'HTTP 429' in str(limited) and not a.get('stopped'):
+        stop = stop or 'provider_limited: %s' % limited          # the provider rate-limited the model: a limit, not a test of the model
+    elif limited:
+        stop = stop or 'provider_stopped: %s' % limited
     if a['requests'] > len(seen):                  # a request the guards refused before sending: the request cap or the INR cap
         stop = stop or 'not_sent: a request was refused before it left (request cap or INR cap)'
     if provider == 'sarvam' and budget is not None:
@@ -173,7 +178,7 @@ def probe_facts(result):
     stop = result['stop'] or ''
     return {'accepted_actions': g.get('valid_actions', 0), 'refused_by_shim': a.get('refused', 0) + (1 if stop.startswith('not_sent') else 0),
             'leaks': len(g.get('observation_leaks') or []), 'feasible': g.get('verifier_feasible'), 'replay': g.get('replay_reproduced'),
-            'provider_stopped': stop.startswith('provider_stopped'), 'harness_error': stop.startswith('pi_error') or stop.startswith('no_world_record'),
+            'provider_stopped': stop.startswith('provider_stopped'), 'provider_limited': stop.startswith('provider_limited'), 'harness_error': stop.startswith('pi_error') or stop.startswith('no_world_record'),
             'completed': bool(g.get('completed')), 'cut_replies': a.get('cut_replies', 0), 'translated': a.get('translated', 0),
             'spent_inr': result['inr_this_episode']}
 
@@ -189,4 +194,5 @@ def row_for_decide(result, repeat):
             'leaks': len(g['observation_leaks']) if g else 0, 'invalid_actions': g['invalid_actions'] if g else 0,
             'metrics': g['metrics'] if scored else None, 'zero_quantity_accepted': g['scenario_change_counts']['zero_quantity_accepted'] if g else 0,
             'harness_loss': stop.startswith('pi_error') or stop.startswith('no_world_record'),
-            'provider_loss': stop.startswith('provider_stopped')}
+            'provider_loss': stop.startswith('provider_stopped') or stop.startswith('provider_limited'),
+            'provider_limited': stop.startswith('provider_limited')}
