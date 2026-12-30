@@ -21,6 +21,7 @@
  },
  "plan_sha256": "1f797458e1dab035c6828c141a083d1cc516b28817a7e655ff86d047a02ddd08",
  "provider_stops": {
+  "deepseekv4.1-flash-1017": 0,
   "glm5.3-flash": 0,
   "nvidia/nemotron-3-ultra-550b-a55b:free": 0,
   "sarvam-105b": 0
