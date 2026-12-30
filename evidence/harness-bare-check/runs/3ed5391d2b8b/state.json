@@ -7,7 +7,9 @@
   "sarvam-105b": 167.041461
  },
  "plan_sha256": "1f797458e1dab035c6828c141a083d1cc516b28817a7e655ff86d047a02ddd08",
- "provider_stops": {},
+ "provider_stops": {
+  "sarvam-105b": 0
+ },
  "run_id": "3ed5391d2b8b",
  "status": "active",
  "translated_models": []
