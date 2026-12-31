@@ -343,6 +343,9 @@ def scenario_benchmark(base, probes=False):
     os.environ['PYTHONPATH'] = str(ROOT / 'src')
     origin, work, plan = scratch_clone(base, 'plan_s01_benchmark_1.json', make_plan=make)
     log = Path(base) / 'benchmark.log'
+    stale = git_show(origin, 'config/sarvam_run_claim.json')                  # a copy of the real repository can carry a crashed run's claim: close it the way the owner will
+    if stale and json.loads(stale).get('status') in ('active', 'paused_checkpoint'):
+        print(sh(sys.executable, 'scripts/harness_claim_close.py', '--run-id', json.loads(stale)['run_id'], '--reason', 'rehearsal: a stale claim in the copy', '--takeover', cwd=work).strip())
     edge = ProbeEdge(text_models=('qwen4',), silent_models=('nemotron',)) if probes else V9Edge()
     with ProviderStandin(edge) as sv, ProviderStandin(edge) as orr, ProviderStandin(edge) as nv:
         urls = {'sarvam': sv.url, 'openrouter': orr.url, 'nvidia': nv.url}
