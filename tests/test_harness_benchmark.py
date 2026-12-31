@@ -102,7 +102,9 @@ class ThePlan(unittest.TestCase):
         e = self.make()['estimate']
         self.assertTrue(all(v['inr_advisor_est'] > 0 for v in e['per_model'].values()))
         self.assertEqual(e['per_model']['nvidia/nemotron-3-ultra-550b-a55b:free']['inr_episodes_est'], 0.0)
-        self.assertGreater(e['per_model']['gemma4']['inr_episodes_est'], 3 * e['per_model']['sarvam-105b']['inr_episodes_est'])
+        others = [v['inr_episodes_est'] for m, v in e['per_model'].items() if m not in ('gemma4', 'sarvam-105b')]
+        self.assertGreater(e['per_model']['gemma4']['inr_episodes_est'], 2 * max(others))     # Gemma is the largest unmeasured line
+        self.assertGreater(e['per_model']['gemma4']['inr_episodes_est'], 2 * e['per_model']['sarvam-105b']['inr_episodes_est'])     # (sarvam-105b is counted at its ASSUMED double price)
         self.assertTrue(1000 < e['expected_sarvam_inr'] < 1700, e['expected_sarvam_inr'])
         self.assertLess(e['range_sarvam_inr'][0], e['expected_sarvam_inr'])
         self.assertGreater(e['range_sarvam_inr'][1], e['expected_sarvam_inr'])
