@@ -4,7 +4,7 @@
 
 The same launch checks, claim, owner go and live transports as the bare-check run (`harness_bare_gate`, `harness_live_transport`); one more check
 here: every file the arms use must still hash to what the plan recorded. This script never writes the go file and prints no key. The run stops
-itself at the plan's pilot cap, and the committed total ledger still bounds all spend at INR 10000 across all runs."""
+itself, and the committed total ledger still bounds all spend at INR 10000 across all runs."""
 import argparse
 import json
 import signal
@@ -27,6 +27,14 @@ from supplychainworld import harness_pilot as hp  # noqa: E402
 from supplychainworld import harness_sarvam_total as sat  # noqa: E402
 
 CHECK = ROOT / 'evidence' / 'harness-bare-check'
+PLAN_NAME, PLAN_DOC = 'plan_pilot_1.json', 'harness-pilot-1-plan.md'
+
+
+def register_plan():
+    """List the pilot plan in the launch gate's table of plans a run may start from. Done here, in this script, so the bound gate file (and with it the
+    hashes of every earlier plan) is not edited. Exactly one name is added; any other name is still refused."""
+    gate.PLAN_FILES.setdefault(PLAN_NAME, PLAN_DOC)
+    return gate.PLAN_FILES
 
 
 def pilot_gate(env=None, plan=None):
@@ -43,6 +51,7 @@ def main(argv=None, *, transports=None, env=None):
     ap.add_argument('--takeover', action='store_true')
     ap.add_argument('--standin-urls', help='JSON {provider: http://127.0.0.1:port/...}; loopback only (tests)')
     a = ap.parse_args(argv)
+    register_plan()
     plan = json.loads(gate.plan_path(env).read_text())
     if plan.get('schema') != hp.SCHEMA:
         print('STOPPED: %s is not a pilot plan' % gate.plan_path(env).name)

@@ -68,7 +68,7 @@ Skills have no neutral twin: a same-length placebo text would be a guess at what
 
 ## The pilot (driver built, plan not yet hashed)
 
-Five arms (`harness_pilot.ARMS`): Pi bare, manager with the neutral control list, manager with the S01 list, plus the plan, plus the skills. Two models: glm5.3-flash (Sarvam, 2 fixtures, 1 repeat) and nemotron-3-ultra (free, 3 fixtures, 2 repeats). Expected Sarvam spend about INR 78, and the run stops itself at INR 100 (the standing yes covers runs expected to cost under INR 100). The managed cost factor (3.5 times a bare episode) is an assumption; the existing checkpoint pauses the run if the Sarvam model costs over 1.5 times its estimate.
+Five arms (`harness_pilot.ARMS`): Pi bare, manager with the neutral control list, manager with the S01 list, plus the plan, plus the skills. Two models: glm5.3-flash (Sarvam, 2 fixtures, 1 repeat) and nemotron-3-ultra (free, 3 fixtures, 2 repeats). Expected Sarvam spend about INR 78. The run has no limit of its own (the owner removed run limits); the INR 10000 total stays. The managed cost factor (3.5 times a bare episode) is an assumption; the existing checkpoint pauses the run if the Sarvam model costs over 1.5 times its estimate.
 
 `harness_pilot.PilotRun` reuses the committed driver `harness_bare_run.Run` (claim, push after every episode, resume, probe, integrity and breaker stops) and adds the arm to every step and row, the INR cap, and a descriptive result in place of the bare-check verdict. The bare arm runs the unchanged `harness_bare_episode.run_episode`, so it is the same path as the earlier bare runs. A managed arm sends the same first message as the bare arm.
 

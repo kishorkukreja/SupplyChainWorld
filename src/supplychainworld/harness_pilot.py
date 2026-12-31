@@ -6,8 +6,8 @@ reports differences as counts and means beside each other and gives no verdict. 
 
 This file holds the rules (pure, no model call, no network, no key) and `PilotRun`, which reuses the committed driver
 `harness_bare_run.Run` for the claim, the per-episode push, the resume, the probe and the stops. What it adds: the arm in every step and row,
-its own cap of INR `PILOT_CAP_INR` on what the run may spend (the committed total ledger still holds the INR 10000 across all runs), and
-a descriptive summary in place of the bare-check verdict.
+and a descriptive summary in place of the bare-check verdict. The run has no money limit of its own (the owner removed run limits on 2026-12-31):
+the committed total ledger holds the INR 10000 across all runs, and the checkpoint pauses the run if the first Sarvam model costs over 1.5 times its estimate.
 
 All business numbers are PROVISIONAL, needs practitioner value. Review so far is owner review only.
 """
@@ -18,7 +18,6 @@ from . import harness_bare_check as bc
 from . import harness_bare_run as hbr
 
 SCHEMA = 'harness-pilot-plan-1'
-PILOT_CAP_INR = 100.0                      # the standing yes covers a run expected to cost under INR 100; the run stops itself at this much
 MANAGED_REQUESTS_PER_DAY = 16              # a decision costs at least two requests (the call and "done"); the bare arm keeps 6 per day
 PLAN_EXTRA_REQUESTS = 6                    # plan and replans, per episode
 COST_FACTOR_MANAGED = 3.5                  # ASSUMPTION, to be measured: a managed episode costs this many times a bare one (more requests, more prompt)
@@ -94,8 +93,6 @@ def build_plan(*, pilot_bound, ledger_total_at_plan_inr, rule_files_sha256, pric
     """The machine-readable pilot plan. `pilot_bound` maps file path to sha256 for the decision lists, skills and code the arms use; `configs` maps arm
     to its configuration hash. Same hash rule and same spend fields as the bare-check plan, so the committed driver and the launch gate read it."""
     est = estimate(models)
-    if est['expected_sarvam_inr'] >= PILOT_CAP_INR:
-        raise PilotError('the expected Sarvam spend INR %.2f is not under the INR %.0f of the standing yes' % (est['expected_sarvam_inr'], PILOT_CAP_INR))
     queue = build_queue(models)
     allowance = bc.allowance_for(ledger_total_at_plan_inr)
     plan = {
@@ -112,15 +109,14 @@ def build_plan(*, pilot_bound, ledger_total_at_plan_inr, rule_files_sha256, pric
         'per_episode_request_cap': {'bare': {f: bc.episode_request_cap(f) for f in bc.FIXTURES},
                                     'managed': {f: managed_request_cap(f, True) for f in bc.FIXTURES}},
         'stops': {'provider_request_cap': bc.PROVIDER_REQUEST_CAP, 'breaker': bc.BREAKER, 'episode_stops': list(bc.EPISODE_STOPS),
-                  'pilot_cap_inr': PILOT_CAP_INR,
                   'checkpoint': 'after the first Sarvam model finishes, if its spend is above %.1f x its estimate the run pauses and the owner decides' % bc.CHECKPOINT_FACTOR,
                   'integrity': 'the first scored episode the checker finds infeasible, not replayable or leaking stops the whole run',
                   'harness_loss_limit': bc.HARNESS_LOSS_LIMIT},
         'spend': {'currency': 'INR', 'rule': 'the INR 10000 total across all runs, committed ledger config/sarvam_total_ledger.jsonl',
                   'expected_sarvam_inr': est['expected_sarvam_inr'], 'allowance_inr': allowance, 'ledger_total_at_plan_inr': ledger_total_at_plan_inr,
-                  'pilot_cap_inr': PILOT_CAP_INR,
-                  'run_cap': 'the run stops itself when it has spent INR %.0f (the standing yes covers runs expected to cost under that); allowance_inr is '
-                             'what was left of the INR 10000 total when the plan was made' % PILOT_CAP_INR,
+                  'run_cap': 'no limit of the run\'s own (the owner removed run and episode limits on 2026-12-31): the run may spend until the committed ledger '
+                             'holds INR 10000, the total across all runs; allowance_inr is what was left of it when the plan was made. The run pauses if the '
+                             'first Sarvam model costs over 1.5 x its estimate.',
                   'openrouter': 'free-tier models only, USD 0 ceiling, through the existing adapter'},
         'reporting': {'kind': 'descriptive', 'verdict': None,
                       'note': 'per arm and model: completed episodes, invalid actions, mean net cost, unit-days late and OTIF orders met, plus the paired '
@@ -190,11 +186,10 @@ def summarize(rows, comparisons=COMPARISONS):
 class PilotRun(hbr.Run):
     """`harness_bare_run.Run` with the arm in every step and row, a cap on what this run spends, and a descriptive result."""
 
-    def __init__(self, plan, *, cap_inr=None, **kw):
+    def __init__(self, plan, **kw):
         if plan.get('schema') != SCHEMA:
             raise hbr.RunStopped('plan_schema', 'not a pilot plan')
         super().__init__(plan, **kw)
-        self.cap_inr = float(cap_inr if cap_inr is not None else (plan.get('spend') or {}).get('pilot_cap_inr') or PILOT_CAP_INR)
 
     @staticmethod
     def _key(step):
@@ -224,12 +219,6 @@ class PilotRun(hbr.Run):
             except hbr.RunStopped:
                 pass
             raise
-
-    def _step(self, step):
-        spent = self._spent() - self.budget.spent_at_start
-        if spent >= self.cap_inr:
-            raise hbr.RunStopped('pilot_cap', 'this run has spent INR %.2f, the pilot cap is INR %.0f' % (spent, self.cap_inr))
-        super()._step(step)
 
     def _record(self, step, result, extra):
         row = super()._record(step, result, extra)

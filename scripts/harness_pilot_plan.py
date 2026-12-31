@@ -54,7 +54,7 @@ def main():
     text = json.dumps(plan, indent=1, sort_keys=True) + '\n'
     if a.write:
         Path(a.write).write_text(text)
-    print('plan_sha256', plan['plan_sha256'], 'queue', plan['queue_length'], 'expected Sarvam INR', plan['estimate']['expected_sarvam_inr'], 'cap', hp.PILOT_CAP_INR)
+    print('plan_sha256', plan['plan_sha256'], 'queue', plan['queue_length'], 'expected Sarvam INR', plan['estimate']['expected_sarvam_inr'])
     for m, e in plan['estimate']['per_model'].items():
         print(' ', m, e)
 

@@ -73,10 +73,10 @@ class Rules(unittest.TestCase):
         self.assertEqual(len(set(hashes.values())), len(hashes))
         self.assertEqual(hashes['bare'], hc.config_hash(hc.build_config({})))          # the bare arm is Pi bare, the same hash as every earlier run
 
-    def test_the_plan_is_under_the_cap_and_carries_what_the_driver_and_checkpoint_read(self):
+    def test_the_plan_carries_what_the_driver_and_checkpoint_read(self):
         p = make_plan()
         self.assertEqual(p['plan_sha256'], bc.plan_hash(p))
-        self.assertLess(p['estimate']['expected_sarvam_inr'], hp.PILOT_CAP_INR)
+        self.assertGreater(p['estimate']['expected_sarvam_inr'], 0)
         self.assertEqual(p['spend']['allowance_inr'], bc.allowance_for(BASE))
         self.assertEqual(p['schema'], hp.SCHEMA)
         self.assertIsNone(p['reporting']['verdict'])
@@ -85,15 +85,6 @@ class Rules(unittest.TestCase):
             e = p['estimate']['per_model'][m['id']]
             self.assertIn('inr_probe_est', e)
             self.assertIn('inr_full_set_est', e)
-
-    def test_a_plan_expected_over_the_cap_is_refused(self):
-        old = hp.COST_FACTOR_MANAGED
-        try:
-            hp.COST_FACTOR_MANAGED = 20.0
-            with self.assertRaises(hp.PilotError):
-                make_plan()
-        finally:
-            hp.COST_FACTOR_MANAGED = old
 
     def test_unknown_arm_is_refused(self):
         with self.assertRaises(bc.BareCheckError):
@@ -106,11 +97,12 @@ class Rules(unittest.TestCase):
 
 
 class PlanScript(unittest.TestCase):
-    def test_the_real_plan_builds_is_under_the_cap_and_names_every_pilot_file(self):
+    def test_the_real_plan_builds_has_no_run_limit_and_names_every_pilot_file(self):
         import harness_pilot_plan as pp
         plan = pp.build(ledger_total=BASE)
         self.assertEqual(plan['plan_sha256'], bc.plan_hash(plan))
-        self.assertLess(plan['estimate']['expected_sarvam_inr'], hp.PILOT_CAP_INR)
+        self.assertGreater(plan['estimate']['expected_sarvam_inr'], 0)
+        self.assertNotIn('pilot_cap_inr', json.dumps(plan))
         self.assertTrue(pp.pilot_bound_ok(plan))
         self.assertEqual(len({a['config_sha256'] for a in plan['arms'].values()}), len(hp.ARMS))
         self.assertEqual(set(plan['bound']['pilot_files_sha256']), set(pp.PILOT_FILES))
@@ -127,6 +119,40 @@ class PlanScript(unittest.TestCase):
         bad['bound']['pilot_files_sha256'].pop(first)
         self.assertFalse(pp.pilot_bound_ok(bad))
         self.assertFalse(pp.pilot_bound_ok({}))
+
+
+class CommittedPlan(unittest.TestCase):
+    """The committed pilot plan must be the one the launch gate and the pilot check accept. A change to any bound file makes this fail until the plan is rebuilt."""
+    ENV = {'SCW_BARE_PLAN': 'plan_pilot_1.json'}
+
+    def test_the_committed_plan_is_registered_hashed_quoted_and_bound(self):
+        import re
+        import harness_pilot_plan as pp
+        import harness_pilot_run as launch
+        from supplychainworld import harness_bare_gate as gate
+        launch.register_plan()
+        path = gate.plan_path(self.ENV)
+        plan = json.loads(path.read_text())
+        self.assertEqual(plan['plan_sha256'], bc.plan_hash(plan))
+        self.assertEqual(plan['schema'], hp.SCHEMA)
+        doc = gate.doc_path(self.ENV).read_text()
+        self.assertEqual(re.search(r'plan_sha256:\s*`?([0-9a-f]{64})', doc).group(1), plan['plan_sha256'])
+        self.assertTrue(gate.bound_ok(plan), 'a bound file changed: rebuild the plan with scripts/harness_pilot_plan.py and scripts/harness_pilot_doc.py')
+        self.assertTrue(pp.pilot_bound_ok(plan), 'a pilot file changed: rebuild the plan')
+        self.assertEqual(plan['queue'], hp.build_queue())
+        self.assertEqual({a: v['config_sha256'] for a, v in plan['arms'].items()}, {a: pe.arm_config_hash(a) for a in hp.ARMS})
+        self.assertEqual(plan['spend']['allowance_inr'], bc.allowance_for(plan['spend']['ledger_total_at_plan_inr']))
+
+    def test_only_the_pilot_plan_is_added_and_any_other_name_is_still_refused(self):
+        import harness_pilot_run as launch
+        from supplychainworld import harness_bare_gate as gate
+        before = set(gate.PLAN_FILES)
+        launch.register_plan()
+        self.assertEqual(set(gate.PLAN_FILES) - before - {'plan_pilot_1.json'}, set())
+        for name in ('plan.json', 'plan_followup_1.json', 'plan_gemma_deepseek_1.json'):
+            self.assertIn(name, gate.PLAN_FILES)
+        with self.assertRaises(bc.BareCheckError):
+            gate.plan_path({'SCW_BARE_PLAN': 'plan_pilot_2.json'})
 
 
 def fake_row(step, completed=True, scored=True, metrics=None, invalid=0):
@@ -197,23 +223,12 @@ class Driver(unittest.TestCase):
         self.assertEqual(res['kind'], 'descriptive')
         self.assertIsNone(res['verdict'])
 
-    def test_the_run_stops_itself_at_the_pilot_cap(self):
-        fake = FakeEpisodes(self.repo, inr=30.0)
-        with self.assertRaises(run.RunStopped) as cm:
-            make_run(self.env, self.repo, fake, self.plan, cap_inr=100.0).run()
-        self.assertEqual(cm.exception.reason, 'pilot_cap')
-        sarvam = [c for c in fake.calls if c['provider'] == 'sarvam']
-        self.assertEqual(len(sarvam), 4)                      # 30 x 4 = 120 >= 100: it stops before a fifth
-        claim, state = self.state_on_origin()
-        self.assertEqual(claim['status'], 'stopped')
-        self.assertEqual(state['stop']['reason'], 'pilot_cap')
-
     def test_the_checkpoint_pauses_when_the_first_sarvam_model_costs_over_one_and_a_half_times_its_estimate(self):
         est = self.plan['estimate']['per_model']['glm5.3-flash']
         per = (est['inr_probe_est'] + est['inr_full_set_est']) * 2.0 / (est['episodes'] + 1)
         fake = FakeEpisodes(self.repo, inr=per)
         with self.assertRaises(run.RunStopped) as cm:
-            make_run(self.env, self.repo, fake, self.plan, cap_inr=10 ** 6).run()
+            make_run(self.env, self.repo, fake, self.plan).run()
         self.assertEqual(cm.exception.reason, 'checkpoint')
         self.assertEqual(self.state_on_origin()[0]['status'], 'paused_checkpoint')
 
