@@ -31,10 +31,12 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from . import eval19 as ev
 from . import llm_adapter as la
 from . import llm_adapter_v2 as lv2
+from . import nvidia_adapter as nv
 from . import harness_sarvam_total as sat
 from . import sarvam_adapter_v2 as sa
 
-PROVIDERS = ('openrouter', 'sarvam')
+PROVIDERS = ('openrouter', 'sarvam', 'nvidia')
+FREE_PROVIDERS = ('openrouter', 'nvidia')           # no INR is counted; a reported cost stops the provider
 MAX_REQUEST_BYTES = 2_000_000
 FORWARDED_FIELDS = ('messages', 'tools', 'tool_choice', 'temperature')
 PHASE = 'run'
@@ -67,6 +69,8 @@ class Plan:
             try:
                 if provider == 'openrouter':
                     cfg = la.AdapterConfig(mid, max_output_tokens=max_output_tokens, max_retries=max_retries)
+                elif provider == 'nvidia':
+                    cfg = nv.NvidiaConfig(mid, max_output_tokens=max_output_tokens, max_retries=max_retries)
                 else:
                     cfg = sa.SarvamConfig(mid, cap_inr=cap_inr, max_output_tokens=max_output_tokens, max_retries=max_retries)
             except (la.ModelNotAllowedError, ValueError) as exc:
@@ -195,6 +199,8 @@ class ModelShim:
     def accounting(self):
         return {'openrouter': dict(self.counts['openrouter'], usd_reported=self.usd_reported, usd_ceiling=0.0,
                                    stopped=self.stopped.get('openrouter'), model_stopped=dict(self.guards['openrouter'].stopped)),
+                'nvidia': dict(self.counts['nvidia'], usd_ceiling=0.0, route=nv.ROUTE,
+                               stopped=self.stopped.get('nvidia'), model_stopped=dict(self.guards['nvidia'].stopped)),
                 'sarvam': dict(self.counts['sarvam'], inr_spent=round(self.spend.spent_inr, 6), inr_cap=self.spend.cap_inr, run_allowance_inr=self.plan.cap_inr, inr_total_cap=sat.TOTAL_CAP_INR,
                                stopped=self.stopped.get('sarvam') or self.spend.exhausted, model_stopped=dict(self.guards['sarvam'].stopped))}
 
@@ -271,8 +277,8 @@ class ModelShim:
                     return 400, self._wrap_error(400, exc, key)
                 except la.AdapterError as exc:
                     if str(exc).startswith('HTTP 402'):
-                        if provider == 'openrouter':
-                            self.stopped['openrouter'] = 'the provider answered 402'
+                        if provider in FREE_PROVIDERS:
+                            self.stopped[provider] = 'the provider answered 402'
                         return 402, self._wrap_error(402, exc, key)
                     refused = guard.refused
                     guard.refused = None
@@ -283,9 +289,9 @@ class ModelShim:
                         or not isinstance(choices[0].get('message'), dict):
                     return 502, self._wrap_error(502, 'response has no choices[0].message', key)
                 usage = la.extract_usage(body)
-                if provider == 'openrouter' and usage and usage.get('reported_cost_usd', 0) > 0:
+                if provider in FREE_PROVIDERS and usage and usage.get('reported_cost_usd', 0) > 0:
                     self.usd_reported += usage['reported_cost_usd']
-                    self.stopped['openrouter'] = 'a non-zero cost was reported; the USD ceiling is 0'
+                    self.stopped[provider] = 'a non-zero cost was reported; the USD ceiling is 0'
                 choice = choices[0]
                 if lv2.is_cut_reply(choice, choice['message']):
                     self.counts[provider]['cut_replies'] += 1

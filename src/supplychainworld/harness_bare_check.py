@@ -30,6 +30,12 @@ FOLLOW_UP_MODELS = (
     {'id': 'prime-intellect/intellect-4:free', 'provider': 'openrouter', 'label': 'Intellect 4'},
     {'id': 'recursive/flint-v1.1:free', 'provider': 'openrouter', 'label': 'Flint v1.1'},
 )
+# the NVIDIA plan (issue #135): the owner's trial key on the NVIDIA API catalog, two models by exact id. Nemotron 3 Ultra is the same family as the
+# OpenRouter route of the first run, but another host and build, so it is NOT compared with those rows; Qwen4 is new. A first look at two models.
+NVIDIA_MODELS = (
+    {'id': 'nvidia/nemotron-3-ultra-550b-a55b', 'provider': 'nvidia', 'label': 'Nemotron 3 Ultra (NVIDIA route)'},
+    {'id': 'qwen/qwen4-35b-a3b', 'provider': 'nvidia', 'label': 'Qwen4 35B-A3B (NVIDIA route)'},
+)
 # the Gemma 4 and DeepSeek 1214 plan (issue #133): two paid Sarvam models, by their exact API ids. Neither has eval19-5 rows (1214 is a new checkpoint
 # of DeepSeek; Gemma 4 never ran on Sarvam), so nothing in it is compared with the old harness: it is a first look at two models.
 GEMMA_DEEPSEEK_MODELS = (
@@ -145,8 +151,8 @@ def probe_verdict(result, provider):
     nothing was refused by the shim or stopped by the provider, no leak, at most 1 cut reply, and a Sarvam call was priced.
     No accepted action and no translation yet, on an OpenRouter model: one retry with translation (see the plan for why this is
     unlikely to work). Everything else: the model is excluded from the full set and reported; nobody is substituted."""
-    if not isinstance(result, dict) or provider not in ('openrouter', 'sarvam'):
-        raise BareCheckError('probe result must be a dict and provider openrouter or sarvam')
+    if not isinstance(result, dict) or provider not in ('openrouter', 'sarvam', 'nvidia'):
+        raise BareCheckError('probe result must be a dict and provider openrouter, sarvam or nvidia')
     need = ('accepted_actions', 'refused_by_shim', 'leaks', 'feasible', 'replay', 'provider_stopped', 'cut_replies', 'translated',
             'harness_error', 'completed')
     for k in need:
@@ -177,7 +183,7 @@ def probe_verdict(result, provider):
     if result.get('provider_limited') is True and _count(result['accepted_actions']) == 0 and result['harness_error'] is False \
             and _count(result['leaks']) == 0:
         return 'not_tested', ['the provider rate-limited the model (HTTP 429); its tool calling was not tested'] + reasons
-    if (provider == 'openrouter' and _count(result['accepted_actions']) == 0 and _count(result['translated']) == 0
+    if (provider in ('openrouter', 'nvidia') and _count(result['accepted_actions']) == 0 and _count(result['translated']) == 0
             and not result['provider_stopped'] and _count(result['refused_by_shim']) == 0):
         return 'retry_translated', reasons
     return 'exclude', reasons
@@ -579,7 +585,9 @@ def launch_checks(state):
         ('keys present by name', (get('keys', 'SARVAM_API_KEY') is True or ('sarvam' not in (get('plan', 'providers') or ['sarvam'])
                                                                           and isinstance(get('plan', 'providers'), list)))
          and (get('keys', 'OPENROUTER_API_KEY') is True or ('openrouter' not in (get('plan', 'providers') or ['openrouter'])
-                                                           and isinstance(get('plan', 'providers'), list))),
+                                                           and isinstance(get('plan', 'providers'), list)))
+         and (get('keys', 'NVIDIA_API_KEY') is True or ('nvidia' not in (get('plan', 'providers') or ['nvidia'])
+                                                       and isinstance(get('plan', 'providers'), list))),
          'only whether each variable is set; no value is read into any output; a provider the plan does not use needs no key'),
         ('one run at a time', get('run', 'other_run_active') is False and get('run', 'owner_go_present') is True,
          'no other run holds the ledger lock and the owner has given a go for this run'),
