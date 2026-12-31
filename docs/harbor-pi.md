@@ -95,3 +95,17 @@ A later scenario (S02) is the same kind of row: its session class, checker, fixt
 No live model, no Gemma or NVIDIA route. The adviser model and what-if tools are not in the profiles yet; they arrive as profile changes, and the container picks
 them up because it builds from the profile (a module imported only inside a function must be added to `AGENT_LAZY` in the build script). CI runs the structure,
 property and fuzz tests but skips the container tests unless `harbor`, Docker and npm are present.
+
+## Final profile in the container: full_v3_v9 (advisor and what-if)
+
+The v0.9 task now defaults to `full_v3_v9` (manager, start plan, skills, four hooks, calculators, advice on request, `calc_whatif`). The advisor call
+goes from the world server (root, in the container) over the container's loopback relay to the host model shim, so the container holds no key. The task
+builder writes `options.json` with `advisor: true`; the agent step writes the shim address and token into root-only `/opt/scw/advisor.env`; the world daemon
+reads it when the first connection arrives and gives it to its child server only. The agent user cannot read it. `--advisor-model` replaces the profile's
+advisor model for a rehearsal.
+
+Finding: `glm5.3` is not in the Sarvam price table, so the shim refuses a plan that lists it. The rehearsal used `glm5.3-flash`. The paid run needs a price
+entry for `glm5.3` first. Stand-in rehearsals use a throwaway Sarvam ledger and never touch `config/sarvam_total_ledger.jsonl`.
+
+Recorded: `evidence/harbor-pi-full-v3-v9/cover/` (five cases, every part fired incl. advisor and what-if, checker reward 1, sealed). Not exercised: the error hook.
+This shows the parts work inside the container, not that they help a model.

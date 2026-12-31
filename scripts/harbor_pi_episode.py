@@ -31,7 +31,7 @@ import harbor_pi_run_all as runall  # noqa: E402
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def run_episode(fixture_id, profile, model_id, port, token, out=None, timeout_sec=1200, world_version='v07', harbor=None):
+def run_episode(fixture_id, profile, model_id, port, token, out=None, timeout_sec=1200, world_version='v07', harbor=None, advisor_model=None):
     harbor = harbor or os.environ.get('SCW_HARBOR_BIN') or shutil.which('harbor')
     if not harbor:
         raise RuntimeError('harbor command not found (set SCW_HARBOR_BIN)')
@@ -42,7 +42,7 @@ def run_episode(fixture_id, profile, model_id, port, token, out=None, timeout_se
     sock = out / 'sock'
     sock.mkdir(parents=True, exist_ok=True)
     sock.chmod(0o777)
-    task = build.build_task(world_version, fixture, out / 'tasks', True, profile)
+    task = build.build_task(world_version, fixture, out / 'tasks', True, profile, advisor_model)
     env = dict(os.environ, SCW_REPO_ROOT=str(ROOT), SCW_SOCKET_DIR=str(sock), SCW_PORT=str(port), SCW_SHIM_TOKEN=token,
                SCW_MODEL_ID=model_id, SCW_TIMEOUT_SEC=str(timeout_sec), PYTHONPATH=os.pathsep.join([str(task), str(ROOT / 'src')]))
     dockerup.ensure_docker()        # the daemon has died between turns before; start it if it is down (inputs are validated and the task built first)

@@ -294,14 +294,29 @@ class V09Tasks(unittest.TestCase):
     def tearDownClass(cls):
         shutil.rmtree(cls.out, ignore_errors=True)
 
-    def test_the_default_profile_is_full_v1_v9_with_the_v09_server_and_checker(self):
+    def test_the_default_profile_is_full_v3_v9_with_the_v09_server_and_checker(self):
         task = self.tasks['s09-sudden-5d']
         opts = json.loads((task / 'environment' / 'world' / 'options.json').read_text())
-        self.assertEqual((opts['profile'], opts['server_args'][1]), ('full_v1_v9', 'supplychainworld.world_mcp_hooked_v9'))
+        self.assertEqual((opts['profile'], opts['server_args'][1]), ('full_v3_v9', 'supplychainworld.world_mcp_hooked_v9'))
+        self.assertTrue(opts['advisor'])
+        self.assertEqual(opts['server_args'][opts['server_args'].index('--advisor-model') + 1], 'glm5.3')
+        self.assertIn('calculators_whatif', opts['server_args'])
         self.assertIn('--tool-set', opts['server_args'])
         self.assertEqual(opts['server_args'][opts['server_args'].index('--tool-set') + 1], 'v0.9')
         self.assertTrue((task / 'tests' / 'scw_verifier' / 'dynamic_verifier_v9.py').exists())
         self.assertTrue((task / 'environment' / 'world' / 'fixtures' / 'dynamic' / 'v0.9' / 'scenarios.json').exists())
+
+    def test_the_advisor_model_can_be_replaced_and_a_profile_without_an_advisor_says_so(self):
+        task = BUILD.build_task('v09', FIXTURES_V9[0], self.out / 'adv', False, advisor_model='glm5.3-flash')
+        opts = json.loads((task / 'environment' / 'world' / 'options.json').read_text())
+        self.assertEqual(opts['server_args'][opts['server_args'].index('--advisor-model') + 1], 'glm5.3-flash')
+        task = BUILD.build_task('v09', FIXTURES_V9[0], self.out / 'noadv', False, 'full_v1_v9')
+        self.assertFalse(json.loads((task / 'environment' / 'world' / 'options.json').read_text())['advisor'])
+
+    def test_every_module_a_harness_module_imports_inside_a_function_is_copied_to_the_agent(self):
+        task = self.tasks['s09-sudden-5d']
+        mods = {p.stem for p in (task / 'environment' / 'agent' / 'src' / 'supplychainworld').glob('*.py')}
+        self.assertTrue({'harness_whatif', 'harness_advisor', 'harness_domain', 'harness_hooks'} <= mods, mods)
 
     def test_a_profile_of_another_world_version_is_refused(self):
         with self.assertRaises(ValueError):
@@ -573,3 +588,24 @@ class RealContainerRun(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class RecordedFullV3Runs(unittest.TestCase):
+    """The recorded container runs of the final profile (stand-in model behind the real shim, glm5.3-flash standing in for the advisor)."""
+    EVIDENCE = Path(__file__).resolve().parents[1] / 'evidence' / 'harbor-pi-full-v3-v9' / 'cover'
+
+    def test_every_part_including_advisor_and_whatif_fired_in_all_five_cases(self):
+        cases = sorted(p for p in self.EVIDENCE.iterdir() if p.is_dir())
+        self.assertEqual(len(cases), 5)
+        for case in cases:
+            cov = json.loads((case / 'coverage.json').read_text())
+            self.assertTrue(cov['all_fired'], case.name)
+            self.assertTrue({'advisor', 'whatif', 'hook_before', 'manager', 'plan', 'skills'} <= set(cov['parts']), case.name)
+            self.assertEqual(json.loads((case / 'reward.json').read_text()).get('reward'), 1, case.name)
+
+    def test_no_key_or_token_is_in_the_records(self):
+        for path in self.EVIDENCE.rglob('*'):
+            if path.is_file():
+                text = path.read_text(errors='ignore')
+                for marker in ('Bearer ', 'sk-or-', 'nvapi-', 'SCW_ADVISOR_AUTH='):
+                    self.assertNotIn(marker, text, path)

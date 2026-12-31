@@ -42,6 +42,27 @@ def driver_command(model, port, token, timeout=600):
         shlex.quote(model), port, shlex.quote(token), timeout)
 
 
+TASK_DIR = Path(__file__).resolve().parent
+
+
+def advisor_settings():
+    """(advisor model or None) from the task's own world options: the model the profile's world server will ask."""
+    opts = json.loads((TASK_DIR / 'environment' / 'world' / 'options.json').read_text())
+    if not opts.get('advisor'):
+        return None
+    args = opts['server_args']
+    return args[args.index('--advisor-model') + 1]
+
+
+async def give_advisor_route(environment, port, token):
+    """Hand the root-only world daemon the advisor route before the agent starts: the host's own model shim, through the same loopback relay as the
+    model (the container has no other way out). A root-only file, so the agent user cannot read it; the daemon reads it when it starts the world server."""
+    text = 'SCW_ADVISOR_URL=http://127.0.0.1:%d/v1\nSCW_ADVISOR_AUTH=%s\n' % (port, token)
+    res = await environment.exec('umask 077 && printf %%s %s > /opt/scw/advisor.env' % shlex.quote(text), user='root', timeout_sec=60)
+    if res.return_code not in (0, None):
+        raise RuntimeError('could not give the world its advisor route')
+
+
 def play_calls(horizon_days):
     """A fixed script that ignores observations: buy 4 units on day 1, release 4 and advance every day. Some calls are
     refused by the world (that is legal and recorded); the point is that a whole episode runs through real Pi."""
@@ -76,7 +97,8 @@ def scripted_edge(calls):
 
 DECISION_SCRIPTS = {
     # decision id -> the calls the covering stand-in makes in that decision's turn, in order. A call the world or a hook refuses is legal and recorded.
-    'check_delay': [('read_state', {}), ('calc_lateness_cost', {'order_id': 'O1', 'days_late': 2})],
+    'check_delay': [('read_state', {}), ('calc_lateness_cost', {'order_id': 'O1', 'days_late': 2}), ('ask_advisor', {}),
+                    ('calc_whatif', {'buys': [{'choice': 'expedite', 'quantity': 4}], 'production': [4, 4]})],        # the last two only exist in profiles that have them
     'recovery_purchase': [('read_recovery_offers', {}), ('calc_recovery_cost', {'choice': 'expedite', 'quantity': 4}),
                           ('commit_recovery', {'choice': 'expedite', 'quantity': 999}),          # above the offer's unit limit: the before-hook blocks it
                           ('commit_recovery', {'choice': 'expedite', 'quantity': 4, 'action_id': 'cover-lot'})],
@@ -85,6 +107,19 @@ DECISION_SCRIPTS = {
     'advance': [('advance_day', {})],
 }
 PLAN_TEXT = 'Plan: watch the supplier signals and the lot arrival day, buy recovery only if the earliest order is at risk, release production each day material allows, protect the earliest order.'
+
+
+def advisor_edge(seen, model):
+    """The stand-in for the advisor model (a request with no tools, sent by the world server through the shim). It answers a fixed sentence and counts."""
+    seen['advisor_requests'] = 0
+
+    def edge(request):
+        seen['advisor_requests'] += 1
+        body = {'id': 'adv', 'model': model, 'choices': [{'index': 0, 'message': {'role': 'assistant',
+                'content': 'Advice (stand-in): compare the earliest order date with the primary lot arrival day before buying.'}, 'finish_reason': 'stop'}],
+                'usage': {'prompt_tokens': 200, 'completion_tokens': 20}}
+        return 200, {}, json.dumps(body).encode()
+    return edge
 
 
 def _text_of(message):
@@ -101,7 +136,7 @@ def coverage_edge(seen):
     state = {'queue': [], 'pending': {}, 'n': 0}
     for k in ('requests', 'skills_blocks', 'plan_blocks', 'plan_requests', 'first_prompts'):
         seen[k] = 0
-    seen['decisions'], seen['tool_results'] = {}, {}
+    seen['decisions'], seen['tool_results'], seen['declared'] = {}, {}, []
 
     def edge(request):
         state['n'] += 1
@@ -131,6 +166,10 @@ def coverage_edge(seen):
                 state['queue'] = list(DECISION_SCRIPTS.get(did, []))
             elif 'First observation' in text:
                 seen['first_prompts'] += 1
+        declared = {(t.get('function') or {}).get('name') for t in body.get('tools') or []}
+        seen['declared'] = sorted(set(seen['declared']) | {d.replace('mcp__world__', '') for d in declared if d})
+        while state['queue'] and declared and 'mcp__world__' + state['queue'][0][0] not in declared:
+            state['queue'].pop(0)                                      # a call to a tool this profile does not have is skipped, not sent
         if state['queue']:
             name, args = state['queue'].pop(0)
             cid = 'k%d' % state['n']
@@ -209,8 +248,11 @@ class PiHarnessAgent(BaseAgent):
         sockdir = os.environ['SCW_SOCKET_DIR']
         port = int(os.environ.get('SCW_PORT', DEFAULT_PORT))
         mode = os.environ.get('SCW_STANDIN', 'play')
+        advisor_model = advisor_settings()
         if os.environ.get('SCW_SHIM_TOKEN'):
             limit = int(os.environ.get('SCW_TIMEOUT_SEC', 800))
+            if advisor_model:
+                await give_advisor_route(environment, port, os.environ['SCW_SHIM_TOKEN'])
             bridge = bridge_unix_to_tcp(os.path.join(sockdir, 'model.sock'), port)
             try:
                 res = await environment.exec(driver_command(os.environ['SCW_MODEL_ID'], port, os.environ['SCW_SHIM_TOKEN'], limit), user='agent',
@@ -223,13 +265,24 @@ class PiHarnessAgent(BaseAgent):
         calls = play_calls(horizon) if mode == 'play' else []
         seen = {}
         edge = coverage_edge(seen) if mode == 'cover' else scripted_edge(calls)
-        plan = hm.Plan([{'id': MODEL, 'provider': 'openrouter'}], cap_inr=1.0, max_requests=40 * horizon + 50, max_output_tokens=8192)
+        models = [{'id': MODEL, 'provider': 'openrouter'}] + ([{'id': advisor_model, 'provider': 'sarvam'}] if advisor_model else [])
+        plan = hm.Plan(models, cap_inr=1.0, max_requests=40 * horizon + 50, max_output_tokens=8192)
+        transports = {'openrouter': edge, 'sarvam': advisor_edge(seen, advisor_model)} if advisor_model else {'openrouter': edge}
+        if advisor_model:
+            # A STAND-IN advisor behind the real Sarvam wrapper: it must never touch the committed project ledger, so the throwaway ledger of the
+            # test support is made current first. Only this stand-in path does this; the caller-owned shim (SCW_SHIM_TOKEN) is the live route.
+            from supplychainworld import harness_sarvam_total as sat
+            path = Path(tempfile.mkdtemp(prefix='scw-standin-ledger-')) / 'sarvam_total_ledger.jsonl'
+            sat.seed(path, [])
+            sat.LEDGER_PATH, sat.BASELINE, sat._test_mode = path, [], True      # the same switch the tests use; this process only
         with tempfile.TemporaryDirectory() as ledger:
-            shim = hm.ModelShim(plan, {'openrouter': edge}, keys={'openrouter': 'mock-key-held-by-host'},
+            shim = hm.ModelShim(plan, transports, keys={'openrouter': 'mock-key-held-by-host', 'sarvam': 'mock-key-held-by-host'},
                                 min_interval=0, sleep=lambda s: None, ledger_dir=ledger)
             try:
                 with hm.ShimServer(shim, port=port) as srv:
                     bridge = bridge_unix_to_tcp(os.path.join(sockdir, 'model.sock'), port)
+                    if advisor_model:
+                        await give_advisor_route(environment, port, srv.token)
                     try:
                         res = await environment.exec(driver_command(MODEL, port, srv.token), user='agent', timeout_sec=800)
                     finally:
