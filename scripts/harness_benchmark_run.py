@@ -11,6 +11,7 @@ state says it waits for the extension) and waits for the owner's separate yes, g
 `--ack-checkpoint --decline-extension` to finish on 3 repeats. Approval on a first launch is refused."""
 import argparse
 import json
+import os
 import signal
 import sys
 import tempfile
@@ -53,8 +54,12 @@ def main(argv=None, *, transports=None, env=None, world='v0.9'):
     ap.add_argument('--approve-extension', action='store_true')
     ap.add_argument('--decline-extension', action='store_true')
     ap.add_argument('--takeover', action='store_true')
+    ap.add_argument('--allow-third-attempt', action='store_true', help='the owner\'s yes to one more attempt of an episode that was cut off twice')
     ap.add_argument('--standin-urls', help='JSON {provider: http://127.0.0.1:port/...}; loopback only (tests)')
     a = ap.parse_args(argv)
+    if a.standin_urls and (os.environ if env is None else env).get('SCW_ALLOW_STANDIN_TEST') != '1':
+        print('STOPPED: --standin-urls runs Pi on the host and is for tests only; a real run goes through Harbor')
+        return 2
     register_plan()
     plan = json.loads(gate.plan_path(env).read_text())
     if plan.get('schema') != hb.SCHEMA:
@@ -76,7 +81,7 @@ def main(argv=None, *, transports=None, env=None, world='v0.9'):
                                       diag_dir=CHECK / 'diagnostics', harbor_run=harbor_run)
     driver = hb.BenchmarkRun(plan, repo=ROOT, remote=run.Remote(ROOT), episode_fn=episode_fn, reference_rows=[], ledger_path=sat.COMMITTED_LEDGER_PATH,
                              row_fn=be.row_for_decide, probe_facts_fn=be.probe_facts, resume_run_id=a.resume, ack_checkpoint=a.ack_checkpoint,
-                             ack_takeover=a.takeover, extension_approved=a.approve_extension, extension_declined=a.decline_extension, gate_fn=lambda: benchmark_gate(env, plan),
+                             ack_takeover=a.takeover, allow_third_attempt=a.allow_third_attempt, extension_approved=a.approve_extension, extension_declined=a.decline_extension, gate_fn=lambda: benchmark_gate(env, plan),
                              step_check=lambda: bp.bench_bound_ok(plan))
 
     def term(*_):

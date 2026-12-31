@@ -543,12 +543,40 @@ class TheDriver(unittest.TestCase):
         third = FakeEpisodes(self.env.clone(), inr=0.2)
         third.ledger.write_text(second.ledger.read_text())
         repo3 = third.ledger.parents[1]
+        kw = dict(plan=plan, repo=repo3, remote=run.Remote(repo3), episode_fn=third, reference_rows=[], ledger_path=Path(repo3) / LEDGER_REL,
+                  row_fn=lambda x, rep: dict(x['row'], repeat=rep), probe_facts_fn=lambda x: x['probe'], spent_fn=third.spent, gate_fn=OK_GATE,
+                  resume_run_id=rid, ack_takeover=True, ack_checkpoint=True)
         with self.assertRaises(run.RunStopped) as cm:
-            hb.BenchmarkRun(plan, repo=repo3, remote=run.Remote(repo3), episode_fn=third, reference_rows=[], ledger_path=Path(repo3) / LEDGER_REL,
-                            row_fn=lambda x, rep: dict(x['row'], repeat=rep), probe_facts_fn=lambda x: x['probe'], spent_fn=third.spent, gate_fn=OK_GATE,
-                            resume_run_id=rid, ack_takeover=True).run()
-        self.assertEqual(cm.exception.reason, 'cut_off_twice')
+            hb.BenchmarkRun(**kw).run()
+        self.assertIn('cut_off_twice', str(cm.exception))
         self.assertEqual(third.calls, [])                                       # nothing more is spent, and nothing is scored as zero
+        self.assertEqual(self.origin_state()[0]['status'], 'paused_checkpoint')  # RESUMABLE: the owner's decision, not a dead end
+        # the owner's separate yes gives it exactly one more attempt
+        fourth = FakeEpisodes(self.env.clone(), inr=0.2)
+        fourth.ledger.write_text(third.ledger.read_text())
+        repo4 = fourth.ledger.parents[1]
+        kw.update(repo=repo4, remote=run.Remote(repo4), episode_fn=fourth, ledger_path=Path(repo4) / LEDGER_REL, spent_fn=fourth.spent)
+        hb.BenchmarkRun(allow_third_attempt=True, **kw).run()
+        claim, state = self.origin_state()
+        self.assertEqual(claim['status'], 'finished')
+        self.assertEqual([r['attempt'] for r in state['reruns']], [2, 3])
+
+    def test_the_started_counts_and_cut_off_requests_survive_a_resume_and_a_malformed_record_is_refused(self):
+        plan = small_plan()
+        fake = FakeEpisodes(self.repo, inr=0.2)
+        with self.assertRaises(hb.MachineCutOff):
+            self._cut_off_run(fake, plan, self.repo)
+        claim, state = self.origin_state()
+        again = FakeEpisodes(self.env.clone(), inr=0.2)
+        again.ledger.write_text(fake.ledger.read_text())
+        repo2 = again.ledger.parents[1]
+        r = hb.BenchmarkRun(plan, repo=repo2, remote=run.Remote(repo2), episode_fn=again, reference_rows=[], ledger_path=Path(repo2) / LEDGER_REL,
+                            row_fn=lambda x, rep: dict(x['row'], repeat=rep), probe_facts_fn=lambda x: x['probe'], spent_fn=again.spent, gate_fn=OK_GATE,
+                            resume_run_id=claim['run_id'], ack_takeover=True)
+        r.start()
+        self.assertEqual(r.state['started'], state['started'])               # present from the very first push of the resumed run
+        pushed = json.loads(self.env.origin_file('%s/%s/state.json' % (run.RUNS_REL, claim['run_id'])))
+        self.assertEqual(pushed['started'], state['started'])
 
     def test_a_benchmark_file_changing_mid_run_stops_before_the_next_episode(self):
         fake = FakeEpisodes(self.repo, inr=0.1)

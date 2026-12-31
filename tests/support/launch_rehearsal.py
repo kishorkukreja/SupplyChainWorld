@@ -111,7 +111,7 @@ def git_show(origin, path):
 
 def launch(work, urls, args=(), log=None, env_extra=None, script='scripts/harness_bare_run.py'):
     env = dict(os.environ, PYTHONPATH=str(work / 'src'), NO_PROXY='127.0.0.1,localhost', no_proxy='127.0.0.1,localhost', SCW_OPENROUTER_VIA_PROXY='1',
-               SARVAM_API_KEY='rehearsal-fake-key', SCW_REQUIRE_PI='1')
+               SARVAM_API_KEY='rehearsal-fake-key', SCW_REQUIRE_PI='1', SCW_ALLOW_STANDIN_TEST='1')
     env.pop('OPENROUTER_API_KEY', None)
     env.update(env_extra or {})
     return subprocess.Popen([sys.executable, script, '--standin-urls', json.dumps(urls), *args], cwd=work, env=env,

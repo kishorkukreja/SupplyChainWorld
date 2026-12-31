@@ -110,13 +110,13 @@ def estimate(world, models=MODELS, repeats=REPEATS):
         low += cells * lo_a
         high += cells * hi_a
         per[m['id']] = row
-    episodes = 2 * cells * len(models)
+    episodes = 2 * cells * len(models) + len(models)      # plus one probe episode per model; retries after a rate limit and reruns are not included
     run_h = lambda model_s: round(episodes * (HARBOR_SECONDS_PER_EPISODE + model_s) / 3600.0, 1)
     return {'per_model': per, 'expected_sarvam_inr': round(central, 2),
             'running_time_hours': {'episodes': episodes, 'harbor_overhead': run_h(0), 'central': run_h(MODEL_SECONDS_PER_EPISODE[1]),
                                    'low': run_h(MODEL_SECONDS_PER_EPISODE[0]), 'high': run_h(MODEL_SECONDS_PER_EPISODE[2]),
                                    'worst_case_every_episode_hits_the_limit': run_h(EPISODE_TIMEOUT_S),
-                                   'note': 'ESTIMATE, one run at a time: Harbor adds about %d s per episode (measured with stand-ins); the model time of %d to %d s an episode is a guess, not measured on v0.9; free models add rate-limit waits. Excludes the extension.' % (HARBOR_SECONDS_PER_EPISODE, MODEL_SECONDS_PER_EPISODE[0], MODEL_SECONDS_PER_EPISODE[2])},
+                                   'note': 'ESTIMATE, one run at a time: Harbor adds about %d s per episode (measured with stand-ins); the model time of %d to %d s an episode is a guess, not measured on v0.9; free models add rate-limit waits. Includes one probe a model; excludes the extension, reruns and rate-limit retries.' % (HARBOR_SECONDS_PER_EPISODE, MODEL_SECONDS_PER_EPISODE[0], MODEL_SECONDS_PER_EPISODE[2])},
             'range_sarvam_inr': [round(low, 2), round(high, 2)],
             'basis': 'plain-Pi INR per episode measured in committed runs (Gemma 4 not measured: a guess of INR %.0f to %.0f); full profile assumed %.1fx; the advisor '
                      '(glm5.3 on Sarvam for all six models, not yet built) assumed INR %.0f to %.0f per full-profile episode. PROVISIONAL, needs a measured value.'
@@ -407,6 +407,11 @@ class MachineCutOff(Exception):
     """Raised when an episode was cut off by OUR machine (a Harbor trial that produced no verdict and no world record, the container or its daemon dying),
     not by the model. It is not a score: the run is left interrupted and resumable, and the episode is rerun once from the start."""
 
+    def __init__(self, message, sarvam_requests=0):
+        super().__init__(message)
+        n = sarvam_requests
+        self.sarvam_requests = n if isinstance(n, int) and not isinstance(n, bool) and n > 0 else 0
+
 
 HARBOR_SECONDS_PER_EPISODE = 65           # measured by the Harbor thread with stand-ins: container build and start, checker container, teardown
 MODEL_SECONDS_PER_EPISODE = (30, 90, 300)  # low, central, high guess for the model's own time in one episode (not measured on v0.9; the 1,200 s cap is the hard limit)
@@ -418,7 +423,9 @@ class BenchmarkRun(hp.PilotRun):
     `run` mirrors `PilotRun.run` (and so `Run.run`): a later change to either must be mirrored here. The extension decision is a pure function of the committed
     rows, so a resumed run reaches the same decision."""
 
-    def __init__(self, plan, step_check=None, extension_approved=False, extension_declined=False, **kw):
+    def __init__(self, plan, step_check=None, extension_approved=False, extension_declined=False, allow_third_attempt=False, **kw):
+        self._allow_third = allow_third_attempt is True        # the owner's separate yes to one more attempt of an episode that was cut off twice
+        self._prior = {}
         if plan.get('schema') != SCHEMA:
             raise hbr.RunStopped('plan_schema', 'not a benchmark plan')
         self._step_check = step_check
@@ -433,20 +440,29 @@ class BenchmarkRun(hp.PilotRun):
 
     def start(self):
         prior = {}
-        if self.resume_run_id is not None:       # the base start() rebuilds the state from a fixed key list: read ours first, put them back after
+        if self.resume_run_id is not None:       # the base start() rebuilds the state from a fixed key list: read ours first and seed them BEFORE its claim push
             self.remote.fetch()
             text = self.remote.remote_file('%s/%s/state.json' % (hbr.RUNS_REL, self.resume_run_id))
             try:
                 old = json.loads(text) if text else {}
             except ValueError as exc:
                 raise hbr.RunStopped('resume_mismatch', 'the run state on the remote cannot be read') from exc
-            prior = {k: old[k] for k in ('started', 'reruns') if isinstance(old.get(k), (dict, list))}
+            for k, kind in (('started', dict), ('reruns', list), ('cut_off_sarvam_requests', int)):
+                if k in old:
+                    if not isinstance(old[k], kind) or isinstance(old[k], bool):
+                        raise hbr.RunStopped('resume_mismatch', 'the run state has a malformed %s record; not resetting it' % k)
+                    prior[k] = old[k]
+        self._prior = prior
         run_id = super().start()
-        self.state['started'] = prior.get('started', {})
-        self.state['reruns'] = prior.get('reruns', [])
-        if prior:
-            self._persist('active', 'restored the started records of run %s' % run_id)
+        self.budget.sarvam_requests += self.state.get('cut_off_sarvam_requests', 0)       # requests of cut-off episodes have no row: they are counted from the state
         return run_id
+
+    def _persist(self, status, message):
+        if self.__dict__.get('_prior') is not None and hasattr(self, 'state'):     # in every push, from the claim push on: the counts are never absent from the remote
+            self.state.setdefault('started', self._prior.get('started', {}))
+            self.state.setdefault('reruns', self._prior.get('reruns', []))
+            self.state.setdefault('cut_off_sarvam_requests', self._prior.get('cut_off_sarvam_requests', 0))
+        return super()._persist(status, message)
 
     def _step(self, step):
         """A started record is pushed BEFORE the episode and the row after it. A step with a started record and no row was cut off (our runner or machine
@@ -455,14 +471,20 @@ class BenchmarkRun(hp.PilotRun):
         k = '|'.join(str(x) for x in self._key(step))
         started = self.state.setdefault('started', {})
         n = started.get(k, 0)
-        if n >= 2:
-            raise hbr.RunStopped('cut_off_twice', 'this episode was cut off twice by our own machine: %s. The owner decides; it is not scored as zero' % k)
+        if n >= 2 and not (self._allow_third and n == 2):
+            raise hbr.RunStopped('checkpoint', 'cut_off_twice: this episode was cut off twice (%s). The owner decides. Resume with --ack-checkpoint --takeover '
+                                 '--allow-third-attempt to give it one more attempt; it is never scored as zero' % k)
         started[k] = n + 1
-        if n == 1:
-            self.state.setdefault('reruns', []).append({'step': k, 'why': 'the first attempt was cut off by our own machine (no result row); its spend stays counted',
-                                                         'utc': hbr._utc()})
+        if n >= 1:
+            self.state.setdefault('reruns', []).append({'step': k, 'attempt': n + 1, 'why': 'the earlier attempt left a started record and no result row (our '
+                                                         'machine, the runner or an interrupt ended it); its spend stays counted', 'utc': hbr._utc()})
         self._persist('active', 'started %s (attempt %d)' % (k, n + 1))
-        super()._step(step)
+        try:
+            super()._step(step)
+        except MachineCutOff as exc:
+            self.state['cut_off_sarvam_requests'] = self.state.get('cut_off_sarvam_requests', 0) + exc.sarvam_requests
+            self.budget.sarvam_requests += exc.sarvam_requests
+            raise
 
     def _record(self, step, result, extra):
         row = super()._record(step, result, extra)

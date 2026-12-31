@@ -151,7 +151,8 @@ def run_profile_episode(profile, fixture_id, model, provider, *, world='v0.9', f
                 if hbor.get('reward') is None and not hbor.get('episode_json') and not stop:
                     # no verdict AND no world record AND no reason from the driver: OUR machine cut the trial off (container or daemon died). That is not the
                     # model's result and is not scored: the run is interrupted, resumable, and the episode is rerun once from the start.
-                    raise hb.MachineCutOff('the Harbor trial produced no verdict and no world record')
+                    sarvam_n = shim.accounting()['sarvam']['requests'] if provider == 'sarvam' else 0
+                    raise hb.MachineCutOff('the Harbor trial produced no verdict and no world record', sarvam_requests=sarvam_n)
         accounting = shim.accounting()
     finally:
         shim.close()
