@@ -24,6 +24,7 @@ import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import harbor_docker_up as dockerup  # noqa: E402
 import harbor_pi_build as build  # noqa: E402
 import harbor_pi_run_all as runall  # noqa: E402
 
@@ -44,6 +45,7 @@ def run_episode(fixture_id, profile, model_id, port, token, out=None, timeout_se
     task = build.build_task(world_version, fixture, out / 'tasks', True, profile)
     env = dict(os.environ, SCW_REPO_ROOT=str(ROOT), SCW_SOCKET_DIR=str(sock), SCW_PORT=str(port), SCW_SHIM_TOKEN=token,
                SCW_MODEL_ID=model_id, SCW_TIMEOUT_SEC=str(timeout_sec), PYTHONPATH=os.pathsep.join([str(task), str(ROOT / 'src')]))
+    dockerup.ensure_docker()        # the daemon has died between turns before; start it if it is down (inputs are validated and the task built first)
     subprocess.run([harbor, 'run', '-p', str(task), '--agent', 'pi_harness_agent:PiHarnessAgent', '-o', str(out / 'jobs')],
                    env=env, capture_output=True, text=True, timeout=timeout_sec + 600)
     trials = sorted((out / 'jobs').glob('*/%s__*' % task.name), key=lambda p: p.stat().st_mtime)
