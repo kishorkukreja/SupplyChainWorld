@@ -11,6 +11,7 @@
  },
  "harness_losses": 0,
  "model_start_spent": {
+  "deepseekv4.1-flash-1214": 261.310755,
   "gemma4": 253.343153
  },
  "plan_sha256": "4c0df0ce107c5c73b222318624356e8187834f52553af80bcbbf550bac8ee154",
