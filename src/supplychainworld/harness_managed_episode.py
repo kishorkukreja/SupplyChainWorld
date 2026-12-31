@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def run_agent(profile, fixture_id, first_prompt, builder_view, *, base_url, token, model_id, workdir, world_dir, max_decisions, pi_timeout=300,
-              advisor_model=None, mcp_command=None, mcp_args=None, mcp_env=None):
+              mcp_command=None, mcp_args=None, mcp_env=None, advisor_model=None):
     """Run Pi to the end of the episode. `builder_view` is the world's first observation (what the context builder is told first).
     Returns (manager summary or None, stop reason or None).
     `mcp_command`, `mcp_args` and `mcp_env` replace the world server this function starts itself (the profile's own server, on the host).
@@ -29,7 +29,7 @@ def run_agent(profile, fixture_id, first_prompt, builder_view, *, base_url, toke
     decisions = hprof.decisions_path_for(profile)
     managed, stop, summary = None, None, None
     env = {'PYTHONPATH': str(ROOT / 'src')} if mcp_env is None else dict(mcp_env)
-    if mcp_env is None and hprof.advisor_model_for(profile, advisor_model):
+    if hprof.advisor_model_for(profile, advisor_model):
         env.update({'SCW_ADVISOR_URL': base_url, 'SCW_ADVISOR_AUTH': token})      # the host's shim holds the key and charges the ledger
     command = mcp_command or sys.executable
     args = list(mcp_args) if mcp_args is not None else hprof.world_server_args(profile, fixture_id, world_dir, advisor_model)

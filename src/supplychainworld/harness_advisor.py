@@ -123,6 +123,21 @@ def clean_advice(text):
     return text[:MAX_ADVICE_CHARS]
 
 
+def _cost(usage):
+    """The INR this advice cost, as the shim reported it (0 when it did not: a stand-in, or a free route)."""
+    v = usage.get('cost_inr') if isinstance(usage, dict) else None
+    return round(float(v), 6) if isinstance(v, (int, float)) and not isinstance(v, bool) and v == v and 0 <= v < 10 ** 6 else 0.0
+
+
+def advice_spend(out_dir):
+    """What the advice of one episode cost, from its own record: {'answers': n, 'inr': total}. Recorded apart from the agent's own spend."""
+    path = os.path.join(str(out_dir), ADVICE_FILE)
+    rows = []
+    if os.path.exists(path):
+        rows = [json.loads(line) for line in open(path).read().splitlines() if line.strip()]
+    return {'answers': len(rows), 'inr': round(sum(_cost({'cost_inr': r.get('cost_inr', 0)}) for r in rows), 6)}
+
+
 class Advisor:
     """The tool's logic. `ask` is a callable request -> (text, usage). State is rebuilt from `advice.jsonl` on start."""
 
@@ -161,7 +176,8 @@ class Advisor:
             return self._no('the advisor could not be used')
         rec = {'n': len(self.records) + 1, 'day': day, 'model': self.model, 'refusals_sent': refusal_lines(attempts), 'advice': advice,
                'advice_sha256': hashlib.sha256(advice.encode()).hexdigest(),
-               'usage': {k: usage[k] for k in ('prompt_tokens', 'completion_tokens') if isinstance(usage.get(k), int)}}
+               'usage': {k: usage[k] for k in ('prompt_tokens', 'completion_tokens') if isinstance(usage.get(k), int)},
+               'cost_inr': _cost(usage)}
         self.records.append(rec)
         self._write(rec)
         return json.dumps({'accepted': True, 'data': {'advice': WRAP + advice, 'uses_left_in_episode': MAX_PER_EPISODE - self.answered()}},
