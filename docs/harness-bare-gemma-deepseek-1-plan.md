@@ -2,7 +2,7 @@
 
 Status: PLAN. No model has been called. Merging this plan does not authorize the run: that needs the owner's separate go for this plan's hash and the launch checks below. All business numbers are PROVISIONAL, needs practitioner value.
 
-plan_sha256: `6aab5ea46225f9585487853b8e4eb591bde976a56e1b8f74c9c1dfd45ecbd4ce` (the hash of `evidence/harness-bare-check/plan_gemma_deepseek_1.json`; the launch check compares them)
+plan_sha256: `4c0df0ce107c5c73b222318624356e8187834f52553af80bcbbf550bac8ee154` (the hash of `evidence/harness-bare-check/plan_gemma_deepseek_1.json`; the launch check compares them)
 
 ## Why
 
@@ -27,6 +27,10 @@ The owner asked (2026-12-31) to test Gemma 4 and the DeepSeek 1214 version on th
 About **₹96 in all** (GST 18 percent is included), against the ₹10,000 total across all runs (₹9,746.66 left when the plan was made). How it was worked out: the request sizes of a real Pi episode (the committed dry run) priced at Sarvam's prices, with call and completion-token counts borrowed from other models (DeepSeek 1017 for 1214; the pooled Sarvam models for Gemma 4, which has none of its own). Gemma 4 does not reason unless asked, so its real completion counts may be lower; DeepSeek 1214 reasons by default, so they may be higher. For comparison the first run's estimate was ₹76 and it cost ₹86.30.
 
 Limits that stay: one Sarvam episode never spends more than the per-episode cap, and the run pauses after the first Sarvam model (Gemma 4) if it costs more than 1.5 times its estimate; resuming then is the owner's decision.
+
+## The per-episode cap of INR 10 and Gemma 4
+
+One Sarvam episode may never spend more than INR 10, and a call is refused when its worst-case price (the prompt plus the full 8192-token reply, GST included) would pass what is left of that INR 10. For Gemma 4 that worst case is about INR 2.5 to 2.8 per call, and the plan's own estimate for a 10-day episode is INR 6.5 to 7.6. So a long Gemma 4 episode, or one with long replies, can reach the cap near its end: the call is refused ("not sent", HTTP 402), the episode stops early, and two such episodes in a row set the model aside (`provider_breaker`). The first run's models cost at most about INR 2.6 per episode, so this has not happened before. This is a loss of data, not an overspend. DeepSeek 1214 peaks at about INR 3.8, so it is not at risk. The cap is left at INR 10 because it is the limit the owner approved; raising it (for example to INR 15) is the owner's decision and changes the plan hash.
 
 ## The output cap
 

@@ -5,7 +5,7 @@
    "scripts/harness_bare_episode.py": "3e772095ec9e2a741bf07be55b295f77c547fe77772f910f38058ae86cfbcef2",
    "scripts/harness_bare_run.py": "a883c222251c9bf5dd7feeaca06640770be33dbe0d7bfbcae3de4e020a29522c",
    "src/supplychainworld/eval19.py": "fb4a7a3b7dd439f241626dc4d6101bf2ee3d4442454a78f22d6759ddafda92dc",
-   "src/supplychainworld/harness_bare_check.py": "4b7c87c897c11397f7d07630266a21db2637cdffbefe095ca4046210769a33b2",
+   "src/supplychainworld/harness_bare_check.py": "0d431ca6d507bca3dbd0f0ca6045d211d463da660c35102643247a1cd506c51d",
    "src/supplychainworld/harness_bare_gate.py": "a587d8692d91f5b71f3adcfa5698f6bf83ac8d7a2fafa37a7db1c503227c8fdf",
    "src/supplychainworld/harness_bare_run.py": "da3286e9124431486a76cb2edff418793a49e66fbaaaeb1d8820a804b58d20c9",
    "src/supplychainworld/harness_config.py": "a6e39afb04ec777119409be30d06de9fe2d0873e9f0440109af189c403770028",
@@ -504,7 +504,7 @@
   "s07-warned-delayed-10d": 60,
   "s07-warned-no-delay-10d": 60
  },
- "plan_sha256": "06763cd77e70145e27c8fd4c084a0472e763cd814ffab11a5e42974407822003",
+ "plan_sha256": "8f665f56b0144e4388f4743ee1a5096f2c27b890f7b8d2c5ea261b32b04d701d",
  "probe_fixture": "s07-sudden-5d",
  "purpose": "Check that stock Pi bare behaves, on the same world, checker, fixtures and models, close enough to the eval19-5 loop (v0.7) to serve as the baseline arm. A screen for breakage and large differences. Not a benchmark; no claim about model ability, generalization or training value.",
  "queue": [

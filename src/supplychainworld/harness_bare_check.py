@@ -55,7 +55,7 @@ MIN_CELLS = 24                        # fewer comparable (model, fixture) cells 
 HARNESS_LOSS_LIMIT = 3
 MAX_RUN_ALLOWANCE_INR = 10000  # the whole project total (a constant in code, hashed into the plan). The owner removed the separate INR 200 limit of a run on
                                # 2026-12-30: a run is now bounded only by what is left of the INR 10000 total across all runs, plus EPISODE_CAP_INR and the checkpoint
-EPISODE_CAP_INR = 10          # one Sarvam episode is expected to cost about INR 2.6 at most; 10 bounds an uncounted loss to one episode
+EPISODE_CAP_INR = 10          # one Sarvam episode cost about INR 2.6 at most in the first run (the plan estimates up to about INR 7.6 for Gemma 4); 10 bounds an uncounted loss to one episode
 PROVIDER_LOSS_LIMIT = 0.25                  # more than this share of Pi episodes lost to the provider: no verdict, rerun first
                                             # (HARNESS_LOSS_LIMIT above: more episodes lost to the harness than this is `invalid`)
 PAIRED_METRICS = (('net_cost', 'lower'), ('unit_days_late', 'lower'), ('otif_orders_met', 'higher'))
