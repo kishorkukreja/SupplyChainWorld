@@ -307,7 +307,8 @@ class Run:
     def _record(self, step, result, extra):
         row = {'kind': step['kind'], 'model': step['model'], 'provider': step['provider'], 'fixture_id': step['fixture_id'],
                'repeat': step['repeat'], 'stop': result.get('stop'), 'requests': result.get('requests', 0),
-               'inr': result.get('inr_this_episode', 0.0), 'utc': _utc()}
+               'inr': result.get('inr_this_episode', 0.0), 'utc': _utc(),
+               'request_log': result.get('request_log') if isinstance(result.get('request_log'), list) else None}
         row.update(extra)
         return row
 

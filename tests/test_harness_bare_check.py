@@ -462,7 +462,7 @@ class Independence(unittest.TestCase):
 
 @need_pi
 class DryRunEndToEnd(unittest.TestCase):
-    def test_a_sarvam_episode_shim_is_capped_at_the_episode_cap_not_at_what_is_left_of_the_run(self):
+    def test_a_sarvam_episode_shim_has_no_money_cap_of_its_own_only_what_is_left_of_the_run(self):
         from unittest import mock
         import support as sup
         from supplychainworld import harness_model_shim as hm
@@ -475,7 +475,9 @@ class DryRunEndToEnd(unittest.TestCase):
 
         with mock.patch.object(hm, 'Plan', side_effect=spy):
             self.dry.one('sarvam-105b', 'sarvam', 's07-sudden-5d')
-        self.assertEqual(seen, [bc.EPISODE_CAP_INR])
+        self.assertEqual(len(seen), 1)
+        self.assertGreater(seen[0], 100)                    # the old INR 10 limit of an episode is gone: it gets what is left of the run
+        self.assertFalse(hasattr(bc, 'EPISODE_CAP_INR'))
 
     @classmethod
     def setUpClass(cls):

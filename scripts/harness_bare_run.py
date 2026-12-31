@@ -10,6 +10,7 @@ The tests drive the same driver with stand-in transports (`--standin-urls`, loop
 import argparse
 import json
 import os
+import shutil
 import signal
 import sys
 import tempfile
@@ -48,7 +49,7 @@ def choose_keys(standin, env=None):
     return {p: 'standin' for p in lt.PROVIDERS} if standin else keys_from_env(env)
 
 
-def build_episode_fn(transports, keys, scratch):
+def build_episode_fn(transports, keys, scratch, diag_dir=None):
     """The episode function the driver calls. Every episode gets a folder with a neutral name (`ep0001`, ...): Pi tells the model its working
     folder in every request, so a name with the fixture, the model or a path of ours would reach the model."""
     counter = iter(range(1, 10 ** 6))
@@ -56,9 +57,26 @@ def build_episode_fn(transports, keys, scratch):
     def episode_fn(step, budget, translation):
         d = Path(scratch) / ('ep%04d' % next(counter))
         d.mkdir(parents=True, exist_ok=True)
-        return ep.run_episode(step['fixture_id'], step['model'], step['provider'], transports=transports, keys=keys, workdir=d,
-                              ledger_dir=d / 'ledger', budget=budget if step['provider'] == 'sarvam' else None, translation=translation)
+        result = ep.run_episode(step['fixture_id'], step['model'], step['provider'], transports=transports, keys=keys, workdir=d,
+                                ledger_dir=d / 'ledger', budget=budget if step['provider'] == 'sarvam' else None, translation=translation)
+        keep_session_log(result, step, diag_dir, d.name)
+        return result
     return episode_fn
+
+
+def keep_session_log(result, step, diag_dir, name):
+    """Copy Pi's own session log for this episode to a private folder (git-ignored, never committed: it holds prompts and replies), so a failure
+    can be read later. Never for the NVIDIA route: its trial terms bar distributing the models' output, so those logs are not kept at all. Best
+    effort: a copy that fails changes nothing about the run."""
+    if not diag_dir or step['provider'] == 'nvidia':
+        return
+    src = Path(result.get('sessions_dir') or '')
+    try:
+        if src.is_dir():
+            dest = Path(diag_dir) / ('%s-%s-%s-r%s' % (name, step['kind'], step['fixture_id'], step['repeat']))
+            shutil.copytree(src, dest, dirs_exist_ok=True)
+    except OSError:
+        pass
 
 
 def main(argv=None, *, transports=None, env=None):
@@ -74,7 +92,7 @@ def main(argv=None, *, transports=None, env=None):
     if transports is None:
         transports = lt.build_standin_transports(json.loads(a.standin_urls)) if a.standin_urls else lt.build_live_transports()
     keys = choose_keys(bool(a.standin_urls), env)
-    episode_fn = build_episode_fn(transports, keys, Path(tempfile.mkdtemp(prefix='w', dir='/tmp')))   # Pi announces this path to the model: a fixed neutral root, never TMPDIR or a project name
+    episode_fn = build_episode_fn(transports, keys, Path(tempfile.mkdtemp(prefix='w', dir='/tmp')), diag_dir=CHECK / 'diagnostics')   # Pi announces this path to the model: a fixed neutral root, never TMPDIR or a project name
 
     driver = run.Run(plan, repo=ROOT, remote=run.Remote(ROOT), episode_fn=episode_fn, reference_rows=reference, ledger_path=sat.COMMITTED_LEDGER_PATH,
                      row_fn=ep.row_for_decide, probe_facts_fn=ep.probe_facts, resume_run_id=a.resume, ack_checkpoint=a.ack_checkpoint, ack_takeover=a.takeover,

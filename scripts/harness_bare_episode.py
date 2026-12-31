@@ -165,7 +165,12 @@ def run_episode(fixture_id, model, provider, *, transports, keys, workdir, ledge
     graded = grade(fixture, episode, seen) if episode.exists() else None
     if graded is None:
         stop = stop or 'no_world_record'
+    log = list(shim.request_log)                  # timings, statuses and token counts only (the shim never puts a prompt or a reply in it)
+    if not (graded and graded.get('completed')) and not stop:
+        last = log[-1] if log else None            # an episode that did not complete and has no stop reason: keep what is known about the last request
+        stop = 'unexplained_incomplete: %d requests logged; last: %s' % (len(log), json.dumps({k: last.get(k) for k in ('status', 'finish_reason', 'cut', 'error', 'latency_ms')}) if last else 'none')
     return {'fixture_id': fixture_id, 'model': model, 'provider': provider, 'grade': graded, 'accounting': accounting,
+            'request_log': log, 'sessions_dir': str(Path(workdir) / 'w' / 'sessions'),
             'inr_this_episode': round(accounting['sarvam']['inr_spent'] - spent0, 6) if provider == 'sarvam' else 0.0,
             'requests': len(seen), 'request_bytes': [len(b) for b in seen], 'stop': stop,
             'seconds': round(time.monotonic() - started, 1)}

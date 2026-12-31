@@ -1,0 +1,426 @@
+{
+ "addendum": {
+  "of_plan_sha256": "1f797458e1dab035c6828c141a083d1cc516b28817a7e655ff86d047a02ddd08",
+  "of_run": "3ed5391d2b8b",
+  "reasoning_note": "DeepSeek 1214 reasons by default (effort high) and its reasoning tokens count toward max_tokens; the harness sends 8192, as for 1017, so a reply can again be cut with empty content (two 1017 episodes were). Gemma 4 does not reason unless asked.",
+  "sarvam_prices_read": "docs.sarvam.ai/api/getting-started/pricing, stored copy of 2026-12-31 (PROVISIONAL, excluding GST; re-read before the go)",
+  "why": "the owner asked (2026-12-31) for Gemma 4 and the DeepSeek 1214 checkpoint on the new harness. DeepSeek 1214 replaces 1017 in future runs; Gemma 4 runs on Sarvam as `gemma4` (the free OpenRouter route was rate-limited in November). Neither has eval19-5 rows, so nothing is compared with the old harness: a first look at two models. The first run's verdict stays `incomplete`."
+ },
+ "bound": {
+  "price_table_sha256": "322442b8ff3f8eb2e4808becdc1ab1f198c717aeea82d516ef0434500369e7ef",
+  "rule_files_sha256": {
+   "scripts/harness_bare_episode.py": "3e772095ec9e2a741bf07be55b295f77c547fe77772f910f38058ae86cfbcef2",
+   "scripts/harness_bare_run.py": "a883c222251c9bf5dd7feeaca06640770be33dbe0d7bfbcae3de4e020a29522c",
+   "src/supplychainworld/eval19.py": "fb4a7a3b7dd439f241626dc4d6101bf2ee3d4442454a78f22d6759ddafda92dc",
+   "src/supplychainworld/harness_bare_check.py": "0d431ca6d507bca3dbd0f0ca6045d211d463da660c35102643247a1cd506c51d",
+   "src/supplychainworld/harness_bare_gate.py": "a587d8692d91f5b71f3adcfa5698f6bf83ac8d7a2fafa37a7db1c503227c8fdf",
+   "src/supplychainworld/harness_bare_run.py": "da3286e9124431486a76cb2edff418793a49e66fbaaaeb1d8820a804b58d20c9",
+   "src/supplychainworld/harness_config.py": "a6e39afb04ec777119409be30d06de9fe2d0873e9f0440109af189c403770028",
+   "src/supplychainworld/harness_live_transport.py": "e181bf62b676ac52f9ab78edfe2c4c168e27e3136ffff349323f6288858c579a",
+   "src/supplychainworld/harness_mcp.py": "da03a7f709fbbe8205ab7f286a0a08f9b054ef4f4b0df784fc3bdc728cc41ae8",
+   "src/supplychainworld/harness_model_shim.py": "b2fcf74e3b17acc22a7b3a6886506c50128a73b9fd04e0294ac90d31b5fff9b2",
+   "src/supplychainworld/harness_pi_runner.py": "ebe0bd1adf656f522b4cdde7dec138a9cfb4aa3d98c8f187285812ac170c14b5",
+   "src/supplychainworld/harness_sarvam_total.py": "43f38f38b11344cde2740cc889ea661887080f7ac5628e01ebb3230b61aad21b",
+   "src/supplychainworld/llm_adapter.py": "16b25c81f87d581a70f41de2a26d31c4e8681cf7edf39e4a64f0322438e56002",
+   "src/supplychainworld/llm_adapter_v2.py": "dfd1395b86637da59ee86768e9153fa3922b00f2a882824096d7e1142eb998af",
+   "src/supplychainworld/sarvam_adapter.py": "c3e55f8b6bb9909c9885f579379a012175972014214964cb1d6a487aa8522f77",
+   "src/supplychainworld/sarvam_adapter_v2.py": "32c62801d1a8cd822469956b25b6cdd61b6dea7c6f47879570c400c3a5b32320"
+  }
+ },
+ "estimate": {
+  "cells": [
+   {
+    "calls": 10,
+    "completion_tokens_est": 8141,
+    "fixture_id": "s07-sudden-5d",
+    "inr_pi_est": 4.305,
+    "inr_ref": null,
+    "model": "gemma4",
+    "prompt_tokens_pi_est": 83292,
+    "prompt_tokens_ref": 83659,
+    "reference": "none: calls and tokens borrowed from sarvam-105b, glm5.3-flash, deepseekv4.1-flash-1017 (estimate)"
+   },
+   {
+    "calls": 17,
+    "completion_tokens_est": 11156,
+    "fixture_id": "s07-warned-delayed-10d",
+    "inr_pi_est": 7.579,
+    "inr_ref": null,
+    "model": "gemma4",
+    "prompt_tokens_pi_est": 154815,
+    "prompt_tokens_ref": 153864,
+    "reference": "none: calls and tokens borrowed from sarvam-105b, glm5.3-flash, deepseekv4.1-flash-1017 (estimate)"
+   },
+   {
+    "calls": 15,
+    "completion_tokens_est": 9082,
+    "fixture_id": "s07-warned-no-delay-10d",
+    "inr_pi_est": 6.461,
+    "inr_ref": null,
+    "model": "gemma4",
+    "prompt_tokens_pi_est": 133082,
+    "prompt_tokens_ref": 125407,
+    "reference": "none: calls and tokens borrowed from sarvam-105b, glm5.3-flash, deepseekv4.1-flash-1017 (estimate)"
+   },
+   {
+    "calls": 14,
+    "completion_tokens_est": 17915,
+    "fixture_id": "s07-multitier-cancel-10d",
+    "inr_pi_est": 7.125,
+    "inr_ref": null,
+    "model": "gemma4",
+    "prompt_tokens_pi_est": 126456,
+    "prompt_tokens_ref": 125278,
+    "reference": "none: calls and tokens borrowed from sarvam-105b, glm5.3-flash, deepseekv4.1-flash-1017 (estimate)"
+   },
+   {
+    "calls": 15,
+    "completion_tokens_est": 10247,
+    "fixture_id": "s07-alt-cheaper-10d",
+    "inr_pi_est": 6.603,
+    "inr_ref": null,
+    "model": "gemma4",
+    "prompt_tokens_pi_est": 133542,
+    "prompt_tokens_ref": 133583,
+    "reference": "none: calls and tokens borrowed from sarvam-105b, glm5.3-flash, deepseekv4.1-flash-1017 (estimate)"
+   },
+   {
+    "calls": 10,
+    "completion_tokens_est": 9325,
+    "fixture_id": "s07-sudden-5d",
+    "inr_pi_est": 2.001,
+    "inr_ref": null,
+    "model": "deepseekv4.1-flash-1214",
+    "prompt_tokens_pi_est": 84478,
+    "prompt_tokens_ref": 82956,
+    "reference": "none: calls and tokens borrowed from deepseekv4.1-flash-1017 (estimate)"
+   },
+   {
+    "calls": 17,
+    "completion_tokens_est": 12895,
+    "fixture_id": "s07-warned-delayed-10d",
+    "inr_pi_est": 3.431,
+    "inr_ref": null,
+    "model": "deepseekv4.1-flash-1214",
+    "prompt_tokens_pi_est": 157020,
+    "prompt_tokens_ref": 149694,
+    "reference": "none: calls and tokens borrowed from deepseekv4.1-flash-1017 (estimate)"
+   },
+   {
+    "calls": 14,
+    "completion_tokens_est": 10292,
+    "fixture_id": "s07-warned-no-delay-10d",
+    "inr_pi_est": 2.727,
+    "inr_ref": null,
+    "model": "deepseekv4.1-flash-1214",
+    "prompt_tokens_pi_est": 124633,
+    "prompt_tokens_ref": 117939,
+    "reference": "none: calls and tokens borrowed from deepseekv4.1-flash-1017 (estimate)"
+   },
+   {
+    "calls": 9,
+    "completion_tokens_est": 15880,
+    "fixture_id": "s07-multitier-cancel-10d",
+    "inr_pi_est": 2.302,
+    "inr_ref": null,
+    "model": "deepseekv4.1-flash-1214",
+    "prompt_tokens_pi_est": 76973,
+    "prompt_tokens_ref": 78248,
+    "reference": "none: calls and tokens borrowed from deepseekv4.1-flash-1017 (estimate)"
+   },
+   {
+    "calls": 14,
+    "completion_tokens_est": 7390,
+    "fixture_id": "s07-alt-cheaper-10d",
+    "inr_pi_est": 2.542,
+    "inr_ref": null,
+    "model": "deepseekv4.1-flash-1214",
+    "prompt_tokens_pi_est": 124865,
+    "prompt_tokens_ref": 121407,
+    "reference": "none: calls and tokens borrowed from deepseekv4.1-flash-1017 (estimate)"
+   }
+  ],
+  "estimated": "bytes per token (one first request per model and fixture against eval19-5 first-call tokens), the call count of a Pi run (taken to equal eval19-5 for the same model and fixture), the growth of later requests (from a scripted policy, not a model)",
+  "eval19_5_measured_sarvam_inr_for_its_60_episodes": 69.8,
+  "expected_sarvam_inr_probes_plus_full": 96.5,
+  "measured": "request bytes per step through real Pi and the real shim (dry run); calls, completion tokens and first-call prompt tokens per model and fixture from eval19-5; the price table is the pinned one (PROVISIONAL, re-read before the run)",
+  "not_known": "whether Pi bare makes the same number of calls as the eval19-5 loop; this run is what finds out. Reasoning tokens are billed as output on Sarvam and are inside the eval19-5 completion counts",
+  "per_model": {
+   "deepseekv4.1-flash-1214": {
+    "bytes_per_token_est": 4.184,
+    "calls_full_set_est": 128,
+    "inr_full_set_est": 26.01,
+    "inr_probe_est": 2.0,
+    "prompt_tokens_pi_over_reference": 1.032,
+    "provider": "sarvam"
+   },
+   "gemma4": {
+    "bytes_per_token_est": 4.244,
+    "calls_full_set_est": 142,
+    "inr_full_set_est": 64.15,
+    "inr_probe_est": 4.3,
+    "prompt_tokens_pi_over_reference": 1.015,
+    "provider": "sarvam"
+   }
+  }
+ },
+ "fixtures": [
+  "s07-sudden-5d",
+  "s07-warned-delayed-10d",
+  "s07-warned-no-delay-10d",
+  "s07-multitier-cancel-10d",
+  "s07-alt-cheaper-10d"
+ ],
+ "inputs": {
+  "dry_run_sha256": "63ffb94a8e4a071f8c125683312ab655e35d0374a28cdea1fa737e2d35899390",
+  "eval19_5_reference_sha256": "28635ed864448a1a416df81b674742ab12921453c688313b9eaa92617e7ded7b"
+ },
+ "limits_of_two_repeats": {
+  "cells_with_a_scored_reference_episode": 0,
+  "compared_models": [],
+  "not_compared": [
+   "deepseekv4.1-flash-1214",
+   "gemma4"
+  ],
+  "reading": "No model of this plan has eval19-5 rows (they are new models), so nothing is compared with the old harness and the rule cannot give a verdict other than `incomplete`. The records are a first look: integrity (checker, replay, leaks) and what each model did with Pi bare."
+ },
+ "models": [
+  {
+   "id": "gemma4",
+   "label": "Gemma 4 31B",
+   "provider": "sarvam"
+  },
+  {
+   "id": "deepseekv4.1-flash-1214",
+   "label": "DeepSeek V4.1 flash 1214",
+   "provider": "sarvam"
+  }
+ ],
+ "per_episode_request_cap": {
+  "s07-alt-cheaper-10d": 60,
+  "s07-multitier-cancel-10d": 60,
+  "s07-sudden-5d": 30,
+  "s07-warned-delayed-10d": 60,
+  "s07-warned-no-delay-10d": 60
+ },
+ "plan_sha256": "4c0df0ce107c5c73b222318624356e8187834f52553af80bcbbf550bac8ee154",
+ "probe_fixture": "s07-sudden-5d",
+ "purpose": "Check that stock Pi bare behaves, on the same world, checker, fixtures and models, close enough to the eval19-5 loop (v0.7) to serve as the baseline arm. A screen for breakage and large differences. Not a benchmark; no claim about model ability, generalization or training value.",
+ "queue": [
+  {
+   "fixture_id": "s07-sudden-5d",
+   "kind": "probe",
+   "model": "gemma4",
+   "provider": "sarvam",
+   "repeat": 0
+  },
+  {
+   "fixture_id": "s07-sudden-5d",
+   "kind": "episode",
+   "model": "gemma4",
+   "provider": "sarvam",
+   "repeat": 1
+  },
+  {
+   "fixture_id": "s07-warned-delayed-10d",
+   "kind": "episode",
+   "model": "gemma4",
+   "provider": "sarvam",
+   "repeat": 1
+  },
+  {
+   "fixture_id": "s07-warned-no-delay-10d",
+   "kind": "episode",
+   "model": "gemma4",
+   "provider": "sarvam",
+   "repeat": 1
+  },
+  {
+   "fixture_id": "s07-multitier-cancel-10d",
+   "kind": "episode",
+   "model": "gemma4",
+   "provider": "sarvam",
+   "repeat": 1
+  },
+  {
+   "fixture_id": "s07-alt-cheaper-10d",
+   "kind": "episode",
+   "model": "gemma4",
+   "provider": "sarvam",
+   "repeat": 1
+  },
+  {
+   "fixture_id": "s07-sudden-5d",
+   "kind": "episode",
+   "model": "gemma4",
+   "provider": "sarvam",
+   "repeat": 2
+  },
+  {
+   "fixture_id": "s07-warned-delayed-10d",
+   "kind": "episode",
+   "model": "gemma4",
+   "provider": "sarvam",
+   "repeat": 2
+  },
+  {
+   "fixture_id": "s07-warned-no-delay-10d",
+   "kind": "episode",
+   "model": "gemma4",
+   "provider": "sarvam",
+   "repeat": 2
+  },
+  {
+   "fixture_id": "s07-multitier-cancel-10d",
+   "kind": "episode",
+   "model": "gemma4",
+   "provider": "sarvam",
+   "repeat": 2
+  },
+  {
+   "fixture_id": "s07-alt-cheaper-10d",
+   "kind": "episode",
+   "model": "gemma4",
+   "provider": "sarvam",
+   "repeat": 2
+  },
+  {
+   "fixture_id": "s07-sudden-5d",
+   "kind": "probe",
+   "model": "deepseekv4.1-flash-1214",
+   "provider": "sarvam",
+   "repeat": 0
+  },
+  {
+   "fixture_id": "s07-sudden-5d",
+   "kind": "episode",
+   "model": "deepseekv4.1-flash-1214",
+   "provider": "sarvam",
+   "repeat": 1
+  },
+  {
+   "fixture_id": "s07-warned-delayed-10d",
+   "kind": "episode",
+   "model": "deepseekv4.1-flash-1214",
+   "provider": "sarvam",
+   "repeat": 1
+  },
+  {
+   "fixture_id": "s07-warned-no-delay-10d",
+   "kind": "episode",
+   "model": "deepseekv4.1-flash-1214",
+   "provider": "sarvam",
+   "repeat": 1
+  },
+  {
+   "fixture_id": "s07-multitier-cancel-10d",
+   "kind": "episode",
+   "model": "deepseekv4.1-flash-1214",
+   "provider": "sarvam",
+   "repeat": 1
+  },
+  {
+   "fixture_id": "s07-alt-cheaper-10d",
+   "kind": "episode",
+   "model": "deepseekv4.1-flash-1214",
+   "provider": "sarvam",
+   "repeat": 1
+  },
+  {
+   "fixture_id": "s07-sudden-5d",
+   "kind": "episode",
+   "model": "deepseekv4.1-flash-1214",
+   "provider": "sarvam",
+   "repeat": 2
+  },
+  {
+   "fixture_id": "s07-warned-delayed-10d",
+   "kind": "episode",
+   "model": "deepseekv4.1-flash-1214",
+   "provider": "sarvam",
+   "repeat": 2
+  },
+  {
+   "fixture_id": "s07-warned-no-delay-10d",
+   "kind": "episode",
+   "model": "deepseekv4.1-flash-1214",
+   "provider": "sarvam",
+   "repeat": 2
+  },
+  {
+   "fixture_id": "s07-multitier-cancel-10d",
+   "kind": "episode",
+   "model": "deepseekv4.1-flash-1214",
+   "provider": "sarvam",
+   "repeat": 2
+  },
+  {
+   "fixture_id": "s07-alt-cheaper-10d",
+   "kind": "episode",
+   "model": "deepseekv4.1-flash-1214",
+   "provider": "sarvam",
+   "repeat": 2
+  }
+ ],
+ "queue_length": 22,
+ "repeats": 2,
+ "review_status": "owner review only, not independent practitioner review; every business number is PROVISIONAL, needs practitioner value",
+ "rule": {
+  "alpha": 0.1,
+  "also_screened": [
+   "invalid_actions",
+   "completed episodes (one-sided Fisher)"
+  ],
+  "exact_limit": 16,
+  "min_cells": 24,
+  "paired_metrics": [
+   [
+    "net_cost",
+    "lower"
+   ],
+   [
+    "unit_days_late",
+    "lower"
+   ],
+   [
+    "otif_orders_met",
+    "higher"
+   ]
+  ],
+  "resamples": 20000,
+  "seed": 20261229,
+  "verdicts": [
+   "invalid",
+   "incomplete",
+   "flagged",
+   "consistent"
+  ]
+ },
+ "schema": "harness-bare-check-plan-1",
+ "spend": {
+  "allowance_inr": 9746.656847,
+  "currency": "INR",
+  "expected_sarvam_inr": 96.5,
+  "ledger_total_at_plan_inr": 253.343153,
+  "openrouter": "free-tier models only, USD 0 ceiling, through the existing adapter",
+  "rule": "the INR 10000 total across all runs, committed ledger config/sarvam_total_ledger.jsonl",
+  "run_cap": "no limit of the run's own (the owner removed the INR 200 limit on 2026-12-30): the run may spend until the committed ledger holds INR 10000, the total across all runs; allowance_inr is what was left of it when the plan was made, and the start is the recorded ledger_total_at_plan_inr, so a crash and restart forgive nothing. One Sarvam episode never spends more than EPISODE_CAP_INR, and the run pauses if the first Sarvam model costs over 1.5 x its estimate"
+ },
+ "status": "PLAN. Commit this file on its own before any model call. A plan committed after a call is not a pre-registration. Merging the plan does not authorize the run: that needs the owner's separate go.",
+ "stops": {
+  "breaker": {
+   "consecutive_403": 2,
+   "consecutive_429": 6
+  },
+  "checkpoint": "after the first Sarvam model finishes its probe and 10 episodes, if its spend is above 1.5 x its estimate the run pauses and the owner decides",
+  "episode_stops": [
+   "provider_stopped",
+   "pi_error",
+   "no_world_record",
+   "not_sent"
+  ],
+  "harness_loss_limit": 3,
+  "integrity": "the first scored episode the checker finds infeasible, not replayable or leaking stops the whole run",
+  "provider_request_cap": 1500
+ }
+}
