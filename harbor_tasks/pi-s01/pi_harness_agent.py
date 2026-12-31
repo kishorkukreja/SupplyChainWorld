@@ -19,6 +19,7 @@ import shlex
 import socket
 import sys
 import tempfile
+import time
 import threading
 from pathlib import Path
 
@@ -256,7 +257,7 @@ class PiHarnessAgent(BaseAgent):
             bridge = bridge_unix_to_tcp(os.path.join(sockdir, 'model.sock'), port)
             try:
                 res = await environment.exec(driver_command(os.environ['SCW_MODEL_ID'], port, os.environ['SCW_SHIM_TOKEN'], limit), user='agent',
-                                             timeout_sec=limit + 60)
+                                             timeout_sec=limit + 120)      # the driver stops itself at `limit` and writes its record; this is only the backstop
             finally:
                 bridge.close()
             (Path(self.logs_dir) / 'driver.txt').write_text((res.stdout or '') + '\n' + (res.stderr or ''))
@@ -265,6 +266,12 @@ class PiHarnessAgent(BaseAgent):
         calls = play_calls(horizon) if mode == 'play' else []
         seen = {}
         edge = coverage_edge(seen) if mode == 'cover' else scripted_edge(calls)
+        if mode == 'slow':                          # a model too slow for the episode limit: the driver must still leave its record
+            inner = edge
+
+            def edge(request, _inner=inner):
+                time.sleep(4)
+                return _inner(request)
         models = [{'id': MODEL, 'provider': 'openrouter'}] + ([{'id': advisor_model, 'provider': 'sarvam'}] if advisor_model else [])
         plan = hm.Plan(models, cap_inr=1.0, max_requests=40 * horizon + 50, max_output_tokens=8192)
         transports = {'openrouter': edge, 'sarvam': advisor_edge(seen, advisor_model)} if advisor_model else {'openrouter': edge}
@@ -284,7 +291,7 @@ class PiHarnessAgent(BaseAgent):
                     if advisor_model:
                         await give_advisor_route(environment, port, srv.token)
                     try:
-                        res = await environment.exec(driver_command(MODEL, port, srv.token), user='agent', timeout_sec=800)
+                        res = await environment.exec(driver_command(MODEL, port, srv.token, int(os.environ.get('SCW_STANDIN_LIMIT', 600))), user='agent', timeout_sec=800)
                     finally:
                         bridge.close()
                 (Path(self.logs_dir) / 'driver.txt').write_text((res.stdout or '') + '\n' + (res.stderr or ''))

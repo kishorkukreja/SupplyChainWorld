@@ -533,8 +533,8 @@ class RealContainerRun(unittest.TestCase):
     def tearDownClass(cls):
         shutil.rmtree(cls.work, ignore_errors=True)
 
-    def run_mode(self, mode):
-        env = dict(os.environ, SCW_STANDIN=mode, SCW_REPO_ROOT=str(ROOT), SCW_SOCKET_DIR=str(self.sock),
+    def run_mode(self, mode, **extra):
+        env = dict(os.environ, SCW_STANDIN=mode, **extra, SCW_REPO_ROOT=str(ROOT), SCW_SOCKET_DIR=str(self.sock),
                    PYTHONPATH=os.pathsep.join([str(self.task), str(ROOT / 'src')]))
         before = set((self.work / 'jobs').glob('*/*/verifier')) if (self.work / 'jobs').exists() else set()
         proc = subprocess.run([HARBOR, 'run', '-p', str(self.task), '--agent', 'pi_harness_agent:PiHarnessAgent', '-o',
@@ -561,6 +561,12 @@ class RealContainerRun(unittest.TestCase):
         self.assertTrue(COVERAGE.coverage(cover_trial)['all_fired'], COVERAGE.coverage(cover_trial))      # every part fired inside the container
         _, idle = self.run_mode('idle')
         self.assertEqual((idle['reward'], idle['completed']), (0, 0))
+
+    def test_a_model_too_slow_for_the_episode_limit_still_leaves_its_record_and_is_not_accepted(self):
+        trial, reward = self.run_mode('slow', SCW_STANDIN_LIMIT='25')
+        pi = json.loads((trial / 'agent' / 'pi_result.json').read_text())
+        self.assertTrue(pi['stop'].startswith('time_limit'), pi)
+        self.assertEqual((reward['reward'], reward['completed']), (0, 0))
 
     def test_the_benchmark_entry_point_runs_an_episode_through_a_caller_owned_shim(self):
         """`run_episode` with the caller's own real shim (a scripted edge here): the same valid sealed result, and the accounting stays the caller's."""

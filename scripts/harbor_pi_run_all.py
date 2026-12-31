@@ -64,7 +64,7 @@ def main(argv=None):
     ap.add_argument('--world-version', default='v07', choices=sorted(build.WORLD_VERSIONS))
     ap.add_argument('--out', default=None)
     ap.add_argument('--harbor', default=os.environ.get('SCW_HARBOR_BIN') or shutil.which('harbor'))
-    ap.add_argument('--standin', default='play', choices=('play', 'idle', 'cover'))
+    ap.add_argument('--standin', default='play', choices=('play', 'idle', 'cover', 'slow'))
     ap.add_argument('--fixture', action='append')
     ap.add_argument('--profile', default=None, help='harness profile (default: the standard one)')
     ap.add_argument('--advisor-model', default=None, help='replace the profile\'s advisor model (the rehearsal uses one the stand-in Sarvam table knows)')

@@ -94,6 +94,45 @@ class EpisodeEntryPoint(unittest.TestCase):
             self.EP.run_episode('s07-sudden-5d', 'no_such_profile', 'm', 18099, 'tok', out=tempfile.mkdtemp(), harbor='/bin/true')
 
 
+class HarborLog(unittest.TestCase):
+    """A Harbor that fails or hangs must leave its return code and a stderr tail (never the token), so it does not look like a plain cut-off."""
+
+    @classmethod
+    def setUpClass(cls):
+        sp = importlib.util.spec_from_file_location('scw_episode_log', ROOT / 'scripts' / 'harbor_pi_episode.py')
+        cls.EP = importlib.util.module_from_spec(sp)
+        sp.loader.exec_module(cls.EP)
+
+    def run_with(self, script_body, timeout_sec=5):
+        work = Path(tempfile.mkdtemp())
+        fake = work / 'harbor'
+        fake.write_text('#!/bin/sh\n' + script_body)
+        fake.chmod(0o755)
+        task = work / 'tasks' / 'pi-s07-sudden-5d'
+        task.mkdir(parents=True)
+        with unittest.mock.patch.object(self.EP.build, 'build_task', return_value=task), unittest.mock.patch.object(self.EP.dockerup, 'ensure_docker'):
+            res = self.EP.run_episode('s07-sudden-5d', 'full_v1', 'm', 18099, 'SECRET-TOKEN-123', out=work / 'out', harbor=str(fake), timeout_sec=timeout_sec)
+        return res, json.loads((work / 'out' / 'harbor_run.json').read_text())
+
+    def test_a_failing_harbor_leaves_its_return_code_and_a_scrubbed_stderr_tail(self):
+        res, log = self.run_with('echo "boom SECRET-TOKEN-123 end" >&2\nexit 3\n')
+        self.assertEqual((res['harbor_returncode'], log['returncode']), (3, 3))
+        self.assertIn('boom', log['stderr_tail'])
+        self.assertNotIn('SECRET-TOKEN-123', json.dumps(log))
+        self.assertIsNone(res['reward'])
+
+    def test_a_hung_harbor_is_recorded_as_timed_out_and_not_raised(self):
+        import subprocess
+        real = subprocess.run
+        def fast(*a, **k):
+            k['timeout'] = 1
+            return real(*a, **k)
+        with unittest.mock.patch.object(self.EP.subprocess, 'run', fast):
+            res, log = self.run_with('sleep 30\n')
+        self.assertIsNone(res['harbor_returncode'])
+        self.assertIn('timed_out_after_sec', log)
+
+
 class DockerUp(unittest.TestCase):
     """`ensure_docker` with a fake docker and a fake dockerd: no real daemon is started or stopped here."""
 

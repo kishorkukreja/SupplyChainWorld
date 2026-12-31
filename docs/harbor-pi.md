@@ -109,3 +109,11 @@ entry for `glm5.3` first. Stand-in rehearsals use a throwaway Sarvam ledger and 
 
 Recorded: `evidence/harbor-pi-full-v3-v9/cover/` (five cases, every part fired incl. advisor and what-if, checker reward 1, sealed). Not exercised: the error hook.
 This shows the parts work inside the container, not that they help a model.
+
+## Episode time limit and Harbor log (for the benchmark runner)
+
+The in-container driver now enforces `timeout_sec` as a limit on the WHOLE episode (it was only per Pi call). At the limit it writes `pi_result.json` with
+`stop: "time_limit: episode over N s"` and exits; a crash writes `stop: "driver_error: ..."`. So a too-slow model leaves a driver stop (the model's own
+result, graded by the checker as incomplete) and is not mistaken for a lost run. The host's exec backstop is `limit + 120` s. `run_episode` also writes
+`harbor_run.json` under `out` (return code, stderr and stdout tails with the token removed; a hang is recorded as `timed_out_after_sec`) and returns
+`harbor_returncode` and `harbor_run`. Tested with a stand-in that sleeps (`SCW_STANDIN=slow`) in a real container.
