@@ -10,6 +10,7 @@ The extension to 5 repeats never starts on its own: when the spread says 3 repea
 state says it waits for the extension) and waits for the owner's separate yes, given by resuming with `--ack-checkpoint --approve-extension`, or
 `--ack-checkpoint --decline-extension` to finish on 3 repeats. Approval on a first launch is refused."""
 import argparse
+from datetime import datetime, timezone
 import json
 import os
 import signal
@@ -43,7 +44,6 @@ def register_plan():
 
 def benchmark_gate(env=None, plan=None):
     """The bare-check launch checks plus two: the benchmark files are the ones the plan names, and the introductory prices are not stale."""
-    from datetime import datetime, timezone
     ok_intro, why = bp.intro_prices_check(datetime.now(timezone.utc), gate._load(gate.CONFIRMATION))
     return gate.check(env) + [{'name': 'benchmark files unchanged', 'ok': bool(plan) and bp.bench_bound_ok(plan),
                                'detail': 'both profiles, the decision lists, skills, the world server and the benchmark code hash to what the plan recorded'},
@@ -85,7 +85,8 @@ def main(argv=None, *, transports=None, env=None, world='v0.9'):
     driver = hb.BenchmarkRun(plan, repo=ROOT, remote=run.Remote(ROOT), episode_fn=episode_fn, reference_rows=[], ledger_path=sat.COMMITTED_LEDGER_PATH,
                              row_fn=be.row_for_decide, probe_facts_fn=be.probe_facts, resume_run_id=a.resume, ack_checkpoint=a.ack_checkpoint,
                              ack_takeover=a.takeover, allow_third_attempt=a.allow_third_attempt, extension_approved=a.approve_extension, extension_declined=a.decline_extension, gate_fn=lambda: benchmark_gate(env, plan),
-                             step_check=lambda: bp.bench_bound_ok(plan))
+                             step_check=lambda: bp.bench_bound_ok(plan),
+                             price_check=lambda: bp.intro_prices_check(datetime.now(timezone.utc), gate._load(gate.CONFIRMATION)))
 
     def term(*_):
         raise KeyboardInterrupt()

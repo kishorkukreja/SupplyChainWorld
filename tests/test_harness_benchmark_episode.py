@@ -257,16 +257,30 @@ class TheAdvisor(unittest.TestCase):
 
 
 class TheIntroPrices(unittest.TestCase):
-    def test_before_2027_nothing_is_needed_and_after_it_the_owner_must_say_the_prices_were_read_then(self):
+    OK = {'introductory_prices_read_by': 'an agent', 'introductory_prices_status': 'same_prices_shown_after_the_end_date'}
+
+    def test_nothing_is_needed_before_the_indian_midnight_and_a_read_of_the_public_page_is_needed_after_it(self):
         from datetime import datetime, timezone
         d = lambda *a: datetime(*a, tzinfo=timezone.utc)
-        self.assertTrue(bp.intro_prices_check(d(2026, 12, 31, 23, 59), None)[0])
-        self.assertFalse(bp.intro_prices_check(d(2027, 1, 1, 0, 1), None)[0])
-        self.assertFalse(bp.intro_prices_check(d(2027, 1, 2), {'introductory_prices_read_utc': '2026-12-31T10:00:00Z'})[0])      # read before the end: stale
-        self.assertFalse(bp.intro_prices_check(d(2027, 1, 2), {'introductory_prices_read_utc': '2027-02-01T00:00:00Z'})[0])      # from the future
-        for junk in (5, [], {}, 'not a date', '2027-01-02T00:00:00'):
-            self.assertFalse(bp.intro_prices_check(d(2027, 1, 3), {'introductory_prices_read_utc': junk})[0], junk)
-        self.assertTrue(bp.intro_prices_check(d(2027, 1, 3), {'introductory_prices_read_utc': '2027-01-02T09:00:00Z'})[0])
+        self.assertTrue(bp.intro_prices_check(d(2026, 12, 31, 18, 29), None)[0])
+        self.assertFalse(bp.intro_prices_check(d(2026, 12, 31, 18, 31), None)[0])
+        good = dict(self.OK, introductory_prices_read_utc='2026-12-31T19:00:00Z')
+        self.assertTrue(bp.intro_prices_check(d(2026, 12, 31, 19, 5), good)[0])
+        self.assertFalse(bp.intro_prices_check(d(2027, 1, 2), dict(good, introductory_prices_read_utc='2026-12-31T10:00:00Z'))[0])       # read before the cutoff: stale
+        self.assertFalse(bp.intro_prices_check(d(2027, 1, 2), dict(good, introductory_prices_read_utc='2027-03-01T00:00:00Z'))[0])      # from the future
+
+    def test_a_page_that_still_shows_the_old_end_date_is_never_recorded_as_unchanged_and_the_record_needs_a_reader(self):
+        from datetime import datetime, timezone
+        now = datetime(2027, 1, 3, tzinfo=timezone.utc)
+        base = dict(self.OK, introductory_prices_read_utc='2027-01-02T09:00:00Z')
+        self.assertTrue(bp.intro_prices_check(now, base)[0])
+        self.assertTrue(bp.intro_prices_check(now, dict(base, introductory_prices_status='repinned_to_published_2027_prices'))[0])
+        for bad in ({'introductory_prices_status': 'unknown'}, {'introductory_prices_status': 'unchanged'}, {'introductory_prices_status': None},
+                    {'introductory_prices_read_by': ''}, {'introductory_prices_read_by': 5}, {'introductory_prices_read_utc': 'not a date'},
+                    {'introductory_prices_read_utc': '2027-01-02T09:00:00'}, {'introductory_prices_read_utc': 7}):
+            self.assertFalse(bp.intro_prices_check(now, dict(base, **bad))[0], bad)
+        for junk in (None, 5, [], 'x'):
+            self.assertFalse(bp.intro_prices_check(now, junk)[0])
 
 
 class TheRoute(unittest.TestCase):

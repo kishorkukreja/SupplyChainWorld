@@ -578,6 +578,28 @@ class TheDriver(unittest.TestCase):
         pushed = json.loads(self.env.origin_file('%s/%s/state.json' % (run.RUNS_REL, claim['run_id'])))
         self.assertEqual(pushed['started'], state['started'])
 
+    def test_a_run_that_crosses_the_price_cutoff_pauses_resumable_and_goes_on_once_the_read_is_recorded(self):
+        plan = small_plan()
+        fake = FakeEpisodes(self.repo, inr=0.2)
+        asked = {'n': 0}
+
+        def price():
+            asked['n'] += 1
+            return (asked['n'] <= 3), 'the page showed no 2027 price'
+        with self.assertRaises(run.RunStopped) as cm:
+            self.runner(fake, plan, price_check=price).run()
+        self.assertEqual(cm.exception.reason, 'checkpoint')
+        self.assertIn('introductory_prices', str(cm.exception))
+        self.assertEqual(len(fake.calls), 3)                                    # nothing was started after the check failed
+        claim, state = self.origin_state()
+        self.assertEqual(claim['status'], 'paused_checkpoint')
+        again = FakeEpisodes(self.env.clone(), inr=0.2)
+        again.ledger.write_text(fake.ledger.read_text())
+        repo2 = again.ledger.parents[1]
+        self.runner(again, plan, repo=repo2, resume_run_id=claim['run_id'], ack_checkpoint=True, ack_takeover=True, price_check=lambda: (True, 'read')).run()
+        self.assertEqual(self.origin_state()[0]['status'], 'finished')
+        self.assertEqual(len(fake.calls) + len(again.calls), len(plan['queue']))
+
     def test_a_benchmark_file_changing_mid_run_stops_before_the_next_episode(self):
         fake = FakeEpisodes(self.repo, inr=0.1)
         ok = iter([True, True, False])

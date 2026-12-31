@@ -22,7 +22,6 @@ import random
 from . import harness_bare_check as bc
 from . import harness_bare_run as hbr
 from . import harness_pilot as hp
-from . import sarvam_prices_advisor as sap
 
 SCHEMA = 'harness-benchmark-plan-1'
 BASELINE, CANDIDATE = 'pi_bare', 'full_v3'     # the one final full profile: manager, start plan, skills, four hooks, calculators, what-if, advisor on request
@@ -126,7 +125,7 @@ def estimate(world, models=MODELS, repeats=REPEATS):
 
 
 def build_plan(*, world, delta_otif, ledger_total_at_plan_inr, rule_files_sha256, price_table_sha256, bench_files_sha256, configs, extra_inputs=None,
-               models=MODELS, repeats=REPEATS):
+               models=MODELS, repeats=REPEATS, advisor=None):
     """The machine-readable benchmark plan. `delta_otif` is the owner's smallest OTIF difference worth acting on: no number, no plan."""
     if isinstance(delta_otif, bool) or not isinstance(delta_otif, (int, float)) or not math.isfinite(delta_otif) or delta_otif <= 0:
         raise BenchmarkError('the owner must set delta_otif, a positive number, before a plan can be built')
@@ -143,8 +142,7 @@ def build_plan(*, world, delta_otif, ledger_total_at_plan_inr, rule_files_sha256
     allowance = bc.allowance_for(ledger_total_at_plan_inr)
     plan = {
         'schema': SCHEMA,
-        'advisor': {'model': 'glm5.3', 'provider': 'sarvam', 'for': 'every model, in the full profile only', 'calls_per_episode_max': ADVISOR_CALLS_PER_EPISODE,
-                    'price_table_sha256': sap.price_table_hash(), 'price_table_file': 'src/supplychainworld/sarvam_prices_advisor.py'},
+        'advisor': advisor,       # {'model', 'provider', 'price_table_sha256', 'price_table_file', ...}: stated by the plan script, which may read the advisor's price table
         'route': 'harbor',        # the ONLY route a live run accepts: every episode in a sealed Harbor container; the host route exists only for loopback stand-in tests
         'status': 'PLAN. Commit this file on its own, after the world, the profiles and the container are settled and before any model call. Merging does not start a run.',
         'review_status': 'owner review only, not independent practitioner review; every business number is PROVISIONAL, needs practitioner value',
@@ -428,7 +426,8 @@ class BenchmarkRun(hp.PilotRun):
     `run` mirrors `PilotRun.run` (and so `Run.run`): a later change to either must be mirrored here. The extension decision is a pure function of the committed
     rows, so a resumed run reaches the same decision."""
 
-    def __init__(self, plan, step_check=None, extension_approved=False, extension_declined=False, allow_third_attempt=False, **kw):
+    def __init__(self, plan, step_check=None, extension_approved=False, extension_declined=False, allow_third_attempt=False, price_check=None, **kw):
+        self._price_check = price_check        # () -> (ok, detail), asked before every episode: a run that crosses the introductory-price cutoff pauses, resumable
         self._allow_third = allow_third_attempt is True        # the owner's separate yes to one more attempt of an episode that was cut off twice
         self._prior = {}
         if plan.get('schema') != SCHEMA:
@@ -547,6 +546,10 @@ class BenchmarkRun(hp.PilotRun):
                 if self._key(step) in done:
                     self._maybe_checkpoint(step)
                     continue
+                if self._price_check is not None:
+                    ok_price, why_price = self._price_check()
+                    if not ok_price:
+                        raise hbr.RunStopped('checkpoint', 'introductory_prices: %s. The run is paused; resume it with --ack-checkpoint --takeover once the price read is recorded' % why_price)
                 if self._step_check is not None and not self._step_check():
                     raise hbr.RunStopped('benchmark_files_changed', 'a profile, decision list, skill or benchmark file changed after launch')
                 self._step(step)

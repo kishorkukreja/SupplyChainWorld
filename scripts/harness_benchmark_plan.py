@@ -21,6 +21,7 @@ from supplychainworld import harness_bare_check as bc  # noqa: E402
 from supplychainworld import harness_bare_gate as gate  # noqa: E402
 from supplychainworld import harness_benchmark as hb  # noqa: E402
 from supplychainworld import harness_sarvam_total as sat  # noqa: E402
+from supplychainworld import sarvam_prices_advisor as sap  # noqa: E402
 from supplychainworld import world_mcp_v9 as w9  # noqa: E402
 
 CHECK = ROOT / 'evidence' / 'harness-bare-check'
@@ -54,6 +55,8 @@ def build(ledger_total=None, models=hb.MODELS):
     return hb.build_plan(world=world(), delta_otif=DELTA_OTIF, ledger_total_at_plan_inr=sat.committed_total_spent() if ledger_total is None else ledger_total,
                          rule_files_sha256={f: sha(f) for f in gate.BOUND_FILES}, price_table_sha256=sat.price_table_hash(),
                          bench_files_sha256={f: sha(f) for f in bench_files()}, configs={p: bee.profile_config_hash(p, 'v0.9') for p in hb.PROFILE_ORDER},
+                         advisor={'model': 'glm5.3', 'provider': 'sarvam', 'for': 'every model, in the full profile only', 'calls_per_episode_max': hb.ADVISOR_CALLS_PER_EPISODE,
+                                  'price_table_sha256': sap.price_table_hash(), 'price_table_file': 'src/supplychainworld/sarvam_prices_advisor.py'},
                          extra_inputs={'eval19_5_reference_sha256': sha('evidence/harness-bare-check/eval19_5_reference.json'),
                                        'dry_run_sha256': sha('evidence/harness-bare-check/dry_run.json'),
                                        'delta_otif_source': 'owner decision card, 2026-12-31 15:23 UTC: 20 more per 100 runs'}, models=models)
@@ -130,23 +133,32 @@ if __name__ == '__main__':
     main()
 
 
-INTRO_PRICES_END_UTC = '2027-01-01T00:00:00+00:00'
-INTRO_MODELS = ('sarvam-105b', 'deepseekv4.1-flash-1214')      # Sarvam lists these as introductory "through the end of 2026"; the 2027 prices were not published when this was written
+INTRO_PRICES_END_UTC = '2026-12-31T18:30:00+00:00'      # midnight in India on 2027-01-01 (Sarvam is an Indian company; its page says "through the end of 2026" without a zone)
+INTRO_MODELS = ('sarvam-105b', 'deepseekv4.1-flash-1214')      # Sarvam lists these as introductory; the 2027 prices were not published when this was written
+INTRO_OK_STATUS = ('same_prices_shown_after_the_end_date', 'repinned_to_published_2027_prices')
 
 
 def intro_prices_check(now, confirmation):
-    """From 2027-01-01 the pinned table may count the introductory price of an introductory model below what Sarvam now bills, and so under-count the ledger.
-    Before then nothing is needed. From then on the owner's price confirmation must say the published prices were read on or after that date
-    (`introductory_prices_read_utc`) and the table hash must match what was read. Returns (ok, detail)."""
+    """From the cutoff the pinned table may count an introductory model's price below what Sarvam now bills, and so under-count the ledger.
+    Before it nothing is needed. From it on, the record of a READ of the public price page, made on or after the cutoff, must exist: who read it
+    (`introductory_prices_read_by`, an agent or a person, never presented as the owner's confirmation), when (`introductory_prices_read_utc`), and
+    what the page showed (`introductory_prices_status`: the same prices after the end date, or the table repinned to published 2027 prices).
+    A page that still shows the old end date with no 2027 price means the price is UNKNOWN, and that never passes. Returns (ok, detail)."""
     from datetime import datetime
     end = datetime.fromisoformat(INTRO_PRICES_END_UTC)
     if now < end:
-        return True, 'before 2027-01-01 UTC: the introductory prices still apply'
-    read = (confirmation or {}).get('introductory_prices_read_utc')
+        return True, 'before 2026-12-31 18:30 UTC (midnight in India): the introductory prices still apply'
+    c = confirmation if isinstance(confirmation, dict) else {}
+    read = c.get('introductory_prices_read_utc')
     try:
         when = datetime.fromisoformat(read.replace('Z', '+00:00')) if isinstance(read, str) else None
     except ValueError:
         when = None
     if when is None or when.tzinfo is None or when < end or when > now:
-        return False, 'from 2027-01-01 the confirmation must say the published prices were read on or after that date (introductory_prices_read_utc), and then the table must be re-pinned if they changed'
-    return True, 'the published prices were read on %s' % read
+        return False, 'after the cutoff the public price page must be read again and recorded (introductory_prices_read_utc on or after 2026-12-31 18:30 UTC)'
+    who = c.get('introductory_prices_read_by')
+    if not isinstance(who, str) or not who.strip():
+        return False, 'the record of the price read must say who read it (introductory_prices_read_by)'
+    if c.get('introductory_prices_status') not in INTRO_OK_STATUS:
+        return False, 'the page showed no 2027 price (or the record says so): the 2027 price is unknown, so the run does not start or continue; tell the coordinator'
+    return True, 'the public price page was read on %s by %s: %s' % (read, who.strip()[:60], c['introductory_prices_status'])
