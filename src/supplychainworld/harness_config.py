@@ -57,7 +57,7 @@ SWITCHES = {
 
 
 # Non-default settings that are built and runnable. Everything else still raises NotBuiltYet.
-BUILT = {('tool_set', 'v0.8'), ('tool_set', 'v0.8_described'), ('tool_set', 'v0.9'), ('extra_mcp_servers', 'on'), ('state_record', 'on'),
+BUILT = {('tool_set', 'v0.8'), ('tool_set', 'v0.8_described'), ('tool_set', 'v0.9'), ('advisor', 'on_request'), ('advisor', 'on_request_or_stuck'), ('extra_mcp_servers', 'on'), ('state_record', 'on'),
          ('context_package', 'v0.8_package'), ('output_shaping', 'trimmed'),
          ('hooks_before', 'on'), ('repair_retries', '0'), ('repair_retries', '1'), ('repair_retries', '2'), ('domain_tools', 'calculators'),
          ('hooks_after', 'on'), ('hooks_day_end', 'on'), ('hooks_error', 'on'), ('permissions', 'read_commit'), ('permissions', 'read_only')}
@@ -182,6 +182,11 @@ def build_config(switches=None, *, lockfile=None, extra_mcp=None):
     if sw['domain_tools'] == 'calculators':
         from . import harness_domain
         tools = tools + harness_domain.DOMAIN_TOOLS       # the calculators are pinned in the hash like every other tool
+    if sw['advisor'] != 'off':
+        if sw['tool_set'] != 'v0.9':
+            raise ValueError('the advisor is built for the v0.9 world server only')
+        from . import harness_advisor
+        tools = tools + [harness_advisor.ASK_ADVISOR_TOOL]      # pinned in the hash like every other tool
     flags = list(BARE_FLAGS)
     if sw['permissions'] != 'all':                       # stock Pi's own --exclude-tools: the tool is never declared to the model
         from . import harness_hooks
@@ -256,7 +261,7 @@ HOOKED_SWITCHES = ('hooks_after', 'hooks_day_end', 'hooks_error')
 
 def hooked_needed(sw):
     """True when a switch of issue #76 is on, so the world server must be the hooks server."""
-    return sw['permissions'] != 'all' or any(sw[n] != 'off' for n in HOOKED_SWITCHES)
+    return sw['permissions'] != 'all' or any(sw[n] != 'off' for n in HOOKED_SWITCHES) or sw['advisor'] != 'off'
 
 
 def hooked_server_args(switches, fixture_id, out_dir):
@@ -264,7 +269,8 @@ def hooked_server_args(switches, fixture_id, out_dir):
     sw = validate_switches(switches)
     args = checked_server_args(sw, fixture_id, out_dir)
     args[1] = HOOKED_V9_SERVER_MODULE if sw['tool_set'] == 'v0.9' else HOOKED_SERVER_MODULE
-    return args + ['--granted', sw['permissions']] + [x for n in HOOKED_SWITCHES for x in ('--' + n.replace('_', '-'), sw[n])]
+    extra = ['--advisor', sw['advisor']] if sw['advisor'] != 'off' else []
+    return args + ['--granted', sw['permissions']] + [x for n in HOOKED_SWITCHES for x in ('--' + n.replace('_', '-'), sw[n])] + extra
 
 
 def check_checked_server_args(switches, mcp_args):
@@ -291,6 +297,8 @@ def check_checked_server_args(switches, mcp_args):
     ap.add_argument('--hooks-before', default='off')
     ap.add_argument('--retries', default='1')
     ap.add_argument('--domain-tools', default='off')
+    ap.add_argument('--advisor', default='off')
+    ap.add_argument('--advisor-model', default=None)      # the model is the profile's setting; the mode is the switch
     if module in (HOOKED_SERVER_MODULE, HOOKED_V9_SERVER_MODULE):
         ap.add_argument('--granted', default='all')
         for n in HOOKED_SWITCHES:
@@ -300,7 +308,7 @@ def check_checked_server_args(switches, mcp_args):
     except (argparse.ArgumentError, SystemExit):
         raise ValueError('the world server arguments cannot be read') from None
     retries = sw['repair_retries'] if sw['repair_retries'] != 'off' else '1'
-    pairs = [('--hooks-before', got.hooks_before, sw['hooks_before']), ('--domain-tools', got.domain_tools, sw['domain_tools']),
+    pairs = [('--advisor', got.advisor, sw['advisor']), ('--hooks-before', got.hooks_before, sw['hooks_before']), ('--domain-tools', got.domain_tools, sw['domain_tools']),
              ('--retries', got.retries, retries)]
     if module in (HOOKED_SERVER_MODULE, HOOKED_V9_SERVER_MODULE):
         pairs += [('--granted', got.granted, sw['permissions'])]
