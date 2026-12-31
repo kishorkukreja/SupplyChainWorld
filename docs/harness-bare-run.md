@@ -31,10 +31,11 @@ so the plan hash Kish approves covers it. It makes no model call itself and neve
    After the first Sarvam model finishes, spending above 1.5 times its estimate pauses the run (`paused_checkpoint`).
 6. **Resume** after a crash: `--resume RUN_ID --takeover`, from any container. A claim still marked `active` may belong to a container
    that is still running, so resuming it needs the owner's statement that the old container is gone (`--takeover`). Even then, a displaced
-   container's episode in flight can finish and spend: one Sarvam episode's shim is capped at `EPISODE_CAP_INR` (10), so what nobody counts
-   is at most INR 10 per displaced container, and the project cap of INR 10000 in the ledger still holds for what is pushed. That spend is
+   container's episode in flight can finish and spend. Since 2026-12-31 one Sarvam episode has no money cap of its own (the owner removed the INR 10 limit); it ends at its
+   request count (`episode_request_cap`), and each call's worst-case price is reserved before it is sent, so what nobody counts
+   is at most that count times the worst-case price of one call per displaced container, and the project cap of INR 10000 in the ledger still holds for what is pushed. That spend is
    not counted anywhere if its container cannot push, so the INR 10000 total is a limit on what is counted, and real spend can be above it by up to
-   INR 10 for each takeover or lost container. The ack for a checkpoint pause counts only for a run that is paused. It loads the pushed state and rows, skips steps that have a row and runs
+   one episode's request count times the worst-case price of one call (tens of INR; the INR 10 limit of an episode was removed on 2026-12-31) for each takeover or lost container. The ack for a checkpoint pause counts only for a run that is paused. It loads the pushed state and rows, skips steps that have a row and runs
    again a step that has none (its reserved spend is already in the ledger and counts). A paused run resumes only with `--ack-checkpoint`,
    the owner's decision. A stopped or finished run for this plan cannot be started again: that needs the owner and a new plan.
 7. **End:** it applies the comparison rule fixed in the plan to the rows and pushes `result.json`.
@@ -42,8 +43,8 @@ so the plan hash Kish approves covers it. It makes no model call itself and neve
 ## What it does not prevent (stated plainly)
 
 - **Loss on a lost container is bounded, not zero.** The ledger reservation is written to the local file before each request, and pushed
-  after each episode. A container lost during an episode loses that episode's lines. The loss is at most one episode, capped at
-  INR 10 (`EPISODE_CAP_INR`). Several lost or displaced containers add up: each is at most one capped episode.
+  after each episode. A container lost during an episode loses that episode's lines. The loss is at most one episode, bounded by its request
+  count (the INR 10 limit of an episode was removed on 2026-12-31). Several lost or displaced containers add up: each is at most one episode.
 - **The claim only guards runs through this driver.** Someone running another script, or force-pushing, is not stopped by it. The old
   eval19 scripts can still call Sarvam outside this ledger (they are frozen).
 - **The remote must stay quiet.** The driver pushes only fast-forwards to `main`. Any push to `main` by anyone else during the run makes the

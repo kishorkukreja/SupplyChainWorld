@@ -35,6 +35,8 @@ from . import harness_sarvam_total as sat
 from . import sarvam_adapter_v2 as sa
 
 PROVIDERS = ('openrouter', 'sarvam')
+FINISH_REASONS = frozenset({'stop', 'length', 'tool_calls', 'function_call', 'content_filter', 'error'})   # the only finish reasons a diagnostic row may carry
+TOKEN_CLAMP = 10 ** 9
 MAX_REQUEST_BYTES = 2_000_000
 FORWARDED_FIELDS = ('messages', 'tools', 'tool_choice', 'temperature')
 PHASE = 'run'
@@ -181,6 +183,8 @@ class ModelShim:
                 self.guards[provider].used_total = n
                 self.guards[provider].used_phase[PHASE] = n
         self.stopped = {}                       # provider -> reason
+        self.request_log = []                   # one dict per logical request: timings, statuses and token counts only (never a prompt or a reply)
+        self._t_start = self._clock()
         self.counts = {p: {'requests': 0, 'refused': 0, 'cut_replies': 0, 'translated': 0} for p in PROVIDERS}
         self.usd_reported = 0.0                 # OpenRouter only, as reported; the rule is that it stays 0
 
@@ -202,6 +206,26 @@ class ModelShim:
     @staticmethod
     def _error(status, message, provider=None):
         return status, {'error': {'message': message, 'type': 'shim_refusal', 'code': status}}
+
+    def _log_request(self, provider, model, started, *, res=None, status=None, error=None, usage=None, choice=None, cut=None):
+        """A diagnostic row for one logical request: when it started (seconds into the shim's life), how long it took, how many HTTP tries and which
+        statuses, the token counts as reported, the finish reason, the error class. No text of any kind: the rows go into committed records."""
+        row = {'model': model, 'provider': provider, 'start_s': round(started - self._t_start, 2), 'status': status}
+        if res is not None:
+            row.update(latency_ms=round(res.get('total_latency_ms', res.get('latency_ms', 0.0))), http_requests=res.get('http_requests'),
+                       retry_statuses=[r.get('after_status') for r in res.get('retries') or []])
+        if error is not None:
+            row['error'] = type(error).__name__ if not isinstance(error, str) else error[:60]
+        if usage:
+            row.update({k: min(max(usage[k], 0), TOKEN_CLAMP) for k in ('prompt_tokens', 'completion_tokens')
+                        if isinstance(usage.get(k), (int, float)) and not isinstance(usage.get(k), bool) and usage[k] == usage[k]})
+        if isinstance(choice, dict):
+            fr = choice.get('finish_reason')
+            row['finish_reason'] = fr if fr in FINISH_REASONS else 'other'      # an allow-list: the value comes from the model and the row is committed
+        if cut is not None:
+            row['cut'] = bool(cut)
+        if len(self.request_log) < 2000:
+            self.request_log.append(row)
 
     def _refuse(self, provider, status, message):
         if provider:
@@ -262,14 +286,18 @@ class ModelShim:
             while True:
                 cap = pol.cap_for(req['cap'], cuts)
                 self.counts[provider]['requests'] += 1
+                t_req = self._clock()
                 try:
                     res = la.chat_request(cfg, messages, req['tools'], transport=guard, api_key=key, sleep=self._sleep,
                                           clock=self._clock, max_tokens=cap)
                 except la.RateLimitedError as exc:
+                    self._log_request(provider, model, t_req, status=429, error=exc)
                     return 429, self._wrap_error(429, exc, key)
                 except la.ContextLimitError as exc:
+                    self._log_request(provider, model, t_req, status=400, error=exc)
                     return 400, self._wrap_error(400, exc, key)
                 except la.AdapterError as exc:
+                    self._log_request(provider, model, t_req, status=int(str(exc)[5:8]) if str(exc).startswith('HTTP ') and str(exc)[5:8].isdigit() else 502, error=exc)
                     if str(exc).startswith('HTTP 402'):
                         if provider == 'openrouter':
                             self.stopped['openrouter'] = 'the provider answered 402'
@@ -287,6 +315,7 @@ class ModelShim:
                     self.usd_reported += usage['reported_cost_usd']
                     self.stopped['openrouter'] = 'a non-zero cost was reported; the USD ceiling is 0'
                 choice = choices[0]
+                self._log_request(provider, model, t_req, res=res, status=200, usage=usage, choice=choice, cut=lv2.is_cut_reply(choice, choice['message']))
                 if lv2.is_cut_reply(choice, choice['message']):
                     self.counts[provider]['cut_replies'] += 1
                     if cuts < pol.max_length_nudges and provider not in self.stopped and not (provider == 'sarvam' and self.spend.exhausted):

@@ -54,8 +54,9 @@ RESAMPLES = 20000
 MIN_CELLS = 24                        # fewer comparable (model, fixture) cells than this: the verdict is `incomplete`
 HARNESS_LOSS_LIMIT = 3
 MAX_RUN_ALLOWANCE_INR = 10000  # the whole project total (a constant in code, hashed into the plan). The owner removed the separate INR 200 limit of a run on
-                               # 2026-12-30: a run is now bounded only by what is left of the INR 10000 total across all runs, plus EPISODE_CAP_INR and the checkpoint
-EPISODE_CAP_INR = 10          # one Sarvam episode cost about INR 2.6 at most in the first run (the plan estimates up to about INR 7.6 for Gemma 4); 10 bounds an uncounted loss to one episode
+                               # 2026-12-30 and the INR 10 limit of one episode on 2026-12-31 ("Dint I ask you to remove the limit"): a run is now bounded only by what
+                               # is left of the INR 10000 total across all runs, the checkpoint pause, and the request count of one episode (which also bounds a runaway
+                               # loop in a way that is not money). Plans made before 2026-12-31 carry the old text and keep it.
 PROVIDER_LOSS_LIMIT = 0.25                  # more than this share of Pi episodes lost to the provider: no verdict, rerun first
                                             # (HARNESS_LOSS_LIMIT above: more episodes lost to the harness than this is `invalid`)
 PAIRED_METRICS = (('net_cost', 'lower'), ('unit_days_late', 'lower'), ('otif_orders_met', 'higher'))
@@ -512,9 +513,10 @@ class RunBudget:
         return max(0.0, self.allowance_inr - self.used(spent_now))
 
     def episode_cap(self, spent_now):
-        """What the shim of ONE Sarvam episode may spend: what is left of the run allowance, but never more than EPISODE_CAP_INR. A
-        container that is displaced or lost mid-episode can therefore leave at most this much spend that nobody counted."""
-        return min(self.episode_allowance(spent_now), EPISODE_CAP_INR)
+        """What the shim of ONE Sarvam episode may spend: what is left of the run allowance (the owner removed the separate INR 10 limit of an
+        episode on 2026-12-31). A container that is displaced or lost mid-episode can leave spend that nobody counted, bounded by the
+        episode's request count (`episode_request_cap`) times the worst-case price of one call, not by a money cap of its own."""
+        return self.episode_allowance(spent_now)
 
     def may_start_sarvam_episode(self, spent_now, episode_request_cap):
         """(ok, reason). No Sarvam episode starts when the allowance is used up or when its worst-case requests would pass the run's
@@ -626,8 +628,8 @@ def build_plan(*, expected_sarvam_inr, estimate, reference_sha256, dry_run_sha25
                   'ledger_total_at_plan_inr': ledger_total_at_plan_inr,
                   'run_cap': 'no limit of the run\'s own (the owner removed the INR 200 limit on 2026-12-30): the run may spend until the committed ledger '
                              'holds INR 10000, the total across all runs; allowance_inr is what was left of it when the plan was made, and the start is the '
-                             'recorded ledger_total_at_plan_inr, so a crash and restart forgive nothing. One Sarvam episode never spends more than '
-                             'EPISODE_CAP_INR, and the run pauses if the first Sarvam model costs over 1.5 x its estimate',
+                             'recorded ledger_total_at_plan_inr, so a crash and restart forgive nothing. There is no limit of one episode either (the owner removed '
+                             'the INR 10 limit on 2026-12-31); an episode ends at its request count, and the run pauses if the first Sarvam model costs over 1.5 x its estimate',
                   'openrouter': 'free-tier models only, USD 0 ceiling, through the existing adapter'},
         'rule': {'alpha': ALPHA_FLAG, 'seed': SEED, 'exact_limit': EXACT_LIMIT, 'resamples': RESAMPLES, 'min_cells': MIN_CELLS,
                  'paired_metrics': [list(m) for m in PAIRED_METRICS], 'also_screened': [INVALID_ACTIONS, 'completed episodes (one-sided Fisher)'],
