@@ -14,6 +14,7 @@ import time
 sys.path.insert(0, '/opt/agent/src')
 sys.path.insert(0, '/opt/agent')
 import model_relay  # noqa: E402
+from supplychainworld import harness_managed_episode as hme  # noqa: E402
 from supplychainworld import harness_pi_runner as pr  # noqa: E402
 
 
@@ -55,18 +56,20 @@ def main(argv=None):
     with open('/logs/agent/probe.json', 'w') as fh:
         json.dump(probe(), fh, indent=1)
     model_relay.start(a.port)
-    first = open('/run/scw/first_prompt.txt').read()
+    spec = json.load(open('/opt/agent/profile.json'))
+    first = open('/opt/agent/first_prompt.txt').read()
+    builder_view = json.load(open('/opt/agent/builder_view.json'))
     work = tempfile.mkdtemp(prefix='w', dir='/tmp')
-    result = {'stop': None, 'events': 0}
+    result = {'stop': None, 'events': 0, 'profile': spec['profile']}
     started = time.monotonic()
-    try:
-        with pr.PiRpcSession(base_url='http://127.0.0.1:%d/v1' % a.port, model_id=a.model_id, workdir=work,
-                             mcp_command='python3', mcp_args=['/opt/agent/mcp_relay.py'], timeout=a.timeout,
-                             api_key=a.token) as s:
-            events = s.prompt(first)
-            result['events'] = len(events) if events is not None else 0
-    except pr.PiError as exc:
-        result['stop'] = 'pi_error: %s' % str(exc)[:300]
+    # The world server is not here: Pi's MCP command is the relay to the root daemon. The server's own arguments ride along after
+    # the relay path (the relay ignores them) so Pi's config check still reads the arguments the daemon was started with.
+    summary, stop = hme.run_agent(spec['profile'], spec['fixture_id'], first, builder_view, base_url='http://127.0.0.1:%d/v1' % a.port,
+                                  token=a.token, model_id=a.model_id, workdir=work, world_dir='/opt/scw/out',
+                                  max_decisions=spec['max_decisions'], pi_timeout=a.timeout, mcp_command='python3',
+                                  mcp_args=['/opt/agent/mcp_relay.py'] + spec['server_args'], mcp_env={})
+    result['stop'] = stop
+    result['manager'] = summary
     result['seconds'] = round(time.monotonic() - started, 1)
     with open('/logs/agent/pi_result.json', 'w') as fh:
         json.dump(result, fh)

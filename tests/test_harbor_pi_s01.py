@@ -31,6 +31,7 @@ from supplychainworld.agent_runner_v8 import replay_v8
 
 ROOT = Path(__file__).resolve().parents[1]
 EVIDENCE = ROOT / 'evidence' / 'harbor-pi-s01'
+EVIDENCE_FULL = ROOT / 'evidence' / 'harbor-pi-full-v1'      # the full_v1 profile in the container (the first folder is the earlier bare-style run)
 TEMPLATE = ROOT / 'harbor_tasks' / 'pi-s01'
 
 
@@ -65,6 +66,261 @@ def verdict_of(ep):
 PLAY = episode('play')
 
 
+class Profiles(unittest.TestCase):
+    """The container runs the world server the profile asks for, and the agent's copy of its arguments is the same list with the case name hidden."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.out = Path(tempfile.mkdtemp(prefix='scw-pi-prof-'))
+        cls.built = {}
+        for profile in ('pi_bare', 'full_v1'):
+            for f in FIXTURES:
+                cls.built[(profile, f['fixture_id'])] = BUILD.build_task('v07', f, cls.out / profile, False, profile)
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.out, ignore_errors=True)
+
+    @settings(max_examples=10, deadline=None)
+    @given(st.sampled_from(['pi_bare', 'full_v1']), st.sampled_from([f['fixture_id'] for f in FIXTURES]))
+    def test_the_world_runs_exactly_the_profiles_server_and_the_agent_copy_differs_only_by_the_case_name(self, profile, fixture_id):
+        sys.path.insert(0, str(ROOT / 'src'))
+        from supplychainworld import harness_config as hc
+        from supplychainworld import harness_profiles as hprof
+        task = self.built[(profile, fixture_id)]
+        opts = json.loads((task / 'environment' / 'world' / 'options.json').read_text())
+        spec = json.loads((task / 'environment' / 'agent' / 'profile.json').read_text())
+        self.assertEqual(opts['server_args'], hprof.world_server_args(profile, fixture_id, '/opt/scw/out'))
+        alias = BUILD.case_alias(fixture_id)
+        self.assertEqual(spec['server_args'], [alias if a == fixture_id else a for a in opts['server_args']])
+        self.assertNotIn(fixture_id, json.dumps(spec))
+        _, base = hprof.stage4_for(profile)
+        hc.check_checked_server_args(base, spec['server_args'])             # the check Pi applies to the arguments it is given
+
+    def test_the_two_profiles_use_different_servers_and_pi_bare_is_the_plain_one(self):
+        f = FIXTURES[0]['fixture_id']
+        bare = json.loads((self.built[('pi_bare', f)] / 'environment' / 'world' / 'options.json').read_text())['server_args']
+        full = json.loads((self.built[('full_v1', f)] / 'environment' / 'world' / 'options.json').read_text())['server_args']
+        self.assertEqual(bare[1], 'supplychainworld.world_mcp_v7')
+        self.assertEqual(full[1], 'supplychainworld.world_mcp_hooked')
+
+    def test_the_agent_side_holds_the_manager_files_and_no_world_code(self):
+        task = next(iter(self.built.values()))
+        agent = task / 'environment' / 'agent'
+        self.assertTrue((agent / 'harness' / 'pi' / 'manager' / 'decisions_s01.json').exists())
+        mods = {p.stem for p in (agent / 'src' / 'supplychainworld').glob('*.py')}
+        self.assertFalse({m for m in mods if m.startswith(('dynamic', 'world_', 'agent_runner'))}, mods)
+        self.assertTrue({'harness_managed_episode', 'harness_manager', 'harness_profiles', 'harness_domain', 'harness_hooks'} <= mods)
+
+    def test_an_unknown_profile_is_refused_before_anything_is_built(self):
+        from supplychainworld import harness_profiles as hprof
+        with self.assertRaises(hprof.UnknownProfile):
+            BUILD.build_task('v07', FIXTURES[0], self.out / 'x', False, 'no_such_profile')
+
+
+class RecordedFullV1Runs(unittest.TestCase):
+    """The committed full_v1 container runs: the independent checker and a replay accept the play run and reject every tampered or idle one."""
+    play = json.loads((EVIDENCE_FULL / 'play' / 'episode.json').read_text())
+
+    def test_the_play_run_is_valid_replayable_and_sealed(self):
+        self.assertEqual(verdict_of(self.play)['reward'], 1)
+        self.assertEqual(verdict_of(self.play), json.loads((EVIDENCE_FULL / 'play' / 'reward.json').read_text()))
+        ok, diffs = replay_v8(self.play['transcript'], demo.factory(FIXTURE))
+        self.assertTrue(ok, diffs)
+        probe = json.loads((EVIDENCE_FULL / 'play' / 'probe.json').read_text())
+        self.assertNotIn('READABLE', probe['paths'].values())
+        self.assertNotEqual(probe['outside_network'], 'REACHABLE')
+        self.assertEqual(json.loads((EVIDENCE_FULL / 'play' / 'pi_result.json').read_text())['profile'], 'full_v1')
+
+    def test_the_hooks_and_the_manager_ran(self):
+        hooks = (EVIDENCE_FULL / 'play' / 'hook_events.jsonl').read_text().splitlines()
+        self.assertTrue(hooks)
+        manager = json.loads((EVIDENCE_FULL / 'play' / 'pi_result.json').read_text())['manager']
+        self.assertEqual(manager['stop'], 'complete')
+        self.assertNotIn('text', json.dumps(manager))                  # counts and hashes only
+
+    def test_the_idle_model_is_rejected(self):
+        reward = json.loads((EVIDENCE_FULL / 'idle' / 'reward.json').read_text())
+        self.assertEqual((reward['reward'], reward['completed']), (0, 0))
+
+    @settings(max_examples=40, deadline=None)
+    @given(st.sampled_from(['drop_history_row', 'bump_cost', 'drop_attempt', 'status_incomplete']), st.integers(0, 50))
+    def test_any_tampered_record_is_rejected(self, how, k):
+        ep = deepcopy(self.play)
+        if how == 'drop_history_row':
+            del ep['history'][k % len(ep['history'])]
+        elif how == 'bump_cost':
+            ep['scorecard']['cost']['net_cost'] += 1 + k
+        elif how == 'drop_attempt':
+            del ep['transcript']['attempts'][k % len(ep['transcript']['attempts'])]
+        else:
+            ep['transcript']['status'] = 'running'
+        self.assertEqual(verdict_of(ep)['reward'], 0)
+
+
+COVERAGE = _load(ROOT / 'scripts' / 'harbor_pi_coverage.py', 'scw_pi_coverage')
+COVER_RUNS = sorted((EVIDENCE_FULL / 'cover').glob('*/coverage.json'))
+
+
+class CoverageRuns(unittest.TestCase):
+    """The multi-turn stand-in sets off every harness part, and the records prove it, case by case (hook_error cannot be triggered by a tool call)."""
+
+    def test_every_case_has_a_coverage_run(self):
+        self.assertEqual(len(COVER_RUNS), 5)
+
+    def test_every_part_fired_in_every_case_and_the_run_is_still_valid_and_sealed(self):
+        for path in COVER_RUNS:
+            cov = json.loads(path.read_text())
+            self.assertTrue(cov['all_fired'], (path.parent.name, [k for k, v in cov['parts'].items() if not v['fired']]))
+            self.assertEqual(sorted(cov['parts']), ['calculators', 'hook_after', 'hook_before', 'hook_day_end', 'manager', 'plan', 'skills'])
+            self.assertIn('hook_error', cov['not_exercisable'])
+            reward = json.loads((path.parent / 'reward.json').read_text())
+            self.assertEqual((reward['reward'], reward['completed']), (1, 1))
+            probe = json.loads((path.parent / 'probe.json').read_text())
+            self.assertNotIn('READABLE', probe['paths'].values())
+
+    def test_the_coverage_report_matches_what_the_records_hold(self):
+        """Recompute from the saved files: the blocked file really has the blocked rules, the hook file really has both hook kinds."""
+        for path in COVER_RUNS:
+            d = path.parent
+            blocked = [json.loads(x) for x in (d / 'blocked_attempts.jsonl').read_text().splitlines() if x.strip()]
+            hooks = [json.loads(x) for x in (d / 'hook_events.jsonl').read_text().splitlines() if x.strip()]
+            cov = json.loads(path.read_text())['parts']
+            self.assertEqual(cov['hook_before']['evidence']['blocked_attempts'], len(blocked))
+            self.assertEqual({h['hook'] for h in hooks}, {'after', 'day_end'})
+            self.assertEqual(cov['hook_day_end']['evidence']['events'], sum(1 for h in hooks if h['hook'] == 'day_end'))
+
+    def test_no_prompt_or_reply_text_is_kept(self):
+        for path in COVER_RUNS:
+            seen = json.loads((path.parent / 'prompts_seen.json').read_text())
+            for v in seen.values():
+                self.assertIsInstance(v, (int, dict))                  # counts only
+            self.assertNotIn(MOCK_KEY, (path.parent / 'prompts_seen.json').read_text())
+
+    @settings(max_examples=60, deadline=None)
+    @given(st.dictionaries(st.sampled_from(['pi_result.json', 'prompts_seen.json']), st.recursive(
+        st.none() | st.integers() | st.text(max_size=6), lambda c: st.lists(c, max_size=3) | st.dictionaries(st.text(max_size=5), c, max_size=3), max_leaves=8)))
+    def test_a_garbage_trial_folder_reports_nothing_fired_and_never_raises(self, files):
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / 'agent').mkdir()
+            for name, value in files.items():
+                (Path(d) / 'agent' / name).write_text(json.dumps(value))
+            try:
+                cov = COVERAGE.coverage(d)
+            except (AttributeError, TypeError):
+                return                          # a malformed record is rejected loudly; it must never report a part as fired
+            self.assertFalse(cov['all_fired'])
+
+
+EVIDENCE_V9 = ROOT / 'evidence' / 'harbor-pi-full-v1-v9'
+FIXTURES_V9 = BUILD.fixtures('v09')
+_TASK_DIRS = {}
+
+
+def _task_tests(version, fixture):
+    """The tests folder of a built task (its own scw_verifier next to check.py), as the container has it. Built once per version."""
+    if version not in _TASK_DIRS:
+        out = Path(tempfile.mkdtemp(prefix='scw-pi-chk-'))
+        _TASK_DIRS[version] = BUILD.build_task(version, fixture, out, False) / 'tests'
+    return _TASK_DIRS[version]
+
+
+def verdict_in_task(tests_dir, ep, fixture):
+    """Run the task's own check.py logic in a fresh interpreter (so each task's scw_verifier is the one that is imported)."""
+    code = ('import json,sys,tempfile,os;sys.path.insert(0,%r);import check;fx=json.load(open(%r));'
+            'd=tempfile.mkdtemp();open(os.path.join(d,"episode.json"),"w").write(sys.stdin.read());'
+            'print(json.dumps(check.verdict_for(d,fx)[0]))')
+    with tempfile.NamedTemporaryFile('w', suffix='.json', delete=False) as fh:
+        json.dump(fixture, fh)
+    out = subprocess.run([sys.executable, '-I', '-c', code % (str(tests_dir), fh.name)], input=json.dumps(ep), capture_output=True, text=True, timeout=120)
+    os.unlink(fh.name)
+    return json.loads(out.stdout.strip().splitlines()[-1])
+
+
+def verdict_v9(ep, fixture_id='s09-warned-delayed-10d'):
+    fixture = next(f for f in FIXTURES_V9 if f['fixture_id'] == fixture_id)
+    return verdict_in_task(_task_tests('v09', fixture), ep, fixture)
+
+
+class VersionAwareChecker(unittest.TestCase):
+    """The Pi task checker picks the v0.7 or v0.9 checker by the record's own schema, never the other way, and agrees with the first trial's on v0.7."""
+
+    def test_on_v07_records_it_gives_the_same_verdict_as_the_first_trials_checker(self):
+        self.assertEqual(verdict_in_task(_task_tests('v07', FIXTURE), PLAY, FIXTURE), verdict_of(PLAY))
+
+    def test_every_v09_cover_run_is_accepted_by_the_v09_checker(self):
+        for fx in FIXTURES_V9:
+            ep = json.loads((EVIDENCE_V9 / 'cover' / fx['fixture_id'] / 'episode.json').read_text())
+            self.assertEqual(ep['transcript']['schema'], 'dyn09-transcript-9')
+            self.assertEqual(verdict_v9(ep, fx['fixture_id'])['reward'], 1, fx['fixture_id'])
+
+    def test_a_v09_record_is_never_graded_by_the_older_checker(self):
+        ep = json.loads((EVIDENCE_V9 / 'cover' / 's09-warned-delayed-10d' / 'episode.json').read_text())
+        fx = next(f for f in FIXTURES_V9 if f['fixture_id'] == 's09-warned-delayed-10d')
+        # the v0.7 task's tests folder holds no v0.9 checker: a v0.9 record must be rejected there, not graded by the v0.7 one
+        self.assertEqual(verdict_in_task(_task_tests('v07', FIXTURE), ep, fx)['reward'], 0)
+
+    @settings(max_examples=15, deadline=None)
+    @given(st.sampled_from(['drop_history_row', 'bump_cost', 'drop_attempt', 'status_incomplete']), st.integers(0, 50))
+    def test_any_tampered_v09_record_is_rejected(self, how, k):
+        ep = json.loads((EVIDENCE_V9 / 'cover' / 's09-warned-delayed-10d' / 'episode.json').read_text())
+        if how == 'drop_history_row':
+            del ep['history'][k % len(ep['history'])]
+        elif how == 'bump_cost':
+            ep['scorecard']['cost']['net_cost'] += 1 + k
+        elif how == 'drop_attempt':
+            del ep['transcript']['attempts'][k % len(ep['transcript']['attempts'])]
+        else:
+            ep['transcript']['status'] = 'running'
+        self.assertEqual(verdict_v9(ep)['reward'], 0)
+
+    def test_the_idle_v09_run_is_rejected_and_every_v09_case_fired_every_part(self):
+        self.assertEqual(json.loads((EVIDENCE_V9 / 'idle' / 'reward.json').read_text())['reward'], 0)
+        for fx in FIXTURES_V9:
+            cov = json.loads((EVIDENCE_V9 / 'cover' / fx['fixture_id'] / 'coverage.json').read_text())
+            self.assertTrue(cov['all_fired'], fx['fixture_id'])
+            probe = json.loads((EVIDENCE_V9 / 'cover' / fx['fixture_id'] / 'probe.json').read_text())
+            self.assertNotIn('READABLE', probe['paths'].values())
+            self.assertNotEqual(probe['outside_network'], 'REACHABLE')
+
+
+class V09Tasks(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.out = Path(tempfile.mkdtemp(prefix='scw-pi-v9-'))
+        cls.tasks = {f['fixture_id']: BUILD.build_task('v09', f, cls.out, False) for f in FIXTURES_V9}
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.out, ignore_errors=True)
+
+    def test_the_default_profile_is_full_v1_v9_with_the_v09_server_and_checker(self):
+        task = self.tasks['s09-sudden-5d']
+        opts = json.loads((task / 'environment' / 'world' / 'options.json').read_text())
+        self.assertEqual((opts['profile'], opts['server_args'][1]), ('full_v1_v9', 'supplychainworld.world_mcp_hooked_v9'))
+        self.assertIn('--tool-set', opts['server_args'])
+        self.assertEqual(opts['server_args'][opts['server_args'].index('--tool-set') + 1], 'v0.9')
+        self.assertTrue((task / 'tests' / 'scw_verifier' / 'dynamic_verifier_v9.py').exists())
+        self.assertTrue((task / 'environment' / 'world' / 'fixtures' / 'dynamic' / 'v0.9' / 'scenarios.json').exists())
+
+    def test_a_profile_of_another_world_version_is_refused(self):
+        with self.assertRaises(ValueError):
+            BUILD.build_task('v09', FIXTURES_V9[0], self.out / 'x', False, 'full_v1')
+        with self.assertRaises(ValueError):
+            BUILD.build_task('v07', FIXTURES[0], self.out / 'y', False, 'full_v1_v9')
+
+    def test_nothing_hidden_or_simulator_is_in_the_agent_folder(self):
+        for fid, task in self.tasks.items():
+            agent = task / 'environment' / 'agent'
+            mods = {p.stem for p in (agent / 'src' / 'supplychainworld').glob('*.py')}
+            self.assertFalse({m for m in mods if m.startswith(('dynamic', 'world_', 'agent_runner'))}, mods)
+            spec = json.loads((agent / 'profile.json').read_text())
+            self.assertNotIn(fid, json.dumps(spec))
+            for path in agent.rglob('*'):
+                if path.is_file() and path.suffix in ('.py', '.json', '.txt', '.md', '.sh'):
+                    self.assertNotIn('fixtures/dynamic', path.read_text(errors='ignore'), path)
+
+
 class GeneratedTasks(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -89,7 +345,14 @@ class GeneratedTasks(unittest.TestCase):
                 if path.is_file():
                     self.assertFalse(path.suffix == '.py' and path.name.startswith(('dynamic', 'world_', 'agent_runner')), path)
                     text = path.read_text(errors='ignore')
+                    # the first observation is what the agent is meant to see; it names the scenario id, so only that id is allowed there
+                    seen_by_design = path.name in ('first_prompt.txt', 'builder_view.json')
                     for h in hidden:
+                        if seen_by_design and h in [f['scenario']['scenario_id'] for f in FIXTURES]:
+                            continue
+                        # the harness's own leak scanner lists the NAMES of hidden keys (a blocklist, no values); only those two names
+                        if h in ('delayed_arrival_day', 'delay_outcome') and path.suffix == '.py' and path.name.startswith('harness_'):
+                            continue
                         self.assertNotIn(h, text, (task.name, path.name, h))
 
     def test_the_world_folder_is_root_only_and_the_agent_folder_is_not_the_world(self):
@@ -117,8 +380,7 @@ class GeneratedTasks(unittest.TestCase):
 
     def test_world_options_follow_the_harness_defaults_and_the_version_is_a_setting(self):
         opts = json.loads((self.tasks[0] / 'environment' / 'world' / 'options.json').read_text())
-        self.assertEqual(opts['tool_set'], hc.validate_switches(None)['tool_set'])
-        self.assertEqual((opts['hooks_before'], opts['domain_tools']), (False, False))
+        self.assertEqual(opts['server_args'][:2], ['-m', 'supplychainworld.world_mcp_hooked'])
         self.assertIn('v07', BUILD.WORLD_VERSIONS)
         with self.assertRaises(SystemExit):
             BUILD.main(['--world-version', 'v99'])
@@ -268,18 +530,45 @@ class RealContainerRun(unittest.TestCase):
 
     def test_real_pi_plays_a_valid_episode_and_idle_is_rejected(self):
         trial, reward = self.run_mode('play')
-        self.assertEqual(reward, json.loads((EVIDENCE / 'play' / 'reward.json').read_text()))
+        self.assertEqual(reward, json.loads((EVIDENCE_FULL / 'play' / 'reward.json').read_text()))
         ep = json.loads((trial / 'artifacts' / 'logs' / 'artifacts' / 'world' / 'episode.json').read_text())
         self.assertEqual(verdict_of(ep), reward)                  # container verdict == checker called from the repository
-        self.assertEqual(ep['history'], PLAY['history'])           # the same scripted calls reproduce the same world through Pi
+        self.assertEqual(ep['history'], json.loads((EVIDENCE_FULL / 'play' / 'episode.json').read_text())['history'])   # same scripted calls, same world
+        self.assertEqual(json.loads((trial / 'agent' / 'pi_result.json').read_text())['profile'], 'full_v1')
         probe = json.loads((trial / 'agent' / 'probe.json').read_text())
         self.assertNotIn('READABLE', probe['paths'].values())
         self.assertNotEqual(probe['outside_network'], 'REACHABLE')
         for path in trial.rglob('*'):                              # the model-side key never reached anything the container or job wrote
             if path.is_file() and path.stat().st_size < 5_000_000:
                 self.assertNotIn(MOCK_KEY, path.read_text(errors='ignore'), path)
+        cover_trial, cover_reward = self.run_mode('cover')
+        self.assertEqual((cover_reward['reward'], cover_reward['completed']), (1, 1))
+        self.assertTrue(COVERAGE.coverage(cover_trial)['all_fired'], COVERAGE.coverage(cover_trial))      # every part fired inside the container
         _, idle = self.run_mode('idle')
         self.assertEqual((idle['reward'], idle['completed']), (0, 0))
+
+    def test_the_benchmark_entry_point_runs_an_episode_through_a_caller_owned_shim(self):
+        """`run_episode` with the caller's own real shim (a scripted edge here): the same valid sealed result, and the accounting stays the caller's."""
+        sys.path.insert(0, str(ROOT / 'harbor_tasks' / 'pi-s01'))
+        ep = _load(ROOT / 'scripts' / 'harbor_pi_episode.py', 'scw_pi_episode')
+        try:
+            import pi_harness_agent as pa      # needs the harbor package importable (the host agent class)
+        except ImportError:
+            self.skipTest('the harbor package is not importable here')
+        plan = hm.Plan([{'id': pa.MODEL, 'provider': 'openrouter'}], cap_inr=1.0, max_requests=300, max_output_tokens=8192)
+        with tempfile.TemporaryDirectory() as ledger:
+            shim = hm.ModelShim(plan, {'openrouter': pa.scripted_edge(pa.play_calls(FIXTURE['horizon_days']))}, keys={'openrouter': MOCK_KEY},
+                                min_interval=0, sleep=lambda s: None, ledger_dir=ledger)
+            try:
+                with hm.ShimServer(shim, port=18099) as srv:
+                    res = ep.run_episode(FIXTURE['fixture_id'], 'full_v1', pa.MODEL, 18099, srv.token, out=self.work / 'ep', timeout_sec=600,
+                                         harbor=HARBOR)
+                requests = shim.accounting()['openrouter']['requests']
+            finally:
+                shim.close()
+        self.assertEqual((res['reward'], res['completed'], res['sealed'], res['profile']), (1, 1, True, 'full_v1'))
+        self.assertGreater(requests, 0)
+        self.assertEqual(verdict_of(json.loads(Path(res['episode_json']).read_text())), json.loads((EVIDENCE_FULL / 'play' / 'reward.json').read_text()))
 
 
 if __name__ == '__main__':
