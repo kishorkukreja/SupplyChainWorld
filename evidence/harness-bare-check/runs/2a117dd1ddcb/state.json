@@ -1,5 +1,5 @@
 {
- "checkpoint_done": false,
+ "checkpoint_done": true,
  "epoch": 1,
  "excluded": {
   "gemma4": {
@@ -18,7 +18,26 @@
  "provider_stops": {
   "deepseekv4.1-flash-1214": 0
  },
+ "result": {
+  "excluded": {
+   "gemma4": {
+    "reasons": [
+     "the shim refused a request"
+    ],
+    "verdict": "exclude"
+   }
+  },
+  "models": [
+   "deepseekv4.1-flash-1214"
+  ],
+  "not_tested": [],
+  "reasons": [
+   "only 0 comparable (model, fixture) cells; at least 24 are needed"
+  ],
+  "spent_inr_this_run": 41.6629,
+  "verdict": "incomplete"
+ },
  "run_id": "2a117dd1ddcb",
- "status": "active",
+ "status": "finished",
  "translated_models": []
 }
