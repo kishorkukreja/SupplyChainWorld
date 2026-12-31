@@ -1,0 +1,62 @@
+{
+ "parts": {
+  "manager": {
+   "fired": true,
+   "evidence": {
+    "decisions_asked": 17,
+    "by_decision": {
+     "check_delay": 1,
+     "recovery_purchase": 3,
+     "production_release": 3,
+     "advance": 10
+    }
+   }
+  },
+  "plan": {
+   "fired": true,
+   "evidence": {
+    "plans": 1,
+    "prompts_with_plan": 17
+   }
+  },
+  "skills": {
+   "fired": true,
+   "evidence": {
+    "prompts_with_skill_notes": 7
+   }
+  },
+  "hook_after": {
+   "fired": true,
+   "evidence": {
+    "events": 18
+   }
+  },
+  "hook_day_end": {
+   "fired": true,
+   "evidence": {
+    "events": 10
+   }
+  },
+  "hook_before": {
+   "fired": true,
+   "evidence": {
+    "blocked_attempts": 6,
+    "rules": [
+     "above_capacity",
+     "above_max_units"
+    ]
+   }
+  },
+  "calculators": {
+   "fired": true,
+   "evidence": {
+    "calc_lateness_cost": 1,
+    "calc_recovery_cost": 3
+   }
+  }
+ },
+ "not_exercisable": {
+  "hook_error": "fires only when the world raises an internal error; no tool call can cause that"
+ },
+ "all_fired": true
+}

@@ -8,6 +8,7 @@ import json
 import sys
 import tempfile
 import unittest
+import unittest.mock
 from pathlib import Path
 
 from hypothesis import given, settings, strategies as st
@@ -59,6 +60,38 @@ class Summary(unittest.TestCase):
     def test_exit_status_needs_a_verdict_for_every_case(self, flags):
         rows = [{'verdict': f} for f in flags]
         self.assertEqual(bool(rows and all(r['verdict'] for r in rows)), all(flags))
+
+
+class EpisodeEntryPoint(unittest.TestCase):
+    """`harbor_pi_episode.run_episode`, the call another driver makes: bad inputs are refused before anything is built or started."""
+
+    @classmethod
+    def setUpClass(cls):
+        sp = importlib.util.spec_from_file_location('scw_episode', ROOT / 'scripts' / 'harbor_pi_episode.py')
+        cls.EP = importlib.util.module_from_spec(sp)
+        sp.loader.exec_module(cls.EP)
+
+    @settings(max_examples=30, deadline=None)
+    @given(st.text(max_size=30))
+    def test_an_unknown_case_is_refused(self, name):
+        if name.startswith('s07-'):
+            return
+        with self.assertRaises(ValueError):
+            self.EP.run_episode(name, 'full_v1', 'm', 18099, 'tok', harbor='/bin/true')
+
+    def test_a_missing_harbor_command_is_refused(self):
+        import os
+        keep = os.environ.pop('SCW_HARBOR_BIN', None)
+        try:
+            with unittest.mock.patch('shutil.which', return_value=None), self.assertRaises(RuntimeError):
+                self.EP.run_episode('s07-sudden-5d', 'full_v1', 'm', 18099, 'tok')
+        finally:
+            if keep:
+                os.environ['SCW_HARBOR_BIN'] = keep
+
+    def test_an_unknown_profile_is_refused_before_any_container_starts(self):
+        with self.assertRaises(ValueError):
+            self.EP.run_episode('s07-sudden-5d', 'no_such_profile', 'm', 18099, 'tok', out=tempfile.mkdtemp(), harbor='/bin/true')
 
 
 if __name__ == '__main__':
