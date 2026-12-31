@@ -1,6 +1,6 @@
 """Run the final S01 benchmark plan (issue #150) with `harness_benchmark.BenchmarkRun`, the bare-check driver plus the profile and the pooled result.
 
-    SCW_BARE_PLAN=plan_s01_benchmark_1.json PYTHONPATH=src python scripts/harness_benchmark_run.py [--resume RUN_ID [--takeover]] [--ack-checkpoint] [--approve-extension | --decline-extension]
+    SCW_BARE_PLAN=plan_s01_benchmark_2.json PYTHONPATH=src python scripts/harness_benchmark_run.py [--resume RUN_ID [--takeover]] [--ack-checkpoint] [--approve-extension | --decline-extension]
 
 The same launch checks, claim, owner go and live transports as the bare-check run (`harness_bare_gate`, `harness_live_transport`); one more check here: every file
 the two profiles use must still hash to what the plan recorded. This script never writes the go file and prints no key. The run stops itself, and the committed
@@ -33,7 +33,7 @@ from supplychainworld import harness_live_transport as lt  # noqa: E402
 from supplychainworld import harness_sarvam_total as sat  # noqa: E402
 
 CHECK = ROOT / 'evidence' / 'harness-bare-check'
-PLAN_NAME, PLAN_DOC = 'plan_s01_benchmark_1.json', 'harness-s01-benchmark-1-plan.md'
+PLAN_NAME, PLAN_DOC = 'plan_s01_benchmark_2.json', 'harness-s01-benchmark-2-plan.md'      # version 1 was the plan of the stopped run acad5deffe59
 
 
 def register_plan():
