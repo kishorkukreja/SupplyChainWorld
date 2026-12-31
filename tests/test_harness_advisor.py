@@ -22,6 +22,7 @@ from pathlib import Path
 from hypothesis import given, settings, strategies as st
 
 import support  # noqa: F401
+from supplychainworld import advisor_shim_client as asc
 from supplychainworld import episode_grade as eg
 from supplychainworld import harness_advisor as ha
 from supplychainworld import harness_config as hc
@@ -228,7 +229,7 @@ class Unavailable(unittest.TestCase):
                 return False
         for opener in (lambda req, timeout=0: Boom(),):
             with tempfile.TemporaryDirectory() as d:
-                adv = ha.Advisor('on_request', 'glm5.3', ha.ShimAdvisor('http://127.0.0.1:9', 'tok', opener=opener), d)
+                adv = ha.Advisor('on_request', 'glm5.3', asc.ShimAdvisor('http://127.0.0.1:9', 'tok', opener=opener), d)
                 out = json.loads(adv.call({}, view(), []))
                 self.assertFalse(out['accepted'])
                 self.assertEqual(adv.answered(), 0)

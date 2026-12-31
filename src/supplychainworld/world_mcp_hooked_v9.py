@@ -12,6 +12,7 @@ import json
 import os
 import sys
 
+from . import advisor_shim_client as asc
 from . import harness_advisor as ha
 from . import harness_hooks as hh
 from . import harness_precheck as hp
@@ -70,7 +71,7 @@ def main(argv=None):
         url, token = os.environ.get('SCW_ADVISOR_URL'), os.environ.get('SCW_ADVISOR_AUTH')
         if not url or not token or not a.advisor_model:
             raise SystemExit('the advisor needs --advisor-model and the host-given SCW_ADVISOR_URL and SCW_ADVISOR_AUTH')
-        advisor = ha.Advisor(a.advisor, a.advisor_model, ha.ShimAdvisor(url, token), a.dir, fixture_id=a.fixture)
+        advisor = ha.Advisor(a.advisor, a.advisor_model, asc.ShimAdvisor(url, token), a.dir, fixture_id=a.fixture)
     session = HookedWorldSessionV9(w9.fixture_by_id(a.fixture), a.dir, advisor=advisor, granted=a.granted, hooks_after=a.hooks_after == 'on',
                                    hooks_day_end=a.hooks_day_end == 'on', hooks_error=a.hooks_error == 'on',
                                    hooks_before=a.hooks_before == 'on', retries=int(a.retries), domain_tools=a.domain_tools == 'calculators')

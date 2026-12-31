@@ -17,7 +17,7 @@ Rules, all in code and all tested:
 * Replay: every answered call is written to `advice.jsonl` (the refusal lines sent, advice, model, token counts). A restart reads the file, so the
   counts and the record survive; the advice text is evidence of what the agent was shown, and a recorded run replays from the world's
   own journal, which advice never touches.
-* No key here. The transport is given a URL and a token by the host (the model shim, which holds the real key and charges the one
+* No key and no network code here (a test keeps network libraries out of every harness module). The transport, `advisor_shim_client.ShimAdvisor`, is given a URL and a token by the host (the model shim, which holds the real key and charges the one
   committed INR ledger). Which route and price the model takes is the shim's plan, not this module.
 
 All numbers are PROVISIONAL, needs practitioner value. Nothing here measures model ability.
@@ -26,8 +26,6 @@ import hashlib
 import json
 import os
 import re
-import urllib.error
-import urllib.request
 
 from . import harness_context as hctx
 
@@ -123,28 +121,6 @@ def clean_advice(text):
     if not text:
         raise AdvisorError('the advisor reply is empty')
     return text[:MAX_ADVICE_CHARS]
-
-
-class ShimAdvisor:
-    """Calls an OpenAI-style chat endpoint (the model shim) with the token the host gave. It holds no key of its own."""
-
-    def __init__(self, base_url, token, *, timeout=60, opener=None):
-        self.base_url, self.token, self.timeout = base_url.rstrip('/'), token, timeout
-        self._open = opener or urllib.request.urlopen
-
-    def __call__(self, request):
-        data = json.dumps(request).encode()
-        req = urllib.request.Request(self.base_url + '/chat/completions', data=data, method='POST',
-                                     headers={'Content-Type': 'application/json', 'Authorization': 'Bearer ' + self.token})
-        try:
-            with self._open(req, timeout=self.timeout) as r:
-                body = json.loads(r.read().decode())
-        except (urllib.error.URLError, OSError, ValueError, TimeoutError) as exc:
-            raise AdvisorError('the advisor could not be reached (%s)' % type(exc).__name__) from None
-        try:
-            return body['choices'][0]['message']['content'], dict(body.get('usage') or {})
-        except (KeyError, IndexError, TypeError):
-            raise AdvisorError('the advisor reply could not be read') from None
 
 
 class Advisor:
