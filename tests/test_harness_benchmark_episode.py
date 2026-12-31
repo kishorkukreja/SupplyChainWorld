@@ -27,6 +27,15 @@ FIXTURE = 's09-sudden-5d'
 MODEL, PROVIDER = 'nvidia/nemotron-3-ultra-550b-a55b:free', 'openrouter'
 
 
+def route(profile, edge):
+    """The model route for one episode. The full profile also asks the advisor on Sarvam, so it needs a Sarvam stand-in, a key held by Python and a run budget."""
+    t, k = {PROVIDER: edge}, {PROVIDER: 'mock-key-held-by-python'}
+    if profile == hb.CANDIDATE:
+        t['sarvam'], k['sarvam'] = (lambda req: reply('ok', usage={'prompt_tokens': 50, 'completion_tokens': 5})), 'mock-sarvam-key-held-by-python'
+        return dict(transports=t, keys=k, allowance_inr=None, budget=bc.RunBudget(100, 160.43))
+    return dict(transports=t, keys=k, allowance_inr=1.0)
+
+
 def advancing_edge(horizon):
     """A mock model that advances the day when asked (the full profile's manager asks per decision; plain Pi is just told to act) and otherwise says done."""
     state = {'n': 0, 'advanced': 0}
@@ -49,14 +58,14 @@ def advancing_edge(horizon):
 
 class Pinned(unittest.TestCase):
     def test_profile_names_follow_the_world(self):
-        self.assertEqual((bee.profile_name('pi_bare', 'v0.9'), bee.profile_name('full_v1', 'v0.9')), ('pi_bare_v9', 'full_v1_v9'))
-        self.assertEqual((bee.profile_name('pi_bare', 'v0.7'), bee.profile_name('full_v1', 'v0.7')), ('pi_bare', 'full_v1'))
+        self.assertEqual((bee.profile_name('pi_bare', 'v0.9'), bee.profile_name('full_v3', 'v0.9')), ('pi_bare_v9', 'full_v3_v9'))
+        self.assertEqual((bee.profile_name('pi_bare', 'v0.7'), bee.profile_name('full_v3', 'v0.7')), ('pi_bare', 'full_v1'))
         for bad in (('nope', 'v0.9'), ('pi_bare', 'v0.1'), ('pi_bare_v9', 'v0.9')):
             with self.assertRaises(bc.BareCheckError):
                 bee.profile_name(*bad)
 
     def test_the_two_profiles_differ_in_config_and_the_hashes_are_stable(self):
-        a, b = bee.profile_config_hash('pi_bare', 'v0.9'), bee.profile_config_hash('full_v1', 'v0.9')
+        a, b = bee.profile_config_hash('pi_bare', 'v0.9'), bee.profile_config_hash('full_v3', 'v0.9')
         self.assertNotEqual(a, b)
         self.assertEqual(a, bee.profile_config_hash('pi_bare', 'v0.9'))
         self.assertEqual(len(a), 64)
@@ -64,7 +73,7 @@ class Pinned(unittest.TestCase):
     def test_the_request_cap_is_the_plans_and_the_full_profile_gets_more_than_plain_pi(self):
         ids = [f['fixture_id'] for f in w9.load_fixtures_v9()]
         for f in ids:
-            plain, full = bee.request_cap('pi_bare', f, 'v0.9', ids), bee.request_cap('full_v1', f, 'v0.9', ids)
+            plain, full = bee.request_cap('pi_bare', f, 'v0.9', ids), bee.request_cap('full_v3', f, 'v0.9', ids)
             self.assertEqual(plain, bc.REQUESTS_PER_DAY * w9.fixture_by_id(f)['horizon_days'])
             self.assertGreater(full, plain)
 
@@ -106,8 +115,8 @@ class TheLimit(unittest.TestCase):
                 support.fresh_ledger(160.43)
                 t0 = time.monotonic()
                 with tempfile.TemporaryDirectory() as root, tempfile.TemporaryDirectory() as ledger:
-                    res = bee.run_profile_episode(profile, FIXTURE, MODEL, PROVIDER, world='v0.9', fixtures=[FIXTURE], transports={PROVIDER: slow},
-                                                  keys={PROVIDER: 'mock-key-held-by-python'}, workdir=root, ledger_dir=ledger, allowance_inr=1.0, pi_timeout=2)
+                    res = bee.run_profile_episode(profile, FIXTURE, MODEL, PROVIDER, world='v0.9', fixtures=[FIXTURE], workdir=root, ledger_dir=ledger, pi_timeout=2,
+                                                  **route(profile, slow))
                 self.assertTrue(all(t - t0 < 3.0 for t in sent), sent)         # nothing new went out after the deadline
                 self.assertLess(time.monotonic() - t0, 30)
                 self.assertTrue(res['stop'].startswith('timed out after 2s'), res['stop'])
@@ -124,7 +133,8 @@ class ThePlanCaps(unittest.TestCase):
         plan = hb.build_plan(world=world, delta_otif=0.2, ledger_total_at_plan_inr=321.0, rule_files_sha256={'x': 'b' * 64}, price_table_sha256='d' * 64,
                              bench_files_sha256={'y': 'a' * 64}, configs={p: 'c' * 64 for p in hb.PROFILE_ORDER})
         sarvam = {m['id'] for m in hb.MODELS if m['provider'] == 'sarvam'}
-        worst = sum(hb.episode_request_cap(world, s['fixture_id'], s['arm']) for s in plan['queue'] + plan['extension']['queue'] if s['model'] in sarvam)
+        worst = sum(hb.episode_request_cap(world, s['fixture_id'], s['arm']) if s['model'] in sarvam else (hb.ADVISOR_CALLS_PER_EPISODE if s['arm'] != hb.BASELINE else 0)
+                    for s in plan['queue'] + plan['extension']['queue'])
         self.assertEqual(plan['stops']['provider_request_cap'], worst)
         self.assertGreater(worst, bc.PROVIDER_REQUEST_CAP)                      # the old 1500 would have halted the run partway
         self.assertGreater(plan['estimate']['extension_extra_inr']['central'], 0)
@@ -142,8 +152,8 @@ class ThroughPi(unittest.TestCase):
             seen.append(req)
             return inner(req)
         with tempfile.TemporaryDirectory() as root, tempfile.TemporaryDirectory() as ledger:
-            res = bee.run_profile_episode(profile, FIXTURE, MODEL, PROVIDER, world='v0.9', fixtures=[FIXTURE], transports={PROVIDER: edge},
-                                          keys={PROVIDER: 'mock-key-held-by-python'}, workdir=root, ledger_dir=ledger, allowance_inr=1.0)
+            res = bee.run_profile_episode(profile, FIXTURE, MODEL, PROVIDER, world='v0.9', fixtures=[FIXTURE], workdir=root, ledger_dir=ledger,
+                                          **route(profile, edge))
         return res, seen
 
     def test_both_profiles_finish_on_v09_feasible_replayable_and_leak_free(self):
@@ -195,9 +205,8 @@ class ThroughTheHarborCall(unittest.TestCase):
         for profile in hb.PROFILE_ORDER:
             inner = advancing_edge(w9.fixture_by_id(FIXTURE)['horizon_days'])      # a fresh scripted model for each episode
             with self.subTest(profile=profile), tempfile.TemporaryDirectory() as root, tempfile.TemporaryDirectory() as ledger:
-                res = bee.run_profile_episode(profile, FIXTURE, MODEL, PROVIDER, world='v0.9', fixtures=[FIXTURE], transports={PROVIDER: inner},
-                                              keys={PROVIDER: 'mock-key-held-by-python'}, workdir=root, ledger_dir=ledger, allowance_inr=1.0,
-                                              harbor_run=fake_harbor)
+                res = bee.run_profile_episode(profile, FIXTURE, MODEL, PROVIDER, world='v0.9', fixtures=[FIXTURE], workdir=root, ledger_dir=ledger,
+                                              harbor_run=fake_harbor, **route(profile, inner))
                 self.assertIsNone(res['stop'], res['stop'])
                 self.assertTrue(res['grade']['completed'])
                 self.assertTrue(res['grade']['verifier_feasible'])
@@ -222,6 +231,42 @@ class ThroughTheHarborCall(unittest.TestCase):
                                           keys={PROVIDER: 'k'}, workdir=root, ledger_dir=ledger, allowance_inr=1.0,
                                           harbor_run=lambda **kw: {'reward': None, 'driver_stop': 'pi_error: timed out', 'episode_json': None})
             self.assertTrue(res['stop'])
+
+
+
+class TheAdvisor(unittest.TestCase):
+    def test_the_full_profile_is_refused_without_a_sarvam_route_and_a_budget_and_plain_pi_never_touches_sarvam(self):
+        support.fresh_ledger(160.43)
+        with tempfile.TemporaryDirectory() as root, tempfile.TemporaryDirectory() as ledger:
+            sent = []
+            kw = dict(world='v0.9', fixtures=[FIXTURE], workdir=root, ledger_dir=ledger)
+            with self.assertRaises(bc.BareCheckError):          # no Sarvam route for the advisor: refused before any request
+                bee.run_profile_episode(hb.CANDIDATE, FIXTURE, MODEL, PROVIDER, transports={PROVIDER: lambda r: sent.append(r)}, keys={PROVIDER: 'k'},
+                                        allowance_inr=1.0, **kw)
+            with self.assertRaises(bc.BareCheckError):          # a Sarvam route but no run budget
+                bee.run_profile_episode(hb.CANDIDATE, FIXTURE, MODEL, PROVIDER, transports={PROVIDER: lambda r: sent.append(r), 'sarvam': lambda r: sent.append(r)},
+                                        keys={PROVIDER: 'k', 'sarvam': 'k'}, allowance_inr=1.0, **kw)
+            self.assertEqual(sent, [])
+
+    def test_the_plan_binds_the_advisor_table_and_counts_its_requests(self):
+        plan = bp.build()
+        self.assertEqual(plan['advisor']['model'], 'glm5.3')
+        from supplychainworld import sarvam_prices_advisor as sap
+        self.assertEqual(plan['advisor']['price_table_sha256'], sap.price_table_hash())
+        self.assertIn('src/supplychainworld/sarvam_prices_advisor.py', set(bp.bench_files()) | set(bp.gate.BOUND_FILES))      # bound by the gate or by the benchmark, either way hashed
+
+
+class TheIntroPrices(unittest.TestCase):
+    def test_before_2027_nothing_is_needed_and_after_it_the_owner_must_say_the_prices_were_read_then(self):
+        from datetime import datetime, timezone
+        d = lambda *a: datetime(*a, tzinfo=timezone.utc)
+        self.assertTrue(bp.intro_prices_check(d(2026, 12, 31, 23, 59), None)[0])
+        self.assertFalse(bp.intro_prices_check(d(2027, 1, 1, 0, 1), None)[0])
+        self.assertFalse(bp.intro_prices_check(d(2027, 1, 2), {'introductory_prices_read_utc': '2026-12-31T10:00:00Z'})[0])      # read before the end: stale
+        self.assertFalse(bp.intro_prices_check(d(2027, 1, 2), {'introductory_prices_read_utc': '2027-02-01T00:00:00Z'})[0])      # from the future
+        for junk in (5, [], {}, 'not a date', '2027-01-02T00:00:00'):
+            self.assertFalse(bp.intro_prices_check(d(2027, 1, 3), {'introductory_prices_read_utc': junk})[0], junk)
+        self.assertTrue(bp.intro_prices_check(d(2027, 1, 3), {'introductory_prices_read_utc': '2027-01-02T09:00:00Z'})[0])
 
 
 class TheRoute(unittest.TestCase):

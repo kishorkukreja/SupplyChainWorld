@@ -42,9 +42,12 @@ def register_plan():
 
 
 def benchmark_gate(env=None, plan=None):
-    """The bare-check launch checks plus one: the benchmark files are the ones the plan names."""
+    """The bare-check launch checks plus two: the benchmark files are the ones the plan names, and the introductory prices are not stale."""
+    from datetime import datetime, timezone
+    ok_intro, why = bp.intro_prices_check(datetime.now(timezone.utc), gate._load(gate.CONFIRMATION))
     return gate.check(env) + [{'name': 'benchmark files unchanged', 'ok': bool(plan) and bp.bench_bound_ok(plan),
-                               'detail': 'both profiles, the decision lists, skills, the world server and the benchmark code hash to what the plan recorded'}]
+                               'detail': 'both profiles, the decision lists, skills, the world server and the benchmark code hash to what the plan recorded'},
+                              {'name': 'introductory prices not stale', 'ok': ok_intro, 'detail': why}]
 
 
 def main(argv=None, *, transports=None, env=None, world='v0.9'):

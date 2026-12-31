@@ -32,7 +32,7 @@ def bench_files():
     """Every file the two profiles and the driver use. Globs, so a part added later (the advisor, the what-if tools) is bound the moment it exists."""
     out = set()
     for pat in ('src/supplychainworld/harness_*.py', 'src/supplychainworld/world_mcp_*v9*.py', 'src/supplychainworld/world_mcp_hooked*.py',
-                'src/supplychainworld/world_mcp_checked.py', 'src/supplychainworld/world_mcp_shaped.py', 'src/supplychainworld/dynamic_v9.py',
+                'src/supplychainworld/world_mcp_checked.py', 'src/supplychainworld/sarvam_prices_advisor.py', 'src/supplychainworld/advisor_shim_client.py', 'src/supplychainworld/world_mcp_shaped.py', 'src/supplychainworld/dynamic_v9.py',
                 'src/supplychainworld/dynamic_verifier_v9.py', 'src/supplychainworld/agent_runner_v9.py', 'src/supplychainworld/episode_grade.py', 'src/supplychainworld/eval19_v5.py', 'src/supplychainworld/dynamic_v7.py', 'src/supplychainworld/dynamic_v8.py',
                 'src/supplychainworld/dynamic_verifier_v7.py', 'src/supplychainworld/agent_runner_v7.py', 'src/supplychainworld/agent_runner_v8.py',
                 'src/supplychainworld/world_mcp_v7.py', 'src/supplychainworld/world_mcp_v8.py', 'src/supplychainworld/dynamic_demo_v7.py',
@@ -128,3 +128,25 @@ def main():
 
 if __name__ == '__main__':
     main()
+
+
+INTRO_PRICES_END_UTC = '2027-01-01T00:00:00+00:00'
+INTRO_MODELS = ('sarvam-105b', 'deepseekv4.1-flash-1214')      # Sarvam lists these as introductory "through the end of 2026"; the 2027 prices were not published when this was written
+
+
+def intro_prices_check(now, confirmation):
+    """From 2027-01-01 the pinned table may count the introductory price of an introductory model below what Sarvam now bills, and so under-count the ledger.
+    Before then nothing is needed. From then on the owner's price confirmation must say the published prices were read on or after that date
+    (`introductory_prices_read_utc`) and the table hash must match what was read. Returns (ok, detail)."""
+    from datetime import datetime
+    end = datetime.fromisoformat(INTRO_PRICES_END_UTC)
+    if now < end:
+        return True, 'before 2027-01-01 UTC: the introductory prices still apply'
+    read = (confirmation or {}).get('introductory_prices_read_utc')
+    try:
+        when = datetime.fromisoformat(read.replace('Z', '+00:00')) if isinstance(read, str) else None
+    except ValueError:
+        when = None
+    if when is None or when.tzinfo is None or when < end or when > now:
+        return False, 'from 2027-01-01 the confirmation must say the published prices were read on or after that date (introductory_prices_read_utc), and then the table must be re-pinned if they changed'
+    return True, 'the published prices were read on %s' % read

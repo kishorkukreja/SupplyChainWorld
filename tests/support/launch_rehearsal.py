@@ -99,7 +99,7 @@ def scratch_clone(base, plan_file='plan.json', make_plan=None):
     table = sh(sys.executable, '-c', 'import sys; sys.path.insert(0, "src"); from supplychainworld import harness_sarvam_total as s; print(s.price_table_hash())', cwd=work).strip()
     now = time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())
     check = work / 'evidence' / 'harness-bare-check'
-    (check / 'price_table_confirmation.json').write_text(json.dumps({'table_sha256': table, 'confirmed_utc': now, 'confirmed_by': 'REHEARSAL FAKE, scratch clone only'}))
+    (check / 'price_table_confirmation.json').write_text(json.dumps({'table_sha256': table, 'confirmed_utc': now, 'confirmed_by': 'REHEARSAL FAKE, scratch clone only', 'introductory_prices_read_utc': now}))
     (check / 'owner_go.json').write_text(json.dumps({'plan_sha256': plan['plan_sha256'], 'message_id': FAKE_GO_ID, 'given_by': 'REHEARSAL FAKE, scratch clone only'}))
     return origin, work, plan
 
@@ -328,7 +328,7 @@ def scenario_benchmark(base):
     ok, claim, state, rows, result, ledger = common_checks(origin, work, rid, plan['queue_length'])
     ok &= report('the launch script exited 0 and printed FINISHED', code == 0 and b'FINISHED' in log.read_bytes())
     ok &= report('claim finished', (claim or {}).get('status') == 'finished', str((claim or {}).get('status')))
-    ok &= report('both profiles ran in every cell', {r.get('arm') for r in rows if r['kind'] == 'episode'} == {'pi_bare', 'full_v1'})
+    ok &= report('both profiles ran in every cell', {r.get('arm') for r in rows if r['kind'] == 'episode'} == {'pi_bare', 'full_v3'})
     ok &= report('no extension without the owner (3 repeats only)', all(r['repeat'] <= 3 for r in rows))
     ok &= report('every episode finished within the plan limit', all('timed out' not in str(r.get('stop') or '') for r in rows))
     ok &= report('every model passed its probe', not (state or {}).get('excluded'), str((state or {}).get('excluded')))

@@ -1,6 +1,6 @@
 """The final S01 benchmark: plain Pi against the full harness, the same models, fixtures and repeats, paired cell by cell (issue #150).
 
-Question, fixed before any result exists: across all six models together, does `full_v1` beat `pi_bare` on OTIF orders met? Everything else is
+Question, fixed before any result exists: across all six models together, does `full_v3` beat `pi_bare` on OTIF orders met? Everything else is
 secondary and shown, not declared. This file holds the rules (pure: no model call, no network, no key): the queue, the plan, the pooled analysis with its
 interval, the one-time extension rule and `BenchmarkRun`, which reuses the committed pilot driver (claim, push after every episode, resume, stops).
 
@@ -22,9 +22,10 @@ import random
 from . import harness_bare_check as bc
 from . import harness_bare_run as hbr
 from . import harness_pilot as hp
+from . import sarvam_prices_advisor as sap
 
 SCHEMA = 'harness-benchmark-plan-1'
-BASELINE, CANDIDATE = 'pi_bare', 'full_v1'
+BASELINE, CANDIDATE = 'pi_bare', 'full_v3'     # the one final full profile: manager, start plan, skills, four hooks, calculators, what-if, advisor on request
 PROFILE_ORDER = (BASELINE, CANDIDATE)
 EPISODE_TIMEOUT_S = 1200                 # Pi's whole-episode limit, the same for every model and both profiles (it was 300; Qwen4's steps take up to 28 s)
 REPEATS, EXTENDED_REPEATS = 3, 5
@@ -48,7 +49,8 @@ BARE_INR_PER_EPISODE = {'glm5.3-flash': 2.5, 'sarvam-105b': 2.75, 'deepseekv4.1-
 GEMMA_INR_RANGE = (10.0, 25.0)
 PROBE_INR = {'glm5.3-flash': 1.9, 'sarvam-105b': 2.1, 'deepseekv4.1-flash-1214': 2.5, 'gemma4': 8.0}
 FULL_COST_FACTOR = 1.5                   # ASSUMPTION from 2 pilot cells per arm (1.3 to 1.5)
-ADVISOR_INR_PER_FULL_EPISODE = (4.0, 7.0)  # glm5.3 on Sarvam for all six models, INR 1.4 a call, a few calls an episode (harness thread's estimate, advisor not built)
+ADVISOR_CALLS_PER_EPISODE = 3                # the advisor's cap per episode (harness_advisor)
+ADVISOR_INR_PER_FULL_EPISODE = (1.4, 4.2)   # glm5.3 on Sarvam for all six models: INR 1.4 a call from its own price table, at least one call to at most 3 (harness thread); PROVISIONAL until measured on v0.9
 
 
 class BenchmarkError(ValueError):
@@ -87,7 +89,7 @@ def episode_request_cap(world, fixture_id, profile):
     days = world['horizon_days'][fixture_id]
     if profile == BASELINE:
         return bc.REQUESTS_PER_DAY * days
-    return hp.MANAGED_REQUESTS_PER_DAY * days + hp.PLAN_EXTRA_REQUESTS
+    return hp.MANAGED_REQUESTS_PER_DAY * days + hp.PLAN_EXTRA_REQUESTS + ADVISOR_CALLS_PER_EPISODE
 
 
 def estimate(world, models=MODELS, repeats=REPEATS):
@@ -136,10 +138,13 @@ def build_plan(*, world, delta_otif, ledger_total_at_plan_inr, rule_files_sha256
                                   'range': [round(est5['range_sarvam_inr'][0] - est['range_sarvam_inr'][0], 2), round(est5['range_sarvam_inr'][1] - est['range_sarvam_inr'][1], 2)],
                                   'note': 'extra spend of repeats 4 and 5 if the owner says yes; NOT in expected_sarvam_inr'}
     sarvam = {m['id'] for m in models if m['provider'] == 'sarvam'}
-    worst_requests = sum(episode_request_cap(world, s['fixture_id'], s['arm']) for s in queue + extension if s['model'] in sarvam)
+    worst_requests = sum(episode_request_cap(world, s['fixture_id'], s['arm']) if s['model'] in sarvam else (ADVISOR_CALLS_PER_EPISODE if s['arm'] != BASELINE else 0)
+                         for s in queue + extension)      # a free model's full-profile episode still sends up to 3 advisor requests to Sarvam
     allowance = bc.allowance_for(ledger_total_at_plan_inr)
     plan = {
         'schema': SCHEMA,
+        'advisor': {'model': 'glm5.3', 'provider': 'sarvam', 'for': 'every model, in the full profile only', 'calls_per_episode_max': ADVISOR_CALLS_PER_EPISODE,
+                    'price_table_sha256': sap.price_table_hash(), 'price_table_file': 'src/supplychainworld/sarvam_prices_advisor.py'},
         'route': 'harbor',        # the ONLY route a live run accepts: every episode in a sealed Harbor container; the host route exists only for loopback stand-in tests
         'status': 'PLAN. Commit this file on its own, after the world, the profiles and the container are settled and before any model call. Merging does not start a run.',
         'review_status': 'owner review only, not independent practitioner review; every business number is PROVISIONAL, needs practitioner value',
@@ -180,7 +185,7 @@ def build_plan(*, world, delta_otif, ledger_total_at_plan_inr, rule_files_sha256
 
 EXTENSION_RULE = ('after every repeat 1 to 3 cell is in, compute s, the SD of the paired differences inside each model (so the effect and its sign drop out), pooled '
                   'over models; extend once to 5 repeats iff 2.8 x SE(pooled mean) > delta_otif, where SE uses s and the number of pairs per model only')
-ANALYSIS_ESTIMATE = 'mean over models of each model\'s mean paired difference (full_v1 minus pi_bare, same fixture and repeat); every model counts equally'
+ANALYSIS_ESTIMATE = 'mean over models of each model\'s mean paired difference (full_v3 minus pi_bare, same fixture and repeat); every model counts equally'
 ANALYSIS_INTERVAL = '95 percent percentile bootstrap, pairs resampled within each model, fixed seed'
 ANALYSIS_VERDICTS = {'full_better': 'whole interval above zero', 'bare_better': 'whole interval below zero', 'not_shown': 'interval contains zero',
                      'inconclusive': 'fewer than %d models with %d paired cells, or over %d percent of cells unscored in a profile' % (

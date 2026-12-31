@@ -25,13 +25,14 @@ from supplychainworld import harness_managed_episode as hme  # noqa: E402
 from supplychainworld import harness_model_shim as hm  # noqa: E402
 from supplychainworld import harness_profiles as hprof  # noqa: E402
 from supplychainworld import harness_sarvam_total as sat  # noqa: E402
+from supplychainworld import sarvam_prices_advisor as sap  # noqa: E402
 from supplychainworld import world_mcp_v7 as w7  # noqa: E402
 from supplychainworld import world_mcp_v9 as w9  # noqa: E402
 
 # world -> how to build it: profile name suffix, fixture lookup, first observation, the world record's file name
 WORLDS = {
-    'v0.7': {'suffix': '', 'fixture_by_id': w7.fixture_by_id, 'first_obs': lambda f: w7.WorldSession(f).initial_observation(), 'episode': w7.EPISODE, 'harbor_version': 'v07'},
-    'v0.9': {'suffix': '_v9', 'fixture_by_id': w9.fixture_by_id, 'first_obs': lambda f: w9.WorldSessionV9(f).initial_observation(), 'episode': w9.EPISODE, 'harbor_version': 'v09'},
+    'v0.7': {'suffix': '', 'fixture_by_id': w7.fixture_by_id, 'first_obs': lambda f: w7.WorldSession(f).initial_observation(), 'episode': w7.EPISODE, 'harbor_version': 'v07', 'names': {'pi_bare': 'pi_bare', 'full_v3': 'full_v1'}},
+    'v0.9': {'suffix': '_v9', 'fixture_by_id': w9.fixture_by_id, 'first_obs': lambda f: w9.WorldSessionV9(f).initial_observation(), 'episode': w9.EPISODE, 'harbor_version': 'v09', 'names': {'pi_bare': 'pi_bare_v9', 'full_v3': 'full_v3_v9'}},
 }
 
 
@@ -39,7 +40,7 @@ def profile_name(profile, world):
     """The committed profile for a benchmark profile on a world: plain Pi and the full harness, with the world's tool set."""
     if profile not in hb.PROFILE_ORDER or world not in WORLDS:
         raise bc.BareCheckError('unknown profile %r or world %r' % (profile, world))
-    return profile + WORLDS[world]['suffix']
+    return WORLDS[world]['names'][profile]       # v0.7 has no full_v3: its 'full' name is the old full_v1, for the rehearsal worlds only
 
 
 def profile_config_hash(profile, world):
@@ -99,9 +100,12 @@ def run_profile_episode(profile, fixture_id, model, provider, *, world='v0.9', f
     if named:
         raise bc.BareCheckError('the working folder names something the model must not see (%s); refusing before any request' % ', '.join(sorted(set(named))))
     cap = request_cap(profile, fixture_id, world, ids)
-    if provider == 'sarvam':
+    advisor_model = hprof.advisor_model_for(name, None)
+    if advisor_model and 'sarvam' not in transports:
+        raise bc.BareCheckError('the full profile asks the advisor on Sarvam, and there is no Sarvam route; refusing before any request')
+    if provider == 'sarvam' or advisor_model:        # advice spends Sarvam INR whatever the agent's own model: the same budget, ledger and cap
         if not isinstance(budget, bc.RunBudget) or allowance_inr is not None:
-            raise bc.BareCheckError('a Sarvam episode needs a RunBudget and takes no fixed allowance')
+            raise bc.BareCheckError('a Sarvam episode (or one with the Sarvam advisor) needs a RunBudget and takes no fixed allowance')
         ok, why = budget.may_start_sarvam_episode(sat.status()['spent_inr'], cap)
         if not ok:
             raise bc.BareCheckError('not started: %s' % why)
@@ -111,7 +115,12 @@ def run_profile_episode(profile, fixture_id, model, provider, *, world='v0.9', f
     entry = {'id': model, 'provider': provider}
     if translation:
         entry['translation'] = translation
-    plan = hm.Plan([entry], cap_inr=allowance_inr, max_requests=cap, max_output_tokens=be.MAX_OUTPUT_TOKENS)
+    entries = [entry]
+    plan_kw = {}
+    if advisor_model:
+        entries.append({'id': advisor_model, 'provider': 'sarvam', 'role': 'advisor'})
+        plan_kw['advisor_price_sha256'] = sap.price_table_hash()
+    plan = hm.Plan(entries, cap_inr=allowance_inr, max_requests=cap, max_output_tokens=be.MAX_OUTPUT_TOKENS, **plan_kw)
     seen = []
     started = time.monotonic()
     hit = {'deadline': False}
@@ -151,7 +160,7 @@ def run_profile_episode(profile, fixture_id, model, provider, *, world='v0.9', f
                 if hbor.get('reward') is None and not hbor.get('episode_json') and not stop:
                     # no verdict AND no world record AND no reason from the driver: OUR machine cut the trial off (container or daemon died). That is not the
                     # model's result and is not scored: the run is interrupted, resumable, and the episode is rerun once from the start.
-                    sarvam_n = shim.accounting()['sarvam']['requests'] if provider == 'sarvam' else 0
+                    sarvam_n = shim.accounting()['sarvam']['requests']      # the agent's own and the advisor's Sarvam requests alike
                     raise hb.MachineCutOff('the Harbor trial produced no verdict and no world record', sarvam_requests=sarvam_n)
         accounting = shim.accounting()
     finally:
@@ -170,8 +179,8 @@ def run_profile_episode(profile, fixture_id, model, provider, *, world='v0.9', f
         stop = stop or 'provider_stopped: %s' % limited
     if a['requests'] > len(seen):
         stop = stop or 'not_sent: a request was refused before it left (request cap or INR cap)'
-    if provider == 'sarvam' and budget is not None:
-        budget.note_sarvam_requests(a['requests'])
+    if (provider == 'sarvam' or advisor_model) and budget is not None:
+        budget.note_sarvam_requests(accounting['sarvam']['requests'])
     episode = world_dir / spec['episode']
     graded = grade_world(world, fixture, episode, seen) if episode.exists() else None
     if graded is None:
@@ -182,7 +191,8 @@ def run_profile_episode(profile, fixture_id, model, provider, *, world='v0.9', f
     seconds = round(time.monotonic() - started, 1)
     return {'fixture_id': fixture_id, 'model': model, 'provider': provider, 'arm': profile, 'grade': graded, 'accounting': accounting,
             'request_log': log, 'sessions_dir': str(Path(workdir) / 'w' / 'sessions'), 'manager': summary,
-            'inr_this_episode': round(accounting['sarvam']['inr_spent'] - spent0, 6) if provider == 'sarvam' else 0.0,
+            'inr_this_episode': round(accounting['sarvam']['inr_spent'] - spent0, 6) if (provider == 'sarvam' or advisor_model) else 0.0,
+            'advisor_inr': accounting['sarvam'].get('advisor_inr', 0.0), 'advisor_requests': accounting['sarvam'].get('advisor_requests', 0),
             'requests': len(seen), 'request_bytes': [len(b) for b in seen], 'stop': stop, 'seconds': seconds}
 
 
@@ -195,7 +205,7 @@ def build_episode_fn(transports, keys, scratch, world='v0.9', fixtures=None, dia
         d = Path(scratch) / ('ep%04d' % next(counter))
         d.mkdir(parents=True, exist_ok=True)
         result = run_profile_episode(step['arm'], step['fixture_id'], step['model'], step['provider'], world=world, fixtures=fixtures, transports=transports,
-                                     keys=keys, workdir=d, ledger_dir=d / 'ledger', budget=budget if step['provider'] == 'sarvam' else None,
+                                     keys=keys, workdir=d, ledger_dir=d / 'ledger', budget=budget,
                                      translation=translation, harbor_run=harbor_run)
         script.keep_session_log(result, step, diag_dir, d.name)
         return result
