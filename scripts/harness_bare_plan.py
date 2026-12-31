@@ -16,7 +16,7 @@ sys.path.insert(0, str(ROOT / 'src'))
 from supplychainworld import harness_bare_check as bc  # noqa: E402
 from supplychainworld import harness_bare_gate as gate  # noqa: E402
 from supplychainworld import harness_sarvam_total as sat  # noqa: E402
-from supplychainworld import sarvam_adapter as sa  # noqa: E402
+from supplychainworld import sarvam_adapter_v2 as sa  # noqa: E402
 
 CHECK = ROOT / 'evidence' / 'harness-bare-check'
 BOUND_FILES = gate.BOUND_FILES
@@ -25,7 +25,13 @@ REFERENCE, DRY_RUN, PLAN = CHECK / 'eval19_5_reference.json', CHECK / 'dry_run.j
 FOLLOW_UP_PLAN = CHECK / 'plan_followup_1.json'
 FIRST_RUN = {'run_id': '3ed5391d2b8b', 'plan_sha256': '1f797458e1dab035c6828c141a083d1cc516b28817a7e655ff86d047a02ddd08'}
 # the committed dry run has no entry for Flint v1.1; its request bytes are the same as Flint v1.0's (same provider, same Pi, same prompt): an ESTIMATE
-DRY_RUN_STAND_IN = {'recursive/flint-v1.1:free': 'recursive/flint-v1.0:free'}
+DRY_RUN_STAND_IN = {'recursive/flint-v1.1:free': 'recursive/flint-v1.0:free',
+                    # the Sarvam models run through the same Pi, shim and prompt: the request bytes of DeepSeek 1017 stand in for the two new models (an ESTIMATE)
+                    'deepseekv4.1-flash-1214': 'deepseekv4.1-flash-1017', 'gemma4': 'deepseekv4.1-flash-1017'}
+# the eval19-5 rows whose calls and tokens stand in for a model with none: 1214 is the next checkpoint of 1017 (same API, limits and price); Gemma 4 has no
+# predecessor, so the three Sarvam models' rows are pooled. An ESTIMATE: the real call and token counts are what the run finds out.
+REF_STAND_IN = {'deepseekv4.1-flash-1214': ('deepseekv4.1-flash-1017',), 'gemma4': ('sarvam-105b', 'glm5.3-flash', 'deepseekv4.1-flash-1017')}
+GEMMA_DEEPSEEK_PLAN = CHECK / 'plan_gemma_deepseek_1.json'
 
 
 def sha(path):
@@ -51,6 +57,8 @@ def estimate(models=None):
         for f in bc.FIXTURES:
             if m['id'] in has_ref:
                 rs = [r for r in ref if r['model'] == m['id'] and r['fixture_id'] == f]
+            elif m['id'] in REF_STAND_IN:
+                rs = [r for r in ref if r['model'] in REF_STAND_IN[m['id']] and r['fixture_id'] == f]
             else:       # no eval19-5 rows (Intellect 4): borrow the other free models' calls and tokens for this fixture; free, so only the call count matters. An ESTIMATE
                 rs = [r for r in ref if r['fixture_id'] == f and r['model'] in FREE_REF_MODELS]
             d = dry[(DRY_RUN_STAND_IN.get(m['id'], m['id']), f)]
@@ -69,7 +77,9 @@ def estimate(models=None):
             ref_inr = statistics.mean((r['inr'] or 0) for r in c['ref']) if m['id'] in has_ref else None
             rows.append({'model': m['id'], 'fixture_id': f, 'calls': n, 'prompt_tokens_pi_est': round(pt_pi), 'prompt_tokens_ref': round(ref_pt),
                          'completion_tokens_est': round(ct), 'inr_pi_est': round(inr, 3), 'inr_ref': None if ref_inr is None else round(ref_inr, 3),
-                         'reference': 'eval19-5' if m['id'] in has_ref else 'none: calls and tokens borrowed from the other free models (estimate)'})
+                         'reference': 'eval19-5' if m['id'] in has_ref else (
+                             'none: calls and tokens borrowed from %s (estimate)' % ', '.join(REF_STAND_IN[m['id']]) if m['id'] in REF_STAND_IN
+                             else 'none: calls and tokens borrowed from the other free models (estimate)')})
             if f == bc.PROBE_FIXTURE:
                 total['probe'] += inr
             total['full'] += inr * bc.REPEATS
@@ -118,13 +128,22 @@ def limits(ref, models=None):
     return out
 
 
-def build(ledger_total=None, follow_up=False):
+def build(ledger_total=None, follow_up=False, gemma_deepseek=False):
     """`ledger_total` is the committed ledger total the plan is made from; left out it is the ledger of today. A test that rebuilds a committed
     plan passes the plan's own recorded total, because the ledger moves on after a plan is made."""
     ref = reference_rows()
-    models = bc.FOLLOW_UP_MODELS if follow_up else bc.MODELS
+    models = bc.GEMMA_DEEPSEEK_MODELS if gemma_deepseek else bc.FOLLOW_UP_MODELS if follow_up else bc.MODELS
     est = estimate(models)
     extra = {}
+    if gemma_deepseek:
+        extra = {'models': models, 'addendum': {
+            'of_run': FIRST_RUN['run_id'], 'of_plan_sha256': FIRST_RUN['plan_sha256'],
+            'why': 'the owner asked (2026-12-31) for Gemma 4 and the DeepSeek 1214 checkpoint on the new harness. DeepSeek 1214 replaces 1017 in future runs; '
+                   'Gemma 4 runs on Sarvam as `gemma4` (the free OpenRouter route was rate-limited in November). Neither has eval19-5 rows, so nothing is '
+                   'compared with the old harness: a first look at two models. The first run\'s verdict stays `incomplete`.',
+            'sarvam_prices_read': 'docs.sarvam.ai/api/getting-started/pricing, stored copy of 2026-12-31 (PROVISIONAL, excluding GST; re-read before the go)',
+            'reasoning_note': 'DeepSeek 1214 reasons by default (effort high) and its reasoning tokens count toward max_tokens; the harness sends 8192, as for 1017, '
+                              'so a reply can again be cut with empty content (two 1017 episodes were). Gemma 4 does not reason unless asked.'}}
     if follow_up:
         extra = {'models': models, 'follow_up': {
             'of_run': FIRST_RUN['run_id'], 'of_plan_sha256': FIRST_RUN['plan_sha256'],
@@ -141,8 +160,9 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--write')
     ap.add_argument('--follow-up', action='store_true', help='the plan for the models the first run did not test (writes plan_followup_1.json)')
+    ap.add_argument('--gemma-deepseek', action='store_true', help='the plan for Gemma 4 and DeepSeek 1214 (writes plan_gemma_deepseek_1.json)')
     a = ap.parse_args()
-    plan = build(follow_up=a.follow_up)
+    plan = build(follow_up=a.follow_up, gemma_deepseek=a.gemma_deepseek)
     text = json.dumps(plan, indent=1, sort_keys=True) + '\n'
     if a.write:
         Path(a.write).write_text(text)

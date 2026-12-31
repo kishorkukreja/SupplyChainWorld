@@ -32,7 +32,7 @@ from . import eval19 as ev
 from . import llm_adapter as la
 from . import llm_adapter_v2 as lv2
 from . import harness_sarvam_total as sat
-from . import sarvam_adapter as sa
+from . import sarvam_adapter_v2 as sa
 
 PROVIDERS = ('openrouter', 'sarvam')
 MAX_REQUEST_BYTES = 2_000_000
