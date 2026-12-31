@@ -108,8 +108,9 @@ def build_task(version, fixture, out, with_pi_modules=True):
         _copy(ROOT / 'harness' / 'pi' / f, agent / 'harness' / 'pi' / f)
     for f in (ROOT / 'harness' / 'pi' / 'bare').glob('*'):
         _copy(f, agent / 'harness' / 'pi' / 'bare' / f.name)
-    for f in (TEMPLATE / 'agent_overlay').glob('*'):
-        _copy(f, agent / f.name)
+    for f in (TEMPLATE / 'agent_overlay').glob('*.*'):
+        if f.is_file() and f.suffix in ('.py', '.sh'):
+            _copy(f, agent / f.name)
     if with_pi_modules:
         shutil.copytree(pi_modules(), agent / 'harness' / 'pi' / 'node_modules', symlinks=True, copy_function=_link_or_copy)
     # verifier (separate container): independent checker modules only

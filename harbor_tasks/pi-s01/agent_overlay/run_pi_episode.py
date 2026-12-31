@@ -40,13 +40,17 @@ def probe():
     return res
 
 
-def main(argv=None):
+def parser():
     ap = argparse.ArgumentParser()
     ap.add_argument('--model-id', required=True)
     ap.add_argument('--port', type=int, required=True)
     ap.add_argument('--token', required=True)
     ap.add_argument('--timeout', type=int, default=600)
-    a = ap.parse_args(argv)
+    return ap
+
+
+def main(argv=None):
+    a = parser().parse_args(argv)
     os.makedirs('/logs/agent', exist_ok=True)
     with open('/logs/agent/probe.json', 'w') as fh:
         json.dump(probe(), fh, indent=1)

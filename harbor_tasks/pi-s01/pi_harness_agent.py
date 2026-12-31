@@ -12,6 +12,7 @@ Environment the host launcher sets: SCW_REPO_ROOT, SCW_SOCKET_DIR (the folder mo
 import asyncio
 import json
 import os
+import shlex
 import socket
 import sys
 import tempfile
@@ -29,6 +30,13 @@ from supplychainworld import harness_model_shim as hm  # noqa: E402
 
 MODEL = 'nvidia/nemotron-3-ultra-550b-a55b:free'      # a free OpenRouter id; the guards admit it, nothing is sent anywhere
 DEFAULT_PORT = 18099
+
+
+def driver_command(model, port, token):
+    """The in-container driver command. `--token=VALUE` in one word: a urlsafe token can start with '-', and argparse would read
+    `--token -abc` as a missing value (this failed one run in five)."""
+    return 'python3 /opt/agent/run_pi_episode.py --model-id=%s --port=%d --token=%s --timeout=600' % (
+        shlex.quote(model), port, shlex.quote(token))
 
 
 def play_calls(horizon_days):
@@ -134,9 +142,7 @@ class PiHarnessAgent(BaseAgent):
                 with hm.ShimServer(shim, port=port) as srv:
                     bridge = bridge_unix_to_tcp(os.path.join(sockdir, 'model.sock'), port)
                     try:
-                        res = await environment.exec(
-                            'python3 /opt/agent/run_pi_episode.py --model-id %s --port %d --token %s --timeout 600'
-                            % (MODEL, port, srv.token), user='agent', timeout_sec=800)
+                        res = await environment.exec(driver_command(MODEL, port, srv.token), user='agent', timeout_sec=800)
                     finally:
                         bridge.close()
                 (Path(self.logs_dir) / 'driver.txt').write_text((res.stdout or '') + '\n' + (res.stderr or ''))

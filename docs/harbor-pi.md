@@ -37,6 +37,21 @@ SCW_REPO_ROOT=<repo> SCW_SOCKET_DIR=/tmp/sock PYTHONPATH=$PWD:<repo>/src harbor 
 ```
 `SCW_STANDIN=idle` makes the stand-in do nothing.
 
+## All five cases in one command
+
+`python scripts/harbor_pi_run_all.py --out DIR [--harbor PATH] [--standin play|idle]` builds the tasks, runs the cases strictly one after another
+(one live run at a time), and writes `summary.json` and `summary.md`: reward, completed, violations, the separate metrics, whether the
+agent was sealed (every hidden path refused and no outside route), and the shim's request and refusal counts. A case with no verdict is
+listed as "no verdict" and makes the exit code non-zero. The first full pass found a real bug: one run in about thirty failed because the
+random model token started with `-` and argparse read `--token -abc` as a missing value. The command now passes `--token=VALUE`, with a test.
+
+## World version v9
+
+The new S01 world and checker (`dynamic_v9`, `dynamic_verifier_v9`, `agent_runner_v9`, branch `claude/project-thread-1wqnri`) is not a row yet.
+A row needs a world MCP server for v9 (like `world_mcp_checked` for v0.7, which wraps the v0.7 runner and fixtures); that module does not
+exist on that branch, and it belongs with the world, not with the container. Once it exists, adding `v09` to `WORLD_VERSIONS` is one entry
+(world entry module, checker module, fixture file `fixtures/dynamic/v0.9/scenarios.json`).
+
 ## Not done
 
-Pi bare only: the manager, planning, skills and the other harness parts are not in the container yet (waiting on which version to build on). No live model, no Gemma or NVIDIA route. No second world version. CI runs the structure, property and fuzz tests but skips the container test unless `harbor`, Docker and npm are present. Running all five fixtures in one go is a loop over the generated tasks, not yet scripted as one command.
+Pi bare only: the manager, planning, skills and the other harness parts are not in the container yet (waiting on which version to build on). No live model, no Gemma or NVIDIA route. No second world version. CI runs the structure, property and fuzz tests but skips the container test unless `harbor`, Docker and npm are present.
