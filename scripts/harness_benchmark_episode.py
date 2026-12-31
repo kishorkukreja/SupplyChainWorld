@@ -112,15 +112,21 @@ def run_profile_episode(profile, fixture_id, model, provider, *, world='v0.9', f
         entry['translation'] = translation
     plan = hm.Plan([entry], cap_inr=allowance_inr, max_requests=cap, max_output_tokens=be.MAX_OUTPUT_TOKENS)
     seen = []
+    started = time.monotonic()
+    hit = {'deadline': False}
+    refusal = (408, {'Content-Type': 'application/json'}, json.dumps({'error': {'message': 'episode time limit reached', 'code': 408}}).encode())
 
     def recording(base_transport):
         def call(request):
+            if time.monotonic() - started >= pi_timeout:         # ONE wall-clock limit for the whole episode, for both profiles: Pi's own limit is per prompt
+                hit['deadline'] = True
+                return refusal
             seen.append(request['body'])
             return base_transport(request)
         return call
 
     shim = hm.ModelShim(plan, {p: recording(t) for p, t in transports.items()}, keys=keys, min_interval=min_interval, sleep=sleep, ledger_dir=str(ledger_dir))
-    started, stop, summary = time.monotonic(), None, None
+    stop, summary = None, None
     spent0 = shim.spend.spent_inr
     world_dir = Path(workdir) / 'world'
     first = 'The plant is open. First observation:\n' + json.dumps(spec['first_obs'](fixture))
@@ -132,7 +138,11 @@ def run_profile_episode(profile, fixture_id, model, provider, *, world='v0.9', f
     finally:
         shim.close()
     a = accounting[provider]
-    if a.get('stopped'):
+    if not hit['deadline'] and stop and stop.startswith('pi_error') and 'timed out' in stop and time.monotonic() - started >= pi_timeout - 1.0:
+        hit['deadline'] = True          # Pi's own limit is per prompt and equals the plan's limit: when it fires at the limit it is the episode's timeout, not a harness loss
+    if hit['deadline']:
+        stop = 'timed out after %ds (the plan\'s limit for the whole episode)' % pi_timeout       # replaces a pi_error caused by the refusal: a timeout is not a harness loss
+    if a.get('stopped') and not hit['deadline']:
         stop = stop or 'provider_stopped: %s' % a['stopped']
     limited = (a.get('model_stopped') or {}).get(model)
     if limited and 'HTTP 429' in str(limited) and not a.get('stopped'):
@@ -151,8 +161,6 @@ def run_profile_episode(profile, fixture_id, model, provider, *, world='v0.9', f
     if not (graded and graded.get('completed')) and not stop:
         stop = 'unexplained_incomplete: %d requests logged' % len(log)
     seconds = round(time.monotonic() - started, 1)
-    if stop is None and seconds >= pi_timeout:
-        stop = 'timed out after %ds' % pi_timeout
     return {'fixture_id': fixture_id, 'model': model, 'provider': provider, 'arm': profile, 'grade': graded, 'accounting': accounting,
             'request_log': log, 'sessions_dir': str(Path(workdir) / 'w' / 'sessions'), 'manager': summary,
             'inr_this_episode': round(accounting['sarvam']['inr_spent'] - spent0, 6) if provider == 'sarvam' else 0.0,

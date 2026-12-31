@@ -33,7 +33,9 @@ def bench_files():
     out = set()
     for pat in ('src/supplychainworld/harness_*.py', 'src/supplychainworld/world_mcp_*v9*.py', 'src/supplychainworld/world_mcp_hooked*.py',
                 'src/supplychainworld/world_mcp_checked.py', 'src/supplychainworld/world_mcp_shaped.py', 'src/supplychainworld/dynamic_v9.py',
-                'src/supplychainworld/dynamic_verifier_v9.py', 'src/supplychainworld/agent_runner_v9.py', 'src/supplychainworld/episode_grade.py',
+                'src/supplychainworld/dynamic_verifier_v9.py', 'src/supplychainworld/agent_runner_v9.py', 'src/supplychainworld/episode_grade.py', 'src/supplychainworld/eval19_v5.py', 'src/supplychainworld/dynamic_v7.py', 'src/supplychainworld/dynamic_v8.py',
+                'src/supplychainworld/dynamic_verifier_v7.py', 'src/supplychainworld/agent_runner_v7.py', 'src/supplychainworld/agent_runner_v8.py',
+                'src/supplychainworld/world_mcp_v7.py', 'src/supplychainworld/world_mcp_v8.py', 'src/supplychainworld/dynamic_demo_v7.py',
                 'scripts/harness_benchmark_*.py', 'fixtures/dynamic/v0.9/*.json', 'harness/pi/bare/*', 'harness/pi/manager/*.json', 'harness/pi/manager/skills/*.md'):
         out.update(str(p.relative_to(ROOT)) for p in ROOT.glob(pat) if p.is_file())
     return sorted(out - set(gate.BOUND_FILES))
@@ -87,7 +89,7 @@ Across all models together, does the full harness meet more orders on time and i
 
 %s
 
-Each model runs every one of the %d cases %d times with plain Pi and with the full harness, paired cell by cell, one episode at a time. Each model first runs one short check (plain Pi, one case) that its tool calling works; a model that fails it is set aside and reported as not tested. Every episode has the same %d s limit, for every model and both profiles. %d steps in all.
+Each model runs every one of the %d cases %d times with plain Pi and with the full harness, paired cell by cell, one episode at a time. Each model first runs one short check (plain Pi, one case) that its tool calling works; a model that fails it is set aside and reported as not tested, and contributes nothing to the pooled result. An episode that ran but was not scored (it timed out, did not finish, or the harness lost it) counts as zero orders met for its profile; an episode lost to the provider's outage or rate limit drops its cell; both are counted and shown, and the same estimate on scored episodes only is shown beside it. The order of the two profiles in a cell alternates by repeat. Every episode has the same %d s limit, for every model and both profiles. %d steps in all.
 
 ## How the answer is read
 
@@ -95,18 +97,19 @@ The main result is pooled over the models: the mean of each model's mean paired 
 
 ## Extension
 
-After repeat %d the run decides once whether the spread of the paired differences (never their direction) says %d repeats cannot see that difference. If so, it stops and waits for the owner's own yes; it never extends on its own. The extension adds repeats 4 and 5 for every model and both profiles.
+After repeat %d the run decides once whether the spread of the paired differences (never their direction) says %d repeats cannot see that difference. If so, it pauses and waits for the owner's own yes, given by resuming the run (never on the first launch); the owner can also decline and finish on 3 repeats. The extension adds repeats 4 and 5 for every model and both profiles.
 
 ## Money
 
-Expected Sarvam spend about INR %.0f (range %.0f to %.0f), including the advisor for every model. PROVISIONAL. No limit of the run's own: the run is bounded by the INR 10000 total across all runs in the committed ledger, and it pauses if the first Sarvam model costs over %.1f times its estimate. OpenRouter models are free only. NVIDIA is a trial route: internal use only, no sealed data sent, results from it are not distributed.
+Expected Sarvam spend about INR %.0f (range %.0f to %.0f), including the advisor for every model; the extension, only if the owner says yes, adds about INR %.0f (range %.0f to %.0f). PROVISIONAL. No limit of the run's own: the run is bounded by the INR 10000 total across all runs in the committed ledger, and it pauses if the first Sarvam model costs over %.1f times its estimate. OpenRouter models are free only. NVIDIA is a trial route: internal use only, no sealed data sent, results from it are not distributed.
 
 ## What it cannot show
 
 Software and stand-in rehearsals say nothing about model ability. A rehearsal cannot show a real provider, real prices, TLS, a real GitHub remote or a container that disappears without a signal.
 """ % (plan['plan_sha256'], plan['world']['name'], models, len(plan['world']['fixtures']), plan['repeats'], plan['episode_timeout_s'], plan['queue_length'],
        plan['repeats'], e['delta_otif'], hb.MIN_MODELS_FOR_VERDICT, hb.MIN_PAIRS_PER_MODEL, int(hb.MAX_DROPPED_FRACTION * 100), plan['repeats'], e['to_repeats'],
-       est['expected_sarvam_inr'], est['range_sarvam_inr'][0], est['range_sarvam_inr'][1], bc.CHECKPOINT_FACTOR)
+       est['expected_sarvam_inr'], est['range_sarvam_inr'][0], est['range_sarvam_inr'][1], est['extension_extra_inr']['central'],
+       est['extension_extra_inr']['range'][0], est['extension_extra_inr']['range'][1], bc.CHECKPOINT_FACTOR)
 
 
 def main():

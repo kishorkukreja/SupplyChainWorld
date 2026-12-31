@@ -1,13 +1,14 @@
 """Run the final S01 benchmark plan (issue #150) with `harness_benchmark.BenchmarkRun`, the bare-check driver plus the profile and the pooled result.
 
-    SCW_BARE_PLAN=plan_s01_benchmark_1.json PYTHONPATH=src python scripts/harness_benchmark_run.py [--resume RUN_ID [--takeover]] [--ack-checkpoint] [--approve-extension]
+    SCW_BARE_PLAN=plan_s01_benchmark_1.json PYTHONPATH=src python scripts/harness_benchmark_run.py [--resume RUN_ID [--takeover]] [--ack-checkpoint] [--approve-extension | --decline-extension]
 
 The same launch checks, claim, owner go and live transports as the bare-check run (`harness_bare_gate`, `harness_live_transport`); one more check here: every file
 the two profiles use must still hash to what the plan recorded. This script never writes the go file and prints no key. The run stops itself, and the committed
 total ledger still bounds all spend at INR 10000 across all runs.
 
-The extension to 5 repeats never starts on its own: when the spread says 3 repeats cannot see the owner's delta, the run stops with `extension_needs_go` and waits
-for the owner's separate yes, given by resuming with `--approve-extension`."""
+The extension to 5 repeats never starts on its own: when the spread says 3 repeats cannot see the owner's delta, the run pauses (status paused_checkpoint, the
+state says it waits for the extension) and waits for the owner's separate yes, given by resuming with `--ack-checkpoint --approve-extension`, or
+`--ack-checkpoint --decline-extension` to finish on 3 repeats. Approval on a first launch is refused."""
 import argparse
 import json
 import signal
@@ -50,6 +51,7 @@ def main(argv=None, *, transports=None, env=None, world='v0.9'):
     ap.add_argument('--resume')
     ap.add_argument('--ack-checkpoint', action='store_true')
     ap.add_argument('--approve-extension', action='store_true')
+    ap.add_argument('--decline-extension', action='store_true')
     ap.add_argument('--takeover', action='store_true')
     ap.add_argument('--standin-urls', help='JSON {provider: http://127.0.0.1:port/...}; loopback only (tests)')
     a = ap.parse_args(argv)
@@ -65,7 +67,7 @@ def main(argv=None, *, transports=None, env=None, world='v0.9'):
                                       diag_dir=CHECK / 'diagnostics')
     driver = hb.BenchmarkRun(plan, repo=ROOT, remote=run.Remote(ROOT), episode_fn=episode_fn, reference_rows=[], ledger_path=sat.COMMITTED_LEDGER_PATH,
                              row_fn=be.row_for_decide, probe_facts_fn=be.probe_facts, resume_run_id=a.resume, ack_checkpoint=a.ack_checkpoint,
-                             ack_takeover=a.takeover, extension_approved=a.approve_extension, gate_fn=lambda: benchmark_gate(env, plan),
+                             ack_takeover=a.takeover, extension_approved=a.approve_extension, extension_declined=a.decline_extension, gate_fn=lambda: benchmark_gate(env, plan),
                              step_check=lambda: bp.bench_bound_ok(plan))
 
     def term(*_):

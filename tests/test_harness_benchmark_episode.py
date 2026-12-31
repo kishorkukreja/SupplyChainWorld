@@ -7,6 +7,7 @@ Rehearsal: both profiles finish an episode, the record is feasible, replays exac
 import json
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -86,6 +87,46 @@ class Pinned(unittest.TestCase):
             with self.assertRaises(bc.BareCheckError):
                 bee.run_profile_episode('pi_bare', FIXTURE, 'some/other-model:free', PROVIDER, transports={PROVIDER: lambda r: None}, keys={PROVIDER: 'k'},
                                         workdir=root, ledger_dir=ledger)
+
+
+class TheLimit(unittest.TestCase):
+    def test_the_whole_episode_limit_refuses_every_request_after_it_for_both_profiles_and_is_a_timeout_not_a_harness_loss(self):
+        import harness_bare_episode as be
+        for profile in hb.PROFILE_ORDER:
+            with self.subTest(profile=profile):
+                sent = []
+                inner = advancing_edge(w9.fixture_by_id(FIXTURE)['horizon_days'])
+
+                def slow(req):
+                    sent.append(time.monotonic())
+                    time.sleep(0.9)                                          # the whole episode needs about 5 s, over the limit below
+                    return inner(req)
+                support.fresh_ledger(160.43)
+                t0 = time.monotonic()
+                with tempfile.TemporaryDirectory() as root, tempfile.TemporaryDirectory() as ledger:
+                    res = bee.run_profile_episode(profile, FIXTURE, MODEL, PROVIDER, world='v0.9', fixtures=[FIXTURE], transports={PROVIDER: slow},
+                                                  keys={PROVIDER: 'mock-key-held-by-python'}, workdir=root, ledger_dir=ledger, allowance_inr=1.0, pi_timeout=2)
+                self.assertTrue(all(t - t0 < 3.0 for t in sent), sent)         # nothing new went out after the deadline
+                self.assertLess(time.monotonic() - t0, 30)
+                self.assertTrue(res['stop'].startswith('timed out after 2s'), res['stop'])
+                row = be.row_for_decide(res, 1)
+                self.assertFalse(row['harness_loss'])
+                self.assertFalse(row['provider_loss'])
+                self.assertFalse(row['completed'])
+
+
+class ThePlanCaps(unittest.TestCase):
+    def test_the_provider_request_cap_is_sized_from_the_plan_so_the_run_can_finish_and_the_driver_uses_it(self):
+        fx = w9.load_fixtures_v9()
+        world = {'name': 'w', 'fixtures': [f['fixture_id'] for f in fx], 'probe_fixture': FIXTURE, 'horizon_days': {f['fixture_id']: f['horizon_days'] for f in fx}}
+        plan = hb.build_plan(world=world, delta_otif=0.2, ledger_total_at_plan_inr=321.0, rule_files_sha256={'x': 'b' * 64}, price_table_sha256='d' * 64,
+                             bench_files_sha256={'y': 'a' * 64}, configs={p: 'c' * 64 for p in hb.PROFILE_ORDER})
+        sarvam = {m['id'] for m in hb.MODELS if m['provider'] == 'sarvam'}
+        worst = sum(hb.episode_request_cap(world, s['fixture_id'], s['arm']) for s in plan['queue'] + plan['extension']['queue'] if s['model'] in sarvam)
+        self.assertEqual(plan['stops']['provider_request_cap'], worst)
+        self.assertGreater(worst, bc.PROVIDER_REQUEST_CAP)                      # the old 1500 would have halted the run partway
+        self.assertGreater(plan['estimate']['extension_extra_inr']['central'], 0)
+        self.assertGreater(plan['estimate']['extension_extra_inr']['central'], plan['estimate']['expected_sarvam_inr'] * 0.5)
 
 
 @need_pi

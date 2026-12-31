@@ -42,7 +42,7 @@ diff_lists = st.dictionaries(st.sampled_from(MODEL_IDS), st.lists(st.integers(-8
 
 
 class TheQueue(unittest.TestCase):
-    def test_probe_first_per_model_and_both_profiles_in_every_cell_bare_first(self):
+    def test_probe_first_per_model_and_both_profiles_in_every_cell_counterbalanced(self):
         q = hb.build_queue(WORLD)
         for m in hb.MODELS:
             mine = [s for s in q if s['model'] == m['id']]
@@ -51,8 +51,11 @@ class TheQueue(unittest.TestCase):
             eps = [s for s in mine if s['kind'] == 'episode']
             self.assertEqual(len(eps), hb.REPEATS * len(WORLD['fixtures']) * 2)
             for a, b in zip(eps[0::2], eps[1::2]):
-                self.assertEqual((a['arm'], b['arm']), hb.PROFILE_ORDER)
+                want = hb.PROFILE_ORDER if a['repeat'] % 2 == 1 else tuple(reversed(hb.PROFILE_ORDER))      # counterbalanced by repeat
+                self.assertEqual((a['arm'], b['arm']), want)
                 self.assertEqual((a['fixture_id'], a['repeat']), (b['fixture_id'], b['repeat']))
+            firsts = {e['arm'] for e in eps[0::2]}
+            self.assertEqual(firsts, set(hb.PROFILE_ORDER))                           # each profile goes first in some cells
         self.assertEqual([m['id'] for m in hb.MODELS][:2], ['nvidia/nemotron-3-ultra-550b-a55b:free', 'qwen/qwen4-35b-a3b'])   # free first, Sarvam after
 
     def test_the_extension_is_repeats_4_and_5_only_and_never_overlaps(self):
@@ -128,9 +131,9 @@ class ThePooledAnalysis(unittest.TestCase):
         rows = rows_from(full)
         for r in rows:
             if r['arm'] == hb.CANDIDATE and r['model'] == MODEL_IDS[0] and r['repeat'] == 1:
-                r['row'] = dict(r['row'], scored=False, completed=False, metrics=None)      # 5 of 10 cells of one model in one profile: a quarter of... see below
+                r['row'] = dict(r['row'], scored=False, completed=False, metrics=None, provider_loss=True)      # 5 of 60 cells of the profile lost to the provider
         res = hb.primary_result(rows)
-        self.assertIn(res['verdict'], ('full_better', 'inconclusive'))
+        self.assertEqual(res['verdict'], 'full_better')                 # a quarter of one model's cells in one profile is under the limit of the whole profile
         many = rows_from(full)
         for r in many:
             if r['arm'] == hb.CANDIDATE and r['model'] in MODEL_IDS[:3]:
@@ -167,14 +170,60 @@ class ThePooledAnalysis(unittest.TestCase):
         self.assertGreaterEqual(lo, min(allv) - 1e-9)
         self.assertLessEqual(hi, max(allv) + 1e-9)
 
-    def test_an_unscored_or_missing_partner_drops_the_pair_and_is_counted(self):
+    def test_a_provider_loss_or_a_missing_partner_drops_the_cell_and_is_counted(self):
         rows = rows_from({MODEL_IDS[0]: [1.0, 2.0, 3.0]})
         rows.append(ep(MODEL_IDS[0], 'f4', 1, hb.BASELINE, 5.0))
         rows.append(ep(MODEL_IDS[0], 'f5', 1, hb.BASELINE, 5.0))
-        rows.append(ep(MODEL_IDS[0], 'f5', 1, hb.CANDIDATE, None, scored=False, completed=False))
+        lost = ep(MODEL_IDS[0], 'f5', 1, hb.CANDIDATE, None, scored=False, completed=False)
+        lost['row']['provider_loss'] = True
+        rows.append(lost)
         d = hb.dropped_pairs(rows)
         self.assertEqual((d['cells'], d['paired'], d['dropped']), (5, 3, 2))
         self.assertEqual(d['unscored_in_profile'], {hb.BASELINE: 0, hb.CANDIDATE: 2})
+        self.assertEqual(d['counted_as_zero'], {hb.BASELINE: 0, hb.CANDIDATE: 0})
+
+    def test_an_episode_that_ran_but_was_not_scored_counts_as_zero_orders_in_its_own_profile_for_both_profiles(self):
+        m = MODEL_IDS[0]
+        rows = [ep(m, 'f1', 1, hb.BASELINE, 1.0), ep(m, 'f1', 1, hb.CANDIDATE, None, scored=False, completed=False, stop='timed out after 1200s'),
+                ep(m, 'f2', 1, hb.BASELINE, None, scored=False, completed=False, stop='timed out after 1200s'), ep(m, 'f2', 1, hb.CANDIDATE, 1.0)]
+        diffs = hb.paired_differences(rows)[m]
+        self.assertEqual(sorted(d for _, d in diffs), [-1.0, 1.0])              # a timeout costs its own profile one order, whichever profile it is
+        self.assertEqual(hb.paired_differences(rows, itt=False), {})              # the complete-case view has no pair at all
+        d = hb.dropped_pairs(rows)
+        self.assertEqual(d['counted_as_zero'], {hb.BASELINE: 1, hb.CANDIDATE: 1})
+
+    @SLOW
+    @given(st.integers(0, 6))
+    def test_losing_episodes_to_timeouts_never_helps_the_profile_that_lost_them(self, k):
+        base = rows_from({m: [1.0] * 10 for m in MODEL_IDS})
+        clean = hb.primary_result(base)['pooled_mean_diff']
+        hurt = copy.deepcopy(base)
+        n = 0
+        for r in hurt:
+            if r['arm'] == hb.CANDIDATE and r['model'] == MODEL_IDS[0] and n < k:
+                r['row'] = dict(r['row'], scored=False, completed=False, metrics=None)
+                r['stop'] = 'timed out after 1200s'
+                n += 1
+        self.assertLessEqual(hb.primary_result(hurt)['pooled_mean_diff'], clean + 1e-9)
+
+    def test_duplicate_or_malformed_rows_make_the_result_inconclusive_and_are_counted(self):
+        rows = rows_from({m: [3.0] * 10 for m in MODEL_IDS})
+        self.assertEqual(hb.primary_result(rows)['verdict'], 'full_better')
+        dup = rows + [copy.deepcopy(rows[0])]
+        res = hb.primary_result(dup)
+        self.assertEqual((res['verdict'], res['dropped']['duplicate_rows']), ('inconclusive', 1))
+        bad = rows + [{'kind': 'episode', 'arm': hb.BASELINE, 'row': {}}, {'kind': 'episode', 'arm': hb.BASELINE, 'model': 'm', 'fixture_id': None, 'repeat': [1], 'row': {}}]
+        res = hb.primary_result(bad)
+        self.assertEqual((res['verdict'], res['dropped']['malformed_rows']), ('inconclusive', 2))
+        for r in (dup, bad):
+            hb.summarize(r)
+            hb.should_extend(r, 1.0)
+
+    def test_the_complete_case_estimate_is_shown_beside_the_primary_one(self):
+        rows = rows_from({m: [3.0] * 10 for m in MODEL_IDS})
+        res = hb.primary_result(rows)
+        self.assertEqual(res['complete_case']['pooled_mean_diff'], res['pooled_mean_diff'])
+        self.assertIn('rule', res)
 
 
 class TheExtensionRule(unittest.TestCase):
@@ -215,6 +264,23 @@ class JunkRows(unittest.TestCase):
                                                      'row': st.dictionaries(st.sampled_from(['scored', 'completed', 'metrics', 'invalid_actions']),
                                                                             st.one_of(st.none(), st.booleans(), st.integers(), st.dictionaries(st.text(max_size=8), st.one_of(st.none(), st.floats(allow_nan=True), st.text(max_size=4)), max_size=3)),
                                                                             max_size=4)})), max_size=30)
+
+    ragged = st.lists(st.fixed_dictionaries({'kind': st.just('episode')}, optional={
+        'arm': st.one_of(st.sampled_from([hb.BASELINE, hb.CANDIDATE]), st.none(), st.integers()),
+        'model': st.one_of(st.sampled_from(MODEL_IDS), st.none(), st.integers(), st.lists(st.integers(), max_size=2)),
+        'fixture_id': st.one_of(st.sampled_from(['f1', 'f2']), st.none(), st.integers(), st.lists(st.integers(), max_size=2)),
+        'repeat': st.one_of(st.integers(0, 6), st.none(), st.text(max_size=2), st.lists(st.integers(), max_size=2), st.booleans(), st.floats(allow_nan=True)),
+        'row': st.one_of(st.none(), st.integers(), st.dictionaries(st.sampled_from(['scored', 'completed', 'metrics', 'provider_loss']), st.one_of(
+            st.none(), st.booleans(), st.integers(), st.dictionaries(st.sampled_from(['otif_orders_met', 'net_cost']), st.one_of(st.none(), st.floats(allow_nan=True), st.text(max_size=3)), max_size=2)), max_size=3))}), max_size=25)
+
+    @SLOW
+    @given(ragged)
+    def test_rows_missing_fields_or_of_the_wrong_type_never_crash_and_are_never_a_verdict_when_they_are_malformed(self, rows):
+        s = hb.summarize(rows)
+        json.dumps(s)
+        self.assertIsInstance(hb.should_extend(rows, 1.0)['extend'], bool)
+        if s['primary']['dropped']['malformed_rows'] or s['primary']['dropped']['duplicate_rows']:
+            self.assertEqual(s['primary']['verdict'], 'inconclusive')
 
     @SLOW
     @given(junk)
@@ -288,36 +354,111 @@ class TheDriver(unittest.TestCase):
         self.assertEqual(res['verdict'], out['primary']['verdict'])
         self.assertEqual(res['verdict'], 'inconclusive')                       # two models only: fewer than the minimum, never a verdict
 
-    def test_the_extension_is_never_run_without_the_owners_own_yes(self):
-        noisy = metrics_by(lambda s: (s['repeat'] + len(s['fixture_id'])) % 2 if s['arm'] == hb.CANDIDATE else int(s['repeat'] % 3 == 0))
-        fake = FakeEpisodes(self.repo, inr=0.1, metrics=noisy)
-        plan = small_plan(delta=0.01)                                           # a tiny delta: the rule is certain to fire
+    NOISY = staticmethod(lambda: metrics_by(lambda s: (s['repeat'] + len(s['fixture_id'])) % 2 if s['arm'] == hb.CANDIDATE else int(s['repeat'] % 3 == 0)))
+
+    def runner(self, fake, plan, repo=None, **kw):
+        repo = repo or self.repo
+        return hb.BenchmarkRun(plan, repo=repo, remote=run.Remote(repo), episode_fn=fake, reference_rows=[], ledger_path=Path(repo) / LEDGER_REL,
+                               row_fn=lambda x, rep: dict(x['row'], repeat=rep), probe_facts_fn=lambda x: x['probe'], spent_fn=fake.spent,
+                               gate_fn=kw.pop('gate_fn', OK_GATE), **kw)
+
+    def stop_for_extension(self, plan):
+        fake = FakeEpisodes(self.repo, inr=0.1, metrics=self.NOISY())
         with self.assertRaises(run.RunStopped) as cm:
-            self.go(fake, plan)
-        self.assertEqual(cm.exception.reason, 'extension_needs_go')
-        n = len(fake.calls)
-        self.assertEqual(n, len(plan['queue']))                                 # repeats 1 to 3 only; nothing of repeats 4 and 5
+            self.runner(fake, plan).run()
+        return fake, cm.exception
+
+    def test_the_extension_pauses_for_the_owners_yes_and_runs_nothing_of_repeats_4_and_5(self):
+        plan = small_plan(delta=0.01)                                           # a tiny delta: the rule is certain to fire
+        fake, exc = self.stop_for_extension(plan)
+        self.assertEqual(exc.reason, 'checkpoint')
+        self.assertEqual(len(fake.calls), len(plan['queue']))
         self.assertTrue(all(c['repeat'] <= 3 for c in fake.calls))
         claim, state = self.origin_state()
-        self.assertEqual(state['stop']['reason'], 'extension_needs_go')
+        self.assertEqual(claim['status'], 'paused_checkpoint')                  # a RESUMABLE status, not 'stopped'
+        self.assertEqual(state['extension_outcome'], 'waiting for the owner')
         self.assertTrue(state['extension_decision']['extend'])
 
-    def test_with_the_approval_the_extension_runs_once_for_every_model_and_both_profiles(self):
-        noisy = metrics_by(lambda s: (s['repeat'] + len(s['fixture_id'])) % 2 if s['arm'] == hb.CANDIDATE else int(s['repeat'] % 3 == 0))
-        fake = FakeEpisodes(self.repo, inr=0.1, metrics=noisy)
+    def test_the_owners_yes_on_a_resume_runs_the_extension_once_for_every_model_and_both_profiles(self):
         plan = small_plan(delta=0.01)
-        self.go(fake, plan, extension_approved=True)
-        ext = [c for c in fake.calls if c['repeat'] > 3]
+        fake, _ = self.stop_for_extension(plan)
+        rid = self.origin_state()[0]['run_id']
+        again = FakeEpisodes(self.repo, inr=0.1, metrics=self.NOISY())
+        again.ledger.write_text(fake.ledger.read_text())
+        self.runner(again, plan, resume_run_id=rid, ack_checkpoint=True, ack_takeover=True, extension_approved=True).run()
+        ext = [c for c in fake.calls + again.calls if c['repeat'] > 3]
         self.assertEqual({c['repeat'] for c in ext}, {4, 5})
         self.assertEqual(len(ext), len(TWO_MODELS) * 2 * len(SMALL_WORLD['fixtures']) * 2)
-        self.assertEqual(len(fake.calls), len(plan['queue']) + len(plan['extension']['queue']))
-        self.assertEqual(self.origin_state()[0]['status'], 'finished')
+        keys = [(c['model'], c['fixture_id'], c['repeat'], c['kind'], c['arm']) for c in fake.calls + again.calls]
+        self.assertEqual(len(keys), len(set(keys)))
+        self.assertEqual(len(keys), len(plan['queue']) + len(plan['extension']['queue']))
+        claim, state = self.origin_state()
+        self.assertEqual((claim['status'], state['extension_outcome']), ('finished', 'approved by the owner'))
+
+    def test_the_owner_can_decline_and_the_run_finishes_on_three_repeats_with_a_result(self):
+        plan = small_plan(delta=0.01)
+        fake, _ = self.stop_for_extension(plan)
+        rid = self.origin_state()[0]['run_id']
+        again = FakeEpisodes(self.repo, inr=0.1, metrics=self.NOISY())
+        again.ledger.write_text(fake.ledger.read_text())
+        self.runner(again, plan, resume_run_id=rid, ack_checkpoint=True, ack_takeover=True, extension_declined=True).run()
+        self.assertEqual(again.calls, [])
+        claim, state = self.origin_state()
+        self.assertEqual((claim['status'], state['extension_outcome']), ('finished', 'declined by the owner'))
+        out = json.loads(self.env.origin_file('%s/%s/result.json' % (run.RUNS_REL, claim['run_id'])))
+        self.assertEqual(out['extension_outcome'], 'declined by the owner')
+
+    def test_a_resume_without_a_decision_stops_again_and_approval_on_a_first_launch_is_refused(self):
+        plan = small_plan(delta=0.01)
+        fake, _ = self.stop_for_extension(plan)
+        rid = self.origin_state()[0]['run_id']
+        again = FakeEpisodes(self.repo, inr=0.1, metrics=self.NOISY())
+        again.ledger.write_text(fake.ledger.read_text())
+        with self.assertRaises(run.RunStopped) as cm:
+            self.runner(again, plan, resume_run_id=rid, ack_checkpoint=True, ack_takeover=True).run()
+        self.assertEqual((cm.exception.reason, again.calls), ('checkpoint', []))
+        with self.assertRaises(run.RunStopped) as cm:
+            hb.BenchmarkRun(small_plan(), repo=self.repo, remote=run.Remote(self.repo), episode_fn=again, reference_rows=[], ledger_path=Path(self.repo) / LEDGER_REL,
+                            row_fn=lambda x, rep: x['row'], probe_facts_fn=lambda x: x['probe'], spent_fn=again.spent, gate_fn=OK_GATE, extension_approved=True).run()
+        self.assertEqual(cm.exception.reason, 'extension_approval_needs_resume')
+        with self.assertRaises(run.RunStopped):
+            self.runner(again, plan, extension_approved=True, extension_declined=True)
+
+    def test_a_crash_in_the_middle_of_the_extension_resumes_with_the_same_decision_and_the_same_total(self):
+        plan = small_plan(delta=0.01)
+        fake, _ = self.stop_for_extension(plan)
+        rid = self.origin_state()[0]['run_id']
+        n = {'k': 0}
+        mid = FakeEpisodes(self.repo, inr=0.1, metrics=self.NOISY())
+        mid.ledger.write_text(fake.ledger.read_text())
+        orig = mid.__call__
+
+        def crashy(step, budget, translation):
+            n['k'] += 1
+            if n['k'] == 5:
+                raise RuntimeError('the container died')
+            return orig(step, budget, translation)
+        with self.assertRaises(RuntimeError):
+            self._crash(mid, crashy, plan, rid)
+        last = FakeEpisodes(self.env.clone(), inr=0.1, metrics=self.NOISY())
+        last.ledger.write_text(mid.ledger.read_text())
+        repo2 = last.ledger.parents[1]
+        self.runner(last, plan, repo=repo2, resume_run_id=rid, ack_takeover=True, extension_approved=True).run()
+        keys = [(c['model'], c['fixture_id'], c['repeat'], c['kind'], c['arm']) for c in fake.calls + mid.calls + last.calls]
+        self.assertEqual(len(keys), len(set(keys)))
+        self.assertEqual(len(keys), len(plan['queue']) + len(plan['extension']['queue']))
+
+    def _crash(self, mid, crashy, plan, rid):
+        r = self.runner(mid, plan, resume_run_id=rid, ack_checkpoint=True, ack_takeover=True, extension_approved=True)
+        r.episode_fn = crashy
+        return r.run()
 
     def test_a_quiet_run_does_not_extend_even_with_the_approval(self):
         fake = FakeEpisodes(self.repo, inr=0.1, metrics=metrics_by(lambda s: 1))
         plan = small_plan(delta=0.2)
-        self.go(fake, plan, extension_approved=True)
+        self.go(fake, plan)
         self.assertEqual(len(fake.calls), len(plan['queue']))
+        self.assertEqual(self.origin_state()[0]['status'], 'finished')
 
     def test_a_crash_in_the_middle_resumes_without_repeating_a_finished_step(self):
         plan = small_plan()

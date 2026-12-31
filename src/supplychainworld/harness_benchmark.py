@@ -75,8 +75,9 @@ def build_queue(world, models=MODELS, repeats=REPEATS, first_repeat=1, probe=Tru
         if probe:
             queue.append({'kind': 'probe', 'model': m['id'], 'provider': m['provider'], 'fixture_id': world['probe_fixture'], 'repeat': 0, 'arm': BASELINE})
         for r in range(first_repeat, repeats + 1):
+            order = PROFILE_ORDER if r % 2 == 1 else tuple(reversed(PROFILE_ORDER))      # counterbalanced: a time-of-day or rate-limit effect is not one profile's
             for f in world['fixtures']:
-                for p in PROFILE_ORDER:
+                for p in order:
                     queue.append({'kind': 'episode', 'model': m['id'], 'provider': m['provider'], 'fixture_id': f, 'repeat': r, 'arm': p})
     return queue
 
@@ -123,6 +124,12 @@ def build_plan(*, world, delta_otif, ledger_total_at_plan_inr, rule_files_sha256
     est = estimate(world, models, repeats)
     queue = build_queue(world, models, repeats)
     extension = build_queue(world, models, EXTENDED_REPEATS, first_repeat=repeats + 1, probe=False)
+    est5 = estimate(world, models, EXTENDED_REPEATS)
+    est['extension_extra_inr'] = {'central': round(est5['expected_sarvam_inr'] - est['expected_sarvam_inr'], 2),
+                                  'range': [round(est5['range_sarvam_inr'][0] - est['range_sarvam_inr'][0], 2), round(est5['range_sarvam_inr'][1] - est['range_sarvam_inr'][1], 2)],
+                                  'note': 'extra spend of repeats 4 and 5 if the owner says yes; NOT in expected_sarvam_inr'}
+    sarvam = {m['id'] for m in models if m['provider'] == 'sarvam'}
+    worst_requests = sum(episode_request_cap(world, s['fixture_id'], s['arm']) for s in queue + extension if s['model'] in sarvam)
     allowance = bc.allowance_for(ledger_total_at_plan_inr)
     plan = {
         'schema': SCHEMA,
@@ -144,7 +151,7 @@ def build_plan(*, world, delta_otif, ledger_total_at_plan_inr, rule_files_sha256
                                  'min_models': MIN_MODELS_FOR_VERDICT, 'min_pairs_per_model': MIN_PAIRS_PER_MODEL, 'max_dropped_fraction': MAX_DROPPED_FRACTION},
                      'secondary': [m for m, _ in SECONDARY_METRICS] + ['completion', 'invalid_actions', 'timed_out', 'requests', 'inr', 'per_model_differences'],
                      'secondary_note': 'shown beside the primary result, never used to call a win; per-model differences see only large effects with 3 repeats'},
-        'stops': {'provider_request_cap': bc.PROVIDER_REQUEST_CAP, 'breaker': bc.BREAKER, 'episode_stops': list(bc.EPISODE_STOPS),
+        'stops': {'provider_request_cap': worst_requests, 'provider_request_cap_note': 'a runaway guard sized to the worst case of every Sarvam step of the plan and its extension; the shim also caps each episode', 'breaker': bc.BREAKER, 'episode_stops': list(bc.EPISODE_STOPS),
                   'checkpoint': 'after the first Sarvam model finishes, if its spend is above %.1f x its estimate the run pauses and the owner decides' % bc.CHECKPOINT_FACTOR,
                   'integrity': 'the first scored episode the checker finds infeasible, not replayable or leaking stops the whole run',
                   'harness_loss_limit': bc.HARNESS_LOSS_LIMIT},
@@ -177,8 +184,19 @@ def _num(x):
     return isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
 
 
+def _valid_row(r):
+    return (isinstance(r, dict) and r.get('kind') == 'episode' and isinstance(r.get('row'), dict) and r.get('arm') in PROFILE_ORDER
+            and isinstance(r.get('model'), str) and isinstance(r.get('fixture_id'), str)
+            and isinstance(r.get('repeat'), int) and not isinstance(r.get('repeat'), bool))
+
+
 def episode_rows(rows):
-    return [r for r in rows if isinstance(r, dict) and r.get('kind') == 'episode' and isinstance(r.get('row'), dict) and r.get('arm') in PROFILE_ORDER]
+    return [r for r in rows if _valid_row(r)]
+
+
+def malformed_rows(rows):
+    """Episode rows that cannot be placed in a cell (a field missing or of the wrong type): counted and shown, never silently used."""
+    return sum(1 for r in rows if isinstance(r, dict) and r.get('kind') == 'episode' and not _valid_row(r))
 
 
 def _metrics(r):
@@ -191,40 +209,61 @@ def _metrics(r):
 
 
 def _cells(rows):
-    """(model, fixture, repeat) -> {profile: row}. The first row of a profile in a cell is the one that counts."""
+    """(model, fixture, repeat) -> {profile: row}. The first row of a profile in a cell is the one that counts; a second one is counted by `duplicate_rows`."""
     cells = {}
     for r in episode_rows(rows):
         cells.setdefault((r['model'], r['fixture_id'], r['repeat']), {}).setdefault(r['arm'], r)
     return cells
 
 
-def _metric(r, metric):
+def duplicate_rows(rows):
+    seen, dup = set(), 0
+    for r in episode_rows(rows):
+        k = (r['model'], r['fixture_id'], r['repeat'], r['arm'])
+        dup += k in seen
+        seen.add(k)
+    return dup
+
+
+def _metric(r, metric, itt=True):
+    """The metric of one episode. Pre-registered rule: an episode that ran but was not scored (it timed out, did not finish, or the harness lost it) counts as
+    ZERO orders met, for either profile, because the orders were not met; an episode lost to the provider (its outage or rate limit) is not the profile's
+    and is dropped. `itt=False` is the complete-case view (only scored episodes), shown beside the primary result."""
     m = _metrics(r)
     v = m.get(metric)
-    return v if _num(v) else None
+    if _num(v):
+        return v
+    row = r.get('row') or {}
+    if itt and metric == PRIMARY_METRIC and not row.get('scored') and not row.get('provider_loss') and not row.get('provider_limited'):
+        return 0.0
+    return None
 
 
-def paired_differences(rows, metric=PRIMARY_METRIC):
-    """model -> sorted list of ((fixture, repeat), full minus bare) for cells where both profiles are scored with a numeric metric."""
+def paired_differences(rows, metric=PRIMARY_METRIC, itt=True):
+    """model -> sorted list of ((fixture, repeat), full minus bare) for cells where both profiles have a value (see `_metric`)."""
     out = {}
     for (model, f, rep), by in sorted(_cells(rows).items()):
         if BASELINE in by and CANDIDATE in by:
-            a, b = _metric(by[CANDIDATE], metric), _metric(by[BASELINE], metric)
+            a, b = _metric(by[CANDIDATE], metric, itt), _metric(by[BASELINE], metric, itt)
             if a is not None and b is not None:
                 out.setdefault(model, []).append(((f, rep), a - b))
     return out
 
 
 def dropped_pairs(rows):
-    """Cells present in either profile that are not a scored pair: counts overall and per profile (the profile that lacks the score)."""
-    total, lacking = 0, {p: 0 for p in PROFILE_ORDER}
+    """Cells present in either profile that are not a pair: counts overall and per profile (the profile that lacks a value), and how many episodes were
+    counted as zero under the pre-registered rule, so a reader sees how much of the result rests on lost episodes."""
+    total, lacking, zeroed = 0, {p: 0 for p in PROFILE_ORDER}, {p: 0 for p in PROFILE_ORDER}
     for by in _cells(rows).values():
         total += 1
         for p in PROFILE_ORDER:
             if p not in by or _metric(by[p], PRIMARY_METRIC) is None:
                 lacking[p] += 1
+            elif not _metrics(by[p]):
+                zeroed[p] += 1
     paired = sum(len(v) for v in paired_differences(rows).values())
-    return {'cells': total, 'paired': paired, 'dropped': total - paired, 'unscored_in_profile': lacking}
+    return {'cells': total, 'paired': paired, 'dropped': total - paired, 'unscored_in_profile': lacking, 'counted_as_zero': zeroed,
+            'duplicate_rows': duplicate_rows(rows), 'malformed_rows': malformed_rows(rows)}
 
 
 def _mean(xs):
@@ -304,8 +343,9 @@ def primary_result(rows):
     enough = [m for m, v in diffs.items() if len(v) >= MIN_PAIRS_PER_MODEL]
     est = pooled_estimate(diffs)
     ci = bootstrap_interval(diffs) if diffs else None
-    too_many = any((drop['unscored_in_profile'][p] / drop['cells']) > MAX_DROPPED_FRACTION for p in PROFILE_ORDER) if drop['cells'] else False
-    if ci is None or len(enough) < MIN_MODELS_FOR_VERDICT or too_many:
+    too_many = any(((drop['unscored_in_profile'][p] + drop['counted_as_zero'][p]) / drop['cells']) > MAX_DROPPED_FRACTION for p in PROFILE_ORDER) if drop['cells'] else False
+    tampered = drop['duplicate_rows'] > 0 or drop['malformed_rows'] > 0
+    if ci is None or len(enough) < MIN_MODELS_FOR_VERDICT or too_many or tampered:
         verdict = 'inconclusive'
     elif ci[0] > 0:
         verdict = 'full_better'
@@ -315,7 +355,18 @@ def primary_result(rows):
         verdict = 'not_shown'
     return {'metric': PRIMARY_METRIC, 'better': PRIMARY_BETTER, 'verdict': verdict, 'pooled_mean_diff': None if est is None else round(est, 6),
             'interval_95': None if ci is None else [round(ci[0], 6), round(ci[1], 6)], 'models_with_enough_pairs': sorted(enough),
-            'pairs_per_model': {m: len(v) for m, v in sorted(diffs.items())}, 'dropped': drop}
+            'pairs_per_model': {m: len(v) for m, v in sorted(diffs.items())}, 'dropped': drop,
+            'complete_case': _complete_case(rows),
+            'rule': 'an episode that ran but was not scored counts as zero orders met in its profile; a provider loss drops the cell; a verdict needs enough models, '
+                    'at most %d percent of cells lost or zeroed per profile, and no duplicate or malformed rows' % int(MAX_DROPPED_FRACTION * 100)}
+
+
+def _complete_case(rows):
+    """The same estimate on scored episodes only, shown beside the primary result so a reader can see how much rests on lost episodes."""
+    diffs = {m: [d for _, d in v] for m, v in paired_differences(rows, itt=False).items()}
+    est, ci = pooled_estimate(diffs), (bootstrap_interval(diffs) if diffs else None)
+    return {'pooled_mean_diff': None if est is None else round(est, 6), 'interval_95': None if ci is None else [round(ci[0], 6), round(ci[1], 6)],
+            'pairs_per_model': {m: len(v) for m, v in sorted(diffs.items())}}
 
 
 def summarize(rows):
@@ -350,12 +401,23 @@ class BenchmarkRun(hp.PilotRun):
     `run` mirrors `PilotRun.run` (and so `Run.run`): a later change to either must be mirrored here. The extension decision is a pure function of the committed
     rows, so a resumed run reaches the same decision."""
 
-    def __init__(self, plan, step_check=None, extension_approved=False, **kw):
+    def __init__(self, plan, step_check=None, extension_approved=False, extension_declined=False, **kw):
         if plan.get('schema') != SCHEMA:
             raise hbr.RunStopped('plan_schema', 'not a benchmark plan')
         self._step_check = step_check
-        self._extension_approved = extension_approved is True        # the extra spend of repeats 4 and 5 needs the owner's separate yes
+        self._extension_approved = extension_approved is True        # the extra spend of repeats 4 and 5 needs the owner's separate yes, given on a RESUME
+        self._extension_declined = extension_declined is True
+        if self._extension_approved and self._extension_declined:
+            raise hbr.RunStopped('extension_flags', 'approve and decline the extension are exclusive')
         hbr.Run.__init__(self, plan, **kw)
+        cap = (plan.get('stops') or {}).get('provider_request_cap')
+        if isinstance(cap, int) and not isinstance(cap, bool) and cap > 0:
+            self.budget.request_cap = cap                               # sized from the plan's own worst-case request totals (hashed with the plan)
+
+    def _live_rows(self):
+        """The rows of models that were not set aside (a model not tested contributes nothing to the pooled result)."""
+        gone = set(self.state['excluded'])
+        return [r for r in self.rows if not (isinstance(r, dict) and r.get('model') in gone)]
 
     def extension_steps(self):
         """The extension queue if the rule says extend and the first three repeats are all in (done or excluded), else []."""
@@ -364,11 +426,14 @@ class BenchmarkRun(hp.PilotRun):
         done = {self._key(r) for r in self.rows}
         if any(self._key(s) not in done and s['model'] not in self.state['excluded'] for s in steps):
             return []
-        decision = should_extend(self.rows, ext['delta_otif'], self.plan['repeats'])
+        first = [r for r in self._live_rows() if isinstance(r, dict) and isinstance(r.get('repeat'), int) and r['repeat'] <= self.plan['repeats']]
+        decision = should_extend(first, ext['delta_otif'], self.plan['repeats'])      # repeats 1 to 3 only: the same decision on every resume
         self.state['extension_decision'] = {k: (None if v is None else (round(v, 6) if isinstance(v, float) else v)) for k, v in decision.items()}
         return list(ext['queue']) if decision['extend'] else []
 
     def run(self):
+        if self._extension_approved and self.resume_run_id is None:
+            raise hbr.RunStopped('extension_approval_needs_resume', 'the extension is the owner\'s separate yes, given after the run has stopped for it (resume it by name)')
         run_id = self.start()
         done = {self._key(r) for r in self.rows}
         try:
@@ -383,8 +448,14 @@ class BenchmarkRun(hp.PilotRun):
                     more = self.extension_steps()
                     if not more:
                         break
+                    if self._extension_declined:
+                        self.state['extension_outcome'] = 'declined by the owner'
+                        break
                     if not self._extension_approved:
-                        raise hbr.RunStopped('extension_needs_go', 'the spread says 3 repeats cannot see the owner delta; repeats 4 and 5 need the owner\'s own yes (resume with the extension approval)')
+                        self.state['extension_outcome'] = 'waiting for the owner'
+                        raise hbr.RunStopped('checkpoint', 'extension: the spread says 3 repeats cannot see the owner delta; repeats 4 and 5 need the owner\'s own yes. '
+                                             'Resume with --ack-checkpoint and --approve-extension, or --decline-extension to finish on 3 repeats')
+                    self.state['extension_outcome'] = 'approved by the owner'
                     queue += more
                     continue
                 step = queue[i]
@@ -412,12 +483,15 @@ class BenchmarkRun(hp.PilotRun):
             raise
 
     def _finish(self):
-        summary = summarize(self.rows)
+        summary = summarize(self._live_rows())
         passed = [m['id'] for m in self.plan['models'] if m['id'] not in self.state['excluded']]
         self.state['result'] = {'verdict': summary['primary']['verdict'], 'kind': 'pooled paired comparison', 'models': passed, 'excluded': self.state['excluded'],
                                 'spent_inr_this_run': round(self._spent() - self.budget.spent_at_start, 4)}
         hbr._write(self.run_dir / 'result.json', json.dumps(dict(summary, run_id=self.state['run_id'], plan_sha256=self.plan['plan_sha256'], models=passed,
-                                                                 excluded=self.state['excluded'], extension_decision=self.state.get('extension_decision')),
+                                                                 excluded=self.state['excluded'], extension_decision=self.state.get('extension_decision'),
+                                                                 extension_outcome=self.state.get('extension_outcome'),
+                                                                 internal_only_models=[m['id'] for m in self.plan['models'] if m['provider'] == 'nvidia'],
+                                                                 internal_only_note='NVIDIA trial route: these models\' outputs are for internal testing and are not to be distributed'),
                                                             indent=1, sort_keys=True) + '\n')
         self._persist('finished', 'finished: pooled benchmark result')
         return {'verdict': summary['primary']['verdict'], 'summary': summary}
