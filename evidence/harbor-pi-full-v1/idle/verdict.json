@@ -1,0 +1,10 @@
+{
+ "fixture_id": "s07-warned-delayed-10d",
+ "codes": [
+  "observation_malformed"
+ ],
+ "note": null,
+ "status": "running",
+ "leaks": [],
+ "ignored_self_reports": []
+}
