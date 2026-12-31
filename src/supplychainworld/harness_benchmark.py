@@ -104,6 +104,7 @@ def estimate(world, models=MODELS, repeats=REPEATS):
             lo_c, hi_c = (GEMMA_INR_RANGE if m['id'] == 'gemma4' else (c, c))
             low += PROBE_INR[m['id']] + cells * lo_c * (1 + FULL_COST_FACTOR)
             high += PROBE_INR[m['id']] + cells * hi_c * (1 + FULL_COST_FACTOR)
+        row['inr_full_set_est'] = round(row['inr_episodes_est'] + row['inr_advisor_est'], 2)     # the key the driver's checkpoint reads
         central += row['inr_probe_est'] + row['inr_episodes_est'] + row['inr_advisor_est']
         low += cells * lo_a
         high += cells * hi_a
@@ -349,10 +350,11 @@ class BenchmarkRun(hp.PilotRun):
     `run` mirrors `PilotRun.run` (and so `Run.run`): a later change to either must be mirrored here. The extension decision is a pure function of the committed
     rows, so a resumed run reaches the same decision."""
 
-    def __init__(self, plan, step_check=None, **kw):
+    def __init__(self, plan, step_check=None, extension_approved=False, **kw):
         if plan.get('schema') != SCHEMA:
             raise hbr.RunStopped('plan_schema', 'not a benchmark plan')
         self._step_check = step_check
+        self._extension_approved = extension_approved is True        # the extra spend of repeats 4 and 5 needs the owner's separate yes
         hbr.Run.__init__(self, plan, **kw)
 
     def extension_steps(self):
@@ -381,6 +383,8 @@ class BenchmarkRun(hp.PilotRun):
                     more = self.extension_steps()
                     if not more:
                         break
+                    if not self._extension_approved:
+                        raise hbr.RunStopped('extension_needs_go', 'the spread says 3 repeats cannot see the owner delta; repeats 4 and 5 need the owner\'s own yes (resume with the extension approval)')
                     queue += more
                     continue
                 step = queue[i]

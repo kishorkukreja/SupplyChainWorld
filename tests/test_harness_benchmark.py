@@ -228,5 +228,153 @@ class JunkRows(unittest.TestCase):
             self.assertTrue(v is None or math.isfinite(v))
 
 
+# ---- the driver, end to end on real git remotes with fake episodes (the pilot's pattern)
+import sys  # noqa: E402
+import tempfile  # noqa: E402
+from pathlib import Path  # noqa: E402
+
+from supplychainworld import harness_bare_run as run  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parent / 'support'))
+from test_harness_bare_run import BASE, Env, GOOD_PROBE, LEDGER_REL, OK_GATE  # noqa: E402
+from test_harness_pilot import FakeEpisodes, fake_row  # noqa: E402
+
+SMALL_WORLD = {'name': 'small', 'fixtures': ['f1', 'f2'], 'probe_fixture': 'f1', 'horizon_days': {'f1': 5, 'f2': 10}}
+TWO_MODELS = [m for m in hb.MODELS if m['id'] in ('nvidia/nemotron-3-ultra-550b-a55b:free', 'glm5.3-flash')]
+
+
+def small_plan(delta=0.2):
+    p = hb.build_plan(world=SMALL_WORLD, delta_otif=delta, ledger_total_at_plan_inr=BASE, rule_files_sha256={'x': 'b' * 64}, price_table_sha256='d' * 64,
+                      bench_files_sha256={'y': 'a' * 64}, configs={q: 'c' * 64 for q in hb.PROFILE_ORDER}, models=TWO_MODELS)
+    return p
+
+
+def metrics_by(fn):
+    def f(step):
+        return {'net_cost': 100.0, 'unit_days_late': 2, 'otif_orders_met': fn(step)}
+    return f
+
+
+class TheDriver(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.env = Env(self.tmp.name)
+        self.repo = self.env.clone()
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def go(self, fake, plan=None, **kw):
+        plan = plan or small_plan()
+        r = hb.BenchmarkRun(plan, repo=self.repo, remote=run.Remote(self.repo), episode_fn=fake, reference_rows=[], ledger_path=Path(self.repo) / LEDGER_REL,
+                            row_fn=lambda x, rep: dict(x['row'], repeat=rep), probe_facts_fn=lambda x: x['probe'], spent_fn=fake.spent,
+                            gate_fn=kw.pop('gate_fn', OK_GATE), **kw)
+        return r.run()
+
+    def origin_state(self):
+        claim = json.loads(self.env.origin_file(run.CLAIM_REL))
+        return claim, json.loads(self.env.origin_file('%s/%s/state.json' % (run.RUNS_REL, claim['run_id'])))
+
+    def test_a_whole_run_pairs_both_profiles_pushes_and_writes_a_pooled_result(self):
+        plan = small_plan()
+        fake = FakeEpisodes(self.repo, inr=0.5, metrics=metrics_by(lambda s: 1 if s['arm'] == hb.CANDIDATE else 0))
+        res = self.go(fake, plan)
+        self.assertEqual(len(fake.calls), len(plan['queue']))
+        self.assertEqual([c['arm'] for c in fake.calls], [s['arm'] for s in plan['queue']])
+        claim, state = self.origin_state()
+        self.assertEqual(claim['status'], 'finished')
+        out = json.loads(self.env.origin_file('%s/%s/result.json' % (run.RUNS_REL, claim['run_id'])))
+        self.assertEqual(out['kind'], 'pooled paired comparison')
+        self.assertEqual(out['primary']['pooled_mean_diff'], 1.0)
+        self.assertEqual(res['verdict'], out['primary']['verdict'])
+        self.assertEqual(res['verdict'], 'inconclusive')                       # two models only: fewer than the minimum, never a verdict
+
+    def test_the_extension_is_never_run_without_the_owners_own_yes(self):
+        noisy = metrics_by(lambda s: (s['repeat'] + len(s['fixture_id'])) % 2 if s['arm'] == hb.CANDIDATE else int(s['repeat'] % 3 == 0))
+        fake = FakeEpisodes(self.repo, inr=0.1, metrics=noisy)
+        plan = small_plan(delta=0.01)                                           # a tiny delta: the rule is certain to fire
+        with self.assertRaises(run.RunStopped) as cm:
+            self.go(fake, plan)
+        self.assertEqual(cm.exception.reason, 'extension_needs_go')
+        n = len(fake.calls)
+        self.assertEqual(n, len(plan['queue']))                                 # repeats 1 to 3 only; nothing of repeats 4 and 5
+        self.assertTrue(all(c['repeat'] <= 3 for c in fake.calls))
+        claim, state = self.origin_state()
+        self.assertEqual(state['stop']['reason'], 'extension_needs_go')
+        self.assertTrue(state['extension_decision']['extend'])
+
+    def test_with_the_approval_the_extension_runs_once_for_every_model_and_both_profiles(self):
+        noisy = metrics_by(lambda s: (s['repeat'] + len(s['fixture_id'])) % 2 if s['arm'] == hb.CANDIDATE else int(s['repeat'] % 3 == 0))
+        fake = FakeEpisodes(self.repo, inr=0.1, metrics=noisy)
+        plan = small_plan(delta=0.01)
+        self.go(fake, plan, extension_approved=True)
+        ext = [c for c in fake.calls if c['repeat'] > 3]
+        self.assertEqual({c['repeat'] for c in ext}, {4, 5})
+        self.assertEqual(len(ext), len(TWO_MODELS) * 2 * len(SMALL_WORLD['fixtures']) * 2)
+        self.assertEqual(len(fake.calls), len(plan['queue']) + len(plan['extension']['queue']))
+        self.assertEqual(self.origin_state()[0]['status'], 'finished')
+
+    def test_a_quiet_run_does_not_extend_even_with_the_approval(self):
+        fake = FakeEpisodes(self.repo, inr=0.1, metrics=metrics_by(lambda s: 1))
+        plan = small_plan(delta=0.2)
+        self.go(fake, plan, extension_approved=True)
+        self.assertEqual(len(fake.calls), len(plan['queue']))
+
+    def test_a_crash_in_the_middle_resumes_without_repeating_a_finished_step(self):
+        plan = small_plan()
+        fake = FakeEpisodes(self.repo, inr=0.2)
+        n = {'k': 0}
+        orig = fake.__call__
+
+        def crashy(step, budget, translation):
+            n['k'] += 1
+            if n['k'] == 9:
+                raise RuntimeError('the container died')
+            return orig(step, budget, translation)
+        r1 = hb.BenchmarkRun(plan, repo=self.repo, remote=run.Remote(self.repo), episode_fn=crashy, reference_rows=[], ledger_path=Path(self.repo) / LEDGER_REL,
+                             row_fn=lambda x, rep: dict(x['row'], repeat=rep), probe_facts_fn=lambda x: x['probe'], spent_fn=fake.spent, gate_fn=OK_GATE)
+        with self.assertRaises(RuntimeError):
+            r1.run()
+        claim, state = self.origin_state()
+        before = [json.loads(x) for x in self.env.origin_file('%s/%s/rows.jsonl' % (run.RUNS_REL, claim['run_id'])).splitlines()]
+        self.assertEqual(len(before), 8)
+        fake2 = FakeEpisodes(self.env.clone(), inr=0.2)
+        fake2.ledger.write_text(fake.ledger.read_text())
+        repo2 = fake2.ledger.parents[1]
+        r2 = hb.BenchmarkRun(plan, repo=repo2, remote=run.Remote(repo2), episode_fn=fake2, reference_rows=[], ledger_path=Path(repo2) / LEDGER_REL,
+                             row_fn=lambda x, rep: dict(x['row'], repeat=rep), probe_facts_fn=lambda x: x['probe'], spent_fn=fake2.spent, gate_fn=OK_GATE,
+                             resume_run_id=claim['run_id'], ack_takeover=True)
+        r2.run()
+        done_first = {(r['model'], r['fixture_id'], r['repeat'], r['kind'], r['arm']) for r in before}
+        again = {(c['model'], c['fixture_id'], c['repeat'], c['kind'], c['arm']) for c in fake2.calls}
+        self.assertFalse(done_first & again)
+        self.assertEqual(len(done_first) + len(fake2.calls), len(plan['queue']))
+
+    def test_a_benchmark_file_changing_mid_run_stops_before_the_next_episode(self):
+        fake = FakeEpisodes(self.repo, inr=0.1)
+        ok = iter([True, True, False])
+        with self.assertRaises(run.RunStopped) as cm:
+            self.go(fake, step_check=lambda: next(ok, False))
+        self.assertEqual(cm.exception.reason, 'benchmark_files_changed')
+        self.assertEqual(len(fake.calls), 2)
+
+    def test_the_checkpoint_pauses_when_the_first_sarvam_model_costs_over_one_and_a_half_times_its_estimate(self):
+        plan = small_plan()
+        est = plan['estimate']['per_model']['glm5.3-flash']
+        per = (est['inr_probe_est'] + est['inr_full_set_est']) * 2.0 / (2 * 2 * 3 + 1)
+        fake = FakeEpisodes(self.repo, inr=per)
+        with self.assertRaises(run.RunStopped) as cm:
+            self.go(fake, plan)
+        self.assertEqual(cm.exception.reason, 'checkpoint')
+
+    def test_a_pilot_or_bare_plan_is_not_a_benchmark_plan(self):
+        fake = FakeEpisodes(self.repo)
+        for bad in (dict(small_plan(), schema='harness-pilot-plan-1'), dict(small_plan(), schema=None)):
+            with self.assertRaises(run.RunStopped) as cm:
+                self.go(fake, bad)
+            self.assertEqual(cm.exception.reason, 'plan_schema')
+
+
+
+
 if __name__ == '__main__':
     unittest.main()
