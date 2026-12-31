@@ -10,11 +10,21 @@
     "checker or replay not clean"
    ],
    "verdict": "not_tested"
+  },
+  "recursive/flint-v1.1:free": {
+   "reasons": [
+    "Pi errored or the world record is missing",
+    "the probe episode did not reach the end of its horizon",
+    "fewer than 3 accepted actions",
+    "checker or replay not clean"
+   ],
+   "verdict": "exclude"
   }
  },
  "harness_losses": 0,
  "model_start_spent": {
-  "prime-intellect/intellect-4:free": 253.343153
+  "prime-intellect/intellect-4:free": 253.343153,
+  "recursive/flint-v1.1:free": 253.343153
  },
  "plan_sha256": "39e1b99155ac9f39330bea5ef324c58791a42c136cfed21b791e8e04443df054",
  "provider_stops": {},
