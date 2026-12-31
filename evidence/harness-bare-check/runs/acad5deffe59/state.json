@@ -8,7 +8,9 @@
   "nvidia/nemotron-3-ultra-550b-a55b:free": 321.887545
  },
  "plan_sha256": "daf12d167143dd5f577c752f4afd7344c80984e8d915150d3e27cdd0a50bf125",
- "provider_stops": {},
+ "provider_stops": {
+  "nvidia/nemotron-3-ultra-550b-a55b:free": 0
+ },
  "reruns": [],
  "run_id": "acad5deffe59",
  "started": {
