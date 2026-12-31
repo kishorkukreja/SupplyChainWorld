@@ -25,7 +25,7 @@ CHECK = ROOT / 'evidence' / 'harness-bare-check'
 PLAN, DOC = CHECK / 'plan.json', ROOT / 'docs' / 'harness-bare-check-plan.md'
 # the plans a run may be started from, by file name, with the document that quotes each plan's hash. Anything else is refused.
 PLAN_FILES = {'plan.json': 'harness-bare-check-plan.md', 'plan_followup_1.json': 'harness-bare-followup-1-plan.md',
-              'plan_gemma_deepseek_1.json': 'harness-bare-gemma-deepseek-1-plan.md', 'plan_nvidia_1.json': 'harness-bare-nvidia-1-plan.md'}
+              'plan_gemma_deepseek_1.json': 'harness-bare-gemma-deepseek-1-plan.md'}
 PLAN_ENV = 'SCW_BARE_PLAN'
 CONFIRMATION, GO = CHECK / 'price_table_confirmation.json', CHECK / 'owner_go.json'
 KEY_NAMES = ('SARVAM_API_KEY', 'OPENROUTER_API_KEY', 'NVIDIA_API_KEY')

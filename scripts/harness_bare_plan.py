@@ -172,7 +172,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--write')
     ap.add_argument('--follow-up', action='store_true', help='the plan for the models the first run did not test (writes plan_followup_1.json)')
-    ap.add_argument('--nvidia', action='store_true', help='the plan for the two NVIDIA-route models (writes plan_nvidia_1.json)')
+    ap.add_argument('--nvidia', action='store_true', help='the plan for the two NVIDIA-route models (no plan file is committed for it alone: the final benchmark plan will include these models)')
     ap.add_argument('--gemma-deepseek', action='store_true', help='the plan for Gemma 4 and DeepSeek 1214 (writes plan_gemma_deepseek_1.json)')
     a = ap.parse_args()
     plan = build(follow_up=a.follow_up, gemma_deepseek=a.gemma_deepseek, nvidia=a.nvidia)

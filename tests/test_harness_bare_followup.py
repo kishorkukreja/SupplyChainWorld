@@ -235,7 +235,7 @@ class TheRunnableModels(unittest.TestCase):
         sys.path.insert(0, str(ROOT / 'scripts'))
         import harness_bare_episode as ep
         from supplychainworld import harness_live_transport as lt
-        self.assertEqual({m['id'] for m in bc.RUNNABLE_MODELS}, {m['id'] for m in bc.MODELS} | {INTELLECT, FLINT} | {'gemma4', 'deepseekv4.1-flash-1214'})
+        self.assertEqual({m['id'] for m in bc.RUNNABLE_MODELS}, {m['id'] for m in bc.MODELS} | {INTELLECT, FLINT} | {'gemma4', 'deepseekv4.1-flash-1214'} | {'nvidia/nemotron-3-ultra-550b-a55b', 'qwen/qwen4-35b-a3b'})
         t = lt.HttpTransport('openrouter', 'http://127.0.0.1:1/x', live=False, still_ok=None, timeout=1, token=lt._BUILD)
         self.assertIn(FLINT, t.models)
         self.assertIn(INTELLECT, t.models)

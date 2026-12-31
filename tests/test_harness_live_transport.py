@@ -29,7 +29,7 @@ FEW = settings(max_examples=40, deadline=None)
 ALL_OK = [{'name': 'x', 'ok': True, 'detail': ''}]
 
 
-MODEL = {p: next(m['id'] for m in bc.MODELS if m['provider'] == p) for p in ('sarvam', 'openrouter')}
+MODEL = {p: next(m['id'] for m in bc.RUNNABLE_MODELS if m['provider'] == p) for p in ('sarvam', 'openrouter', 'nvidia')}
 
 
 def body_for(provider='sarvam', **extra):
@@ -353,7 +353,7 @@ class NothingElseOpensAConnection(unittest.TestCase):
                     self.assertNotEqual(ident, '_BUILD', path.name)
 
     def test_the_live_hosts_and_endpoints_are_fixed_constants(self):
-        self.assertEqual(lt.LIVE_HOSTS, {'openrouter': 'openrouter.ai', 'sarvam': 'api.sarvam.ai'})
+        self.assertEqual(lt.LIVE_HOSTS, {'openrouter': 'openrouter.ai', 'sarvam': 'api.sarvam.ai', 'nvidia': 'integrate.api.nvidia.com'})
         from supplychainworld import llm_adapter, sarvam_adapter
         self.assertEqual(lt.ENDPOINTS['openrouter'], llm_adapter.ENDPOINT)
         self.assertEqual(lt.ENDPOINTS['sarvam'], sarvam_adapter.ENDPOINT)
