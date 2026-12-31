@@ -6,19 +6,20 @@
    "scripts/harness_bare_run.py": "f37e633f6ababe3b877b377dbf7888e0f4f82d2f73303a84d029997d041ae0c1",
    "src/supplychainworld/eval19.py": "fb4a7a3b7dd439f241626dc4d6101bf2ee3d4442454a78f22d6759ddafda92dc",
    "src/supplychainworld/harness_bare_check.py": "9b31575edd3d0b3424ba6ddca4480ee9546f354a444b2391b7d716edb2ff0e0c",
-   "src/supplychainworld/harness_bare_gate.py": "6d4e2259cc207c9a6ed7364d64390d61aa1b27746651383dc3ba2aaebbd01cb5",
+   "src/supplychainworld/harness_bare_gate.py": "93178e7b0cc5bef55946259a6f89791b15b813e3c4b3144d073b9f2737ef80ec",
    "src/supplychainworld/harness_bare_run.py": "540bd58e76a5ebdcddd72ab1fdb886bd51e0036360b3c260f41a0beb5075251f",
-   "src/supplychainworld/harness_config.py": "07f7a3d5ab53a78620eab4d3afb9e879d52af083fff6f2019a172c8ebf2d25e0",
+   "src/supplychainworld/harness_config.py": "83540a3d3d4896da013c0b33692f52975583c02e9cd519ab593399d65dcd8322",
    "src/supplychainworld/harness_live_transport.py": "91e235426c9868c441b97c4d90f1902826e4d45d16ea4fa479da38c7aaaed9e2",
    "src/supplychainworld/harness_mcp.py": "da03a7f709fbbe8205ab7f286a0a08f9b054ef4f4b0df784fc3bdc728cc41ae8",
-   "src/supplychainworld/harness_model_shim.py": "a30720ff48d919bd73ff988385c8a1e9aaaed69715ff02a5cc5481411b7b226d",
+   "src/supplychainworld/harness_model_shim.py": "05e85f6a6f8ead682db7fb6ec8869aa0ebed0212cac7c654bf4f0d6adbd6f82b",
    "src/supplychainworld/harness_pi_runner.py": "ebe0bd1adf656f522b4cdde7dec138a9cfb4aa3d98c8f187285812ac170c14b5",
    "src/supplychainworld/harness_sarvam_total.py": "43f38f38b11344cde2740cc889ea661887080f7ac5628e01ebb3230b61aad21b",
    "src/supplychainworld/llm_adapter.py": "16b25c81f87d581a70f41de2a26d31c4e8681cf7edf39e4a64f0322438e56002",
    "src/supplychainworld/llm_adapter_v2.py": "dfd1395b86637da59ee86768e9153fa3922b00f2a882824096d7e1142eb998af",
    "src/supplychainworld/nvidia_adapter.py": "9f72f38431d3ba3a74947ce8fae2bf1dd8e1d60a7e6459195990b5e54aa191f9",
    "src/supplychainworld/sarvam_adapter.py": "c3e55f8b6bb9909c9885f579379a012175972014214964cb1d6a487aa8522f77",
-   "src/supplychainworld/sarvam_adapter_v2.py": "32c62801d1a8cd822469956b25b6cdd61b6dea7c6f47879570c400c3a5b32320"
+   "src/supplychainworld/sarvam_adapter_v2.py": "a95d34b5e7c0dd5c72d52acf4254910ad46b8dbb7c22e462a7fd87ce6e7c86a6",
+   "src/supplychainworld/sarvam_prices_advisor.py": "09772ca8366aa372f2923901742dd52d87550aeeda0a266c5382c61e826b2274"
   }
  },
  "estimate": {
@@ -505,7 +506,7 @@
   "s07-warned-delayed-10d": 60,
   "s07-warned-no-delay-10d": 60
  },
- "plan_sha256": "428fbe5b74767d9b5f1ec21ea898f9de5f3f90311cd87ea711ce9ed0674032a4",
+ "plan_sha256": "d7cdd64cb4b2edcc65d1ea6cfba2e0becbc749140dfd888b1dc9781156bb9396",
  "probe_fixture": "s07-sudden-5d",
  "purpose": "Check that stock Pi bare behaves, on the same world, checker, fixtures and models, close enough to the eval19-5 loop (v0.7) to serve as the baseline arm. A screen for breakage and large differences. Not a benchmark; no claim about model ability, generalization or training value.",
  "queue": [

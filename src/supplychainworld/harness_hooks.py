@@ -40,8 +40,8 @@ def authority_of(tool):
         return None
     if tool in AUTHORITY:
         return AUTHORITY[tool]
-    from . import harness_domain
-    return 'read' if tool in harness_domain.DOMAIN_TOOL_NAMES else None
+    from . import harness_domain, harness_whatif
+    return 'read' if tool in harness_domain.DOMAIN_TOOL_NAMES or tool in harness_whatif.TOOL_NAMES else None
 
 
 def granted_authorities(mode):
