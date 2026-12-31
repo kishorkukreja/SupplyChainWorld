@@ -27,25 +27,27 @@ PRICES_INR_PER_M = {
 NEW_IN_V2 = ('deepseekv4.1-flash-1214', 'gemma4')
 
 
-def price_inr(model, prompt_tokens, completion_tokens):
-    """Estimated cost in INR (GST included) for the given token counts."""
-    pin, pout = PRICES_INR_PER_M[model]
+def price_inr(model, prompt_tokens, completion_tokens, extra_prices=None):
+    """Estimated cost in INR (GST included) for the given token counts. `extra_prices` is a separate table (the advisor's), never merged
+    into `PRICES_INR_PER_M`, so the pinned table and its hash do not change."""
+    pin, pout = {**PRICES_INR_PER_M, **(extra_prices or {})}[model]
     return (prompt_tokens * pin + completion_tokens * pout) / 1e6 * GST_FACTOR
 
 
 class SarvamConfig(la.AdapterConfig):
     """AdapterConfig for a Sarvam model. Same limits and checks as the base class, but the model must be in the price table."""
 
-    def __init__(self, model, *, cap_inr=CAP_INR, endpoint=ENDPOINT, **kw):
-        if not isinstance(model, str) or model not in PRICES_INR_PER_M:
-            raise SarvamModelNotAllowed(f'model id {model!r} refused: not in the Sarvam price table {sorted(PRICES_INR_PER_M)}')
+    def __init__(self, model, *, cap_inr=CAP_INR, endpoint=ENDPOINT, extra_prices=None, **kw):
+        table = {**PRICES_INR_PER_M, **(extra_prices or {})}
+        if not isinstance(model, str) or model not in table:
+            raise SarvamModelNotAllowed(f'model id {model!r} refused: not in the Sarvam price table {sorted(table)}')
         if not isinstance(cap_inr, (int, float)) or isinstance(cap_inr, bool) or not 0 < cap_inr <= CAP_INR:
             raise ValueError(f'cap_inr must be above 0 and at most {CAP_INR}')
         # the base class refuses non-free ids by design; build it on a stand-in id, then state the truth
         super().__init__('stand-in:free', endpoint=endpoint, cost_ceiling_usd=cap_inr / USD_INR, **kw)
         self.model = model
         self.free_basis = 'paid_capped_inr'
-        self.pricing = {'currency': 'INR', 'per_million_tokens_input_output': list(PRICES_INR_PER_M[model]),
+        self.pricing = {'currency': 'INR', 'per_million_tokens_input_output': list(table[model]),
                         'gst_factor': GST_FACTOR, 'status': 'PROVISIONAL, read from docs.sarvam.ai 2026-12-31'}
         self.cap_inr = float(cap_inr)
 
@@ -57,8 +59,9 @@ def _count(v):
 class SarvamTransport:
     """Base transport for Sarvam. Call it with a request dict; it returns (status, headers, body_bytes)."""
 
-    def __init__(self, base, spend):
+    def __init__(self, base, spend, extra_prices=None):
         self.base, self.spend = base, spend
+        self.extra_prices = dict(extra_prices or {})        # the advisor's separate table; empty for every other use
 
     @staticmethod
     def _refuse(status, message):
@@ -71,12 +74,12 @@ class SarvamTransport:
             max_tokens = body.get('max_tokens')
         except (ValueError, KeyError, TypeError):
             return self._refuse(400, 'sarvam transport: request body is not a chat request; not sent')
-        if not isinstance(model, str) or model not in PRICES_INR_PER_M:
+        if not isinstance(model, str) or model not in {**PRICES_INR_PER_M, **self.extra_prices}:
             return self._refuse(403, 'sarvam transport: model not in the price table; not sent')
         if _count(max_tokens) is None or max_tokens < 1:
             return self._refuse(400, 'sarvam transport: max_tokens missing or invalid; not sent')
         prompt_chars = len(request['body'])
-        worst = price_inr(model, prompt_chars / CHARS_PER_TOKEN_WORST, max_tokens)
+        worst = price_inr(model, prompt_chars / CHARS_PER_TOKEN_WORST, max_tokens, self.extra_prices)
         rid = self.spend.reserve(model, worst)
         if rid is None:
             return self._refuse(402, 'sarvam spend cap: a call could pass the cap or credits are exhausted; not sent')
@@ -104,7 +107,7 @@ class SarvamTransport:
         if pt is None or ct is None:  # no trustworthy usage: charge the worst case rather than guess low
             cost, basis = worst, 'worst_case_no_usage'
         else:
-            cost, basis = price_inr(model, pt, ct), 'usage'
+            cost, basis = price_inr(model, pt, ct, self.extra_prices), 'usage'
         # The cap holds as long as the provider bills no more than the request allowed. If it reports more, count what it
         # reports and stop every later call, so the overshoot is at most this one call and is visible in the ledger.
         over = basis == 'usage' and (ct > max_tokens or pt > prompt_chars / CHARS_PER_TOKEN_WORST)
