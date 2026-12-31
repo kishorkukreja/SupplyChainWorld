@@ -59,7 +59,7 @@ def main(argv=None):
     ap.add_argument('--tool-set', choices=('v0.9',), default='v0.9')
     ap.add_argument('--hooks-before', choices=('off', 'on'), default='off')
     ap.add_argument('--retries', choices=('0', '1', '2'), default=str(hp.DEFAULT_LIMIT))
-    ap.add_argument('--domain-tools', choices=('off', 'calculators'), default='off')
+    ap.add_argument('--domain-tools', choices=('off', 'calculators', 'calculators_whatif'), default='off')
     ap.add_argument('--advisor', choices=ha.MODES, default='off')
     ap.add_argument('--advisor-model', default=None)
     ap.add_argument('--granted', choices=tuple(hh.MODES), default='all')
@@ -74,7 +74,7 @@ def main(argv=None):
         advisor = ha.Advisor(a.advisor, a.advisor_model, asc.ShimAdvisor(url, token), a.dir, fixture_id=a.fixture)
     session = HookedWorldSessionV9(w9.fixture_by_id(a.fixture), a.dir, advisor=advisor, granted=a.granted, hooks_after=a.hooks_after == 'on',
                                    hooks_day_end=a.hooks_day_end == 'on', hooks_error=a.hooks_error == 'on',
-                                   hooks_before=a.hooks_before == 'on', retries=int(a.retries), domain_tools=a.domain_tools == 'calculators')
+                                   hooks_before=a.hooks_before == 'on', retries=int(a.retries), domain_tools=a.domain_tools if a.domain_tools != 'off' else False)
     extra = [ha.ASK_ADVISOR_TOOL] if advisor is not None else []
     v8.load_tools = lambda _tool_set: w9.load_tools() + extra        # this process serves only v0.9
     plain_listing = hooked.listed_tools
