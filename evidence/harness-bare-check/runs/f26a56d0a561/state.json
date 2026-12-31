@@ -1,16 +1,28 @@
 {
- "checkpoint_done": false,
- "epoch": 1,
+ "checkpoint_done": true,
+ "epoch": 2,
  "excluded": {},
  "harness_losses": 0,
  "model_start_spent": {
-  "glm5.3-flash": 295.006047
+  "glm5.3-flash": 295.006047,
+  "nvidia/nemotron-3-ultra-550b-a55b:free": 321.887545
  },
  "plan_sha256": "b44b5f0f2d84bf97ab4e45e5f9342d7fc213a4c3e4e818ecb04d62ada0b29583",
  "provider_stops": {
-  "glm5.3-flash": 0
+  "glm5.3-flash": 0,
+  "nvidia/nemotron-3-ultra-550b-a55b:free": 0
+ },
+ "result": {
+  "excluded": {},
+  "kind": "descriptive",
+  "models": [
+   "glm5.3-flash",
+   "nvidia/nemotron-3-ultra-550b-a55b:free"
+  ],
+  "spent_inr_this_run": 26.8815,
+  "verdict": null
  },
  "run_id": "f26a56d0a561",
- "status": "active",
+ "status": "finished",
  "translated_models": []
 }
