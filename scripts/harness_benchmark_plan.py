@@ -108,7 +108,7 @@ After repeat %d the run decides once whether the spread of the paired difference
 
 ## Money
 
-Expected Sarvam spend about INR %.0f (range %.0f to %.0f), including the advisor for every model; the extension, only if the owner says yes, adds about INR %.0f (range %.0f to %.0f). PROVISIONAL. No limit of the run's own: the run is bounded by the INR 10000 total across all runs in the committed ledger, and it pauses if the first Sarvam model costs over %.1f times its estimate. OpenRouter models are free only. NVIDIA is a trial route: internal use only, no sealed data sent, results from it are not distributed.
+Expected Sarvam spend about INR %.0f (range %.0f to %.0f), including the advisor for every model; the extension, only if the owner says yes, adds about INR %.0f (range %.0f to %.0f). PROVISIONAL. Prices: sarvam-105b and deepseekv4.1-flash-1214 have introductory prices that end with 2026 and no 2027 price is published; as the owner decided on 2026-12-31 (start, budget for double prices) both are counted at EXACTLY DOUBLE their pinned price, in this estimate and in the run's ledger, from the ASSUMED table in this plan (not a published price; a published price replaces it and the plan is rebuilt). No limit of the run's own: the run is bounded by the INR 10000 total across all runs in the committed ledger, and it pauses if the first Sarvam model costs over %.1f times its estimate. OpenRouter models are free only. NVIDIA is a trial route: internal use only, no sealed data sent, results from it are not distributed.
 
 ## What it cannot show
 
