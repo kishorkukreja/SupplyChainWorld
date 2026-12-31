@@ -74,7 +74,7 @@ class Edge:
         return dry.reply(content='done', usage=usage)
 
 
-def scratch_clone(base, plan_file='plan.json'):
+def scratch_clone(base, plan_file='plan.json', make_plan=None):
     base = Path(base)
     if base.exists():
         sh('rm', '-rf', str(base))
@@ -90,11 +90,16 @@ def scratch_clone(base, plan_file='plan.json'):
     sh('git', 'fetch', '-q', 'origin', cwd=work)
     sh('git', 'branch', '-q', '-u', 'origin/main', cwd=work)
     (work / 'harness' / 'pi' / 'node_modules').symlink_to(ROOT / 'harness' / 'pi' / 'node_modules')
+    if make_plan is not None:                       # a plan built in the scratch clone and committed to the scratch remote only (the real repository is untouched)
+        make_plan(work)
+        sh('git', 'add', '-A', 'evidence/harness-bare-check', 'docs', cwd=work)
+        sh('git', 'commit', '-q', '-m', 'rehearsal plan', cwd=work)
+        sh('git', 'push', '-q', 'origin', 'main', cwd=work)
     plan = json.loads((work / 'evidence' / 'harness-bare-check' / plan_file).read_text())
     table = sh(sys.executable, '-c', 'import sys; sys.path.insert(0, "src"); from supplychainworld import harness_sarvam_total as s; print(s.price_table_hash())', cwd=work).strip()
     now = time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())
     check = work / 'evidence' / 'harness-bare-check'
-    (check / 'price_table_confirmation.json').write_text(json.dumps({'table_sha256': table, 'confirmed_utc': now, 'confirmed_by': 'REHEARSAL FAKE, scratch clone only'}))
+    (check / 'price_table_confirmation.json').write_text(json.dumps({'table_sha256': table, 'confirmed_utc': now, 'confirmed_by': 'REHEARSAL FAKE, scratch clone only', 'introductory_prices_read_utc': now, 'introductory_prices_read_by': 'REHEARSAL FAKE', 'introductory_prices_status': 'no_2027_price_published_double_assumed'}))
     (check / 'owner_go.json').write_text(json.dumps({'plan_sha256': plan['plan_sha256'], 'message_id': FAKE_GO_ID, 'given_by': 'REHEARSAL FAKE, scratch clone only'}))
     return origin, work, plan
 
@@ -104,12 +109,12 @@ def git_show(origin, path):
     return r.stdout if r.returncode == 0 else None
 
 
-def launch(work, urls, args=(), log=None, env_extra=None):
+def launch(work, urls, args=(), log=None, env_extra=None, script='scripts/harness_bare_run.py'):
     env = dict(os.environ, PYTHONPATH=str(work / 'src'), NO_PROXY='127.0.0.1,localhost', no_proxy='127.0.0.1,localhost', SCW_OPENROUTER_VIA_PROXY='1',
-               SARVAM_API_KEY='rehearsal-fake-key', SCW_REQUIRE_PI='1')
+               SARVAM_API_KEY='rehearsal-fake-key', SCW_REQUIRE_PI='1', SCW_ALLOW_STANDIN_TEST='1')
     env.pop('OPENROUTER_API_KEY', None)
     env.update(env_extra or {})
-    return subprocess.Popen([sys.executable, 'scripts/harness_bare_run.py', '--standin-urls', json.dumps(urls), *args], cwd=work, env=env,
+    return subprocess.Popen([sys.executable, script, '--standin-urls', json.dumps(urls), *args], cwd=work, env=env,
                             stdout=open(log, 'ab'), stderr=subprocess.STDOUT)
 
 
@@ -272,12 +277,73 @@ def scenario_stress(base):
     return ok
 
 
+class V9Edge:
+    """Stateless scripted model for the v0.9 world: finds the scenario from its id in the request and advances the day once per call until the horizon, then says done.
+    Both profiles get the same behaviour, so the pooled difference is exactly zero: this rehearses the plumbing, never a result."""
+
+    def __init__(self):
+        from supplychainworld import world_mcp_v9 as w9
+        self.horizon = {}
+        for f in w9.load_fixtures_v9():
+            self.horizon[re.findall(r'scn-[0-9a-f]{8}', json.dumps(f))[0]] = f['horizon_days']
+        self.requests = 0
+
+    def __call__(self, request):
+        self.requests += 1
+        body = json.loads(request['body'])
+        text = request['body'].decode('utf-8', 'replace')
+        m = re.search(r'scn-[0-9a-f]{8}', text)
+        horizon = self.horizon.get(m.group(0), 5) if m else 5
+        msgs = body.get('messages', [])
+        n = sum(1 for x in msgs if x.get('role') == 'assistant' and x.get('tool_calls'))
+        last = msgs[-1] if msgs else {}
+        c = last.get('content') or ''
+        t = c if isinstance(c, str) else ''.join(x.get('text', '') for x in c)
+        usage = {'prompt_tokens': max(1, len(request['body']) // 4), 'completion_tokens': 50}
+        if t.startswith('Before the first action'):
+            return dry.reply(content='Watch the supplier and protect the key order.', usage=usage)
+        want = last.get('role') == 'tool' or t.startswith('Decision') or t.startswith('The plant is open')
+        if want and n < horizon:
+            return dry.reply(calls=[{'id': 'a%d' % (n + 1), 'type': 'function', 'function': {'name': 'mcp__world__advance_day', 'arguments': '{}'}}], usage=usage)
+        return dry.reply(content='done', usage=usage)
+
+
+def scenario_benchmark(base):
+    """The final S01 benchmark plan (issue #150) through the real launch script, gate, driver, real Pi, the real shim and the independent v0.9 checker, with
+    stand-in models for all three routes. The plan is built in the scratch clone (nothing is committed to the real repository). All 186 steps, both profiles."""
+    def make(work):
+        sh(sys.executable, 'scripts/harness_benchmark_plan.py', '--write', 'evidence/harness-bare-check/plan_s01_benchmark_1.json', cwd=work)
+    env_py = dict(os.environ, PYTHONPATH=str(ROOT / 'src'))
+    os.environ['PYTHONPATH'] = str(ROOT / 'src')
+    origin, work, plan = scratch_clone(base, 'plan_s01_benchmark_1.json', make_plan=make)
+    log = Path(base) / 'benchmark.log'
+    edge = V9Edge()
+    with ProviderStandin(edge) as sv, ProviderStandin(edge) as orr, ProviderStandin(edge) as nv:
+        urls = {'sarvam': sv.url, 'openrouter': orr.url, 'nvidia': nv.url}
+        t0 = time.time()
+        p = launch(work, urls, log=log, env_extra={'SCW_BARE_PLAN': 'plan_s01_benchmark_1.json'}, script='scripts/harness_benchmark_run.py')
+        code = wait(p, 3 * 3600)
+        print('exit code', code, 'seconds', round(time.time() - t0), 'model requests', edge.requests)
+    rid = run_id_from(origin)
+    ok, claim, state, rows, result, ledger = common_checks(origin, work, rid, plan['queue_length'])
+    ok &= report('the launch script exited 0 and printed FINISHED', code == 0 and b'FINISHED' in log.read_bytes())
+    ok &= report('claim finished', (claim or {}).get('status') == 'finished', str((claim or {}).get('status')))
+    ok &= report('both profiles ran in every cell', {r.get('arm') for r in rows if r['kind'] == 'episode'} == {'pi_bare', 'full_v3'})
+    ok &= report('no extension without the owner (3 repeats only)', all(r['repeat'] <= 3 for r in rows))
+    ok &= report('every episode finished within the plan limit', all('timed out' not in str(r.get('stop') or '') for r in rows))
+    ok &= report('every model passed its probe', not (state or {}).get('excluded'), str((state or {}).get('excluded')))
+    ok &= report('the pooled result is written, and with identical behaviour the pooled difference is zero',
+                 bool(result) and result.get('kind') == 'pooled paired comparison' and result['primary']['pooled_mean_diff'] == 0, str((result or {}).get('primary')))
+    print('result', json.dumps({k: (result or {}).get(k) for k in ('primary', 'extension_decision', 'excluded')})[:900])
+    return ok
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--scratch', required=True)
-    ap.add_argument('--scenario', choices=('clean', 'stress', 'followup', 'gemma_deepseek'), required=True)
+    ap.add_argument('--scenario', choices=('clean', 'stress', 'followup', 'gemma_deepseek', 'benchmark'), required=True)
     a = ap.parse_args()
-    ok = {'clean': scenario_clean, 'stress': scenario_stress, 'followup': scenario_followup, 'gemma_deepseek': scenario_gemma_deepseek}[a.scenario](a.scratch)
+    ok = {'clean': scenario_clean, 'stress': scenario_stress, 'followup': scenario_followup, 'gemma_deepseek': scenario_gemma_deepseek, 'benchmark': scenario_benchmark}[a.scenario](a.scratch)
     print('REHEARSAL', a.scenario, 'OK' if ok else 'FOUND PROBLEMS')
     return 0 if ok else 1
 
