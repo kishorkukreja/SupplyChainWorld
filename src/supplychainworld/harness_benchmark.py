@@ -85,6 +85,19 @@ def build_queue(world, models=MODELS, repeats=REPEATS, first_repeat=1, probe=Tru
     return queue
 
 
+def step_arm(step):
+    """The profile a step runs under. Every queued step carries one; the base driver builds ONE step without it, the translated retry of a probe, and a probe is
+    always plain Pi. So: a probe without an arm is plain Pi; an episode without a valid arm is an error, never a guess."""
+    if not isinstance(step, dict):
+        raise ValueError('a step is a dict')
+    arm = step.get('arm')
+    if arm in PROFILE_ORDER:
+        return arm
+    if arm is None and step.get('kind') == 'probe':
+        return BASELINE
+    raise ValueError('step has no valid arm: %r' % (arm,))
+
+
 def episode_request_cap(world, fixture_id, profile):
     """The most requests one episode may make: the managed rate for the full profile, the bare rate for plain Pi (the same caps the pilot used)."""
     days = world['horizon_days'][fixture_id]

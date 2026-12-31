@@ -631,3 +631,94 @@ class TheDriver(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+class StrictEpisodes(FakeEpisodes):
+    """Reads the arm the way the real episode function does (hb.step_arm), and answers a probe by a script: `retry_ok` models need the translated retry and then
+    pass; `never` models fail both ways. Every other model passes at once."""
+
+    def __init__(self, repo, retry_ok=(), never=(), **kw):
+        super().__init__(repo, **kw)
+        self.retry_ok, self.never = set(retry_ok), set(never)
+        self.arms = []
+
+    def __call__(self, step, budget, translation):
+        self.arms.append(hb.step_arm(step))
+        out = super().__call__(step, budget, translation)
+        if step['kind'] == 'probe' and (step['model'] in self.never or (step['model'] in self.retry_ok and translation is None)):
+            out['probe'] = dict(out['probe'], accepted_actions=0, translated=0)
+        return out
+
+
+class TheMissingArm(unittest.TestCase):
+    """The live run acad5deffe59 stopped at Qwen4's probe: the base driver builds the translated retry of a probe WITHOUT an 'arm', and the episode function
+    read step['arm']. A probe is always plain Pi."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.env = Env(self.tmp.name)
+        self.repo = self.env.clone()
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def go(self, fake, plan=None):
+        plan = plan or small_plan()
+        return hb.BenchmarkRun(plan, repo=self.repo, remote=run.Remote(self.repo), episode_fn=fake, reference_rows=[], ledger_path=Path(self.repo) / LEDGER_REL,
+                               row_fn=lambda x, rep: dict(x['row'], repeat=rep), probe_facts_fn=lambda x: x['probe'], spent_fn=fake.spent, gate_fn=OK_GATE).run()
+
+    def test_the_real_episode_function_takes_the_translated_retry_step_without_an_arm(self):
+        import harness_benchmark_episode as bee
+        seen = []
+        orig = bee.run_profile_episode
+        bee.run_profile_episode = lambda arm, fixture, model, provider, **kw: seen.append((arm, fixture, model, provider, kw.get('translation'))) or {'stop': None}
+        try:
+            fn = bee.build_episode_fn({}, {}, self.tmp.name, world='v0.9')
+            retry = {'kind': 'probe', 'model': 'qwen/qwen4-35b-a3b', 'provider': 'nvidia', 'fixture_id': 's09-sudden-5d', 'repeat': 0}      # exactly what harness_bare_run builds
+            fn(retry, None, 'json_in_text')
+        finally:
+            bee.run_profile_episode = orig
+        self.assertEqual(seen[0][0], hb.BASELINE)
+        self.assertEqual(seen[0][4], 'json_in_text')
+
+    def test_the_driver_builds_a_retry_step_without_an_arm_and_the_run_carries_on(self):
+        nemo = 'nvidia/nemotron-3-ultra-550b-a55b:free'
+        fake = StrictEpisodes(self.repo, retry_ok=[nemo])
+        self.go(fake)
+        retry = [c for c in fake.calls if c['kind'] == 'probe' and c['model'] == nemo]
+        self.assertEqual(len(retry), 2)
+        self.assertNotIn('arm', retry[1])               # the shape that crashed the live run
+        claim = json.loads(self.env.origin_file(run.CLAIM_REL))
+        self.assertEqual(claim['status'], 'finished')
+        self.assertEqual(set(fake.arms), {hb.BASELINE, hb.CANDIDATE})
+
+    def test_a_probe_that_fails_both_ways_sets_the_model_aside_and_the_run_still_finishes(self):
+        nemo = 'nvidia/nemotron-3-ultra-550b-a55b:free'
+        fake = StrictEpisodes(self.repo, never=[nemo])
+        self.go(fake)
+        claim = json.loads(self.env.origin_file(run.CLAIM_REL))
+        state = json.loads(self.env.origin_file('%s/%s/state.json' % (run.RUNS_REL, claim['run_id'])))
+        self.assertEqual(claim['status'], 'finished')
+        self.assertIn(nemo, json.dumps(state['excluded']))
+        self.assertFalse([c for c in fake.calls if c['kind'] == 'episode' and c['model'] == nemo])
+
+    @SLOW
+    @given(st.dictionaries(st.sampled_from(['kind', 'arm', 'model', 'provider', 'fixture_id', 'repeat']),
+                           st.one_of(st.none(), st.integers(), st.text(max_size=8), st.sampled_from(['probe', 'episode', hb.BASELINE, hb.CANDIDATE, 'bare', 'full_v1'])),
+                           max_size=6))
+    def test_step_arm_returns_a_known_profile_or_refuses_cleanly_never_a_keyerror(self, step):
+        try:
+            arm = hb.step_arm(step)
+        except ValueError:
+            return
+        self.assertIn(arm, hb.PROFILE_ORDER)
+
+    def test_every_queued_step_and_the_extension_steps_have_an_arm(self):
+        plan = hb.build_plan(world=SMALL_WORLD, delta_otif=0.2, ledger_total_at_plan_inr=BASE, rule_files_sha256={'x': 'b' * 64}, price_table_sha256='d' * 64,
+                             bench_files_sha256={'y': 'a' * 64}, configs={q: 'c' * 64 for q in hb.PROFILE_ORDER}, models=TWO_MODELS)
+        for step in list(plan['queue']) + list(plan['extension']['queue']):
+            self.assertIn(hb.step_arm(step), hb.PROFILE_ORDER)
+        self.assertEqual(hb.step_arm({'kind': 'probe'}), hb.BASELINE)
+        for bad in ({'kind': 'episode'}, {'kind': 'episode', 'arm': None}, {'kind': 'probe', 'arm': 'bare'}):
+            with self.assertRaises(ValueError):
+                hb.step_arm(bad)
+
