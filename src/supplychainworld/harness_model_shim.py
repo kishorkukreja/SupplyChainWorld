@@ -32,6 +32,7 @@ from . import eval19 as ev
 from . import llm_adapter as la
 from . import llm_adapter_v2 as lv2
 from . import nvidia_adapter as nv
+from . import sarvam_prices_advisor as sap
 from . import harness_sarvam_total as sat
 from . import sarvam_adapter_v2 as sa
 
@@ -52,16 +53,27 @@ class Plan:
     """The models a run may use. Built only through the adapters' own guards, so a bad entry cannot exist."""
 
     def __init__(self, models, *, cap_inr=sa.CAP_INR, max_requests=500, max_output_tokens=1024, length_policy=None,
-                 max_retries=3):
+                 max_retries=3, advisor_price_sha256=None):
         if not isinstance(models, (list, tuple)) or not models:
             raise PlanError('the plan needs a non-empty list of models')
         self.cap_inr, self.max_requests, self.max_retries = cap_inr, max_requests, max_retries
+        self.advisors, self.advisor_price_sha256 = set(), advisor_price_sha256
         self.length_policy = length_policy or lv2.LengthPolicy()
         self.models, self.configs, self.translation = {}, {}, {}
         for entry in models:
-            if not isinstance(entry, dict) or set(entry) - {'id', 'provider', 'translation'}:
-                raise PlanError('a model entry is {id, provider, translation?}')
+            if not isinstance(entry, dict) or set(entry) - {'id', 'provider', 'translation', 'role'}:
+                raise PlanError('a model entry is {id, provider, translation?, role?}')
             mid, provider, tr = entry.get('id'), entry.get('provider'), entry.get('translation')
+            role = entry.get('role')
+            if role not in (None, 'advisor'):
+                raise PlanError('role must be null or advisor')
+            if role == 'advisor':
+                # the advisor is priced from its own table, never from the pinned one, and only on Sarvam; the plan must state the table's hash
+                if provider != 'sarvam' or mid not in sap.ADVISOR_PRICES_INR_PER_M or len(self.advisors) >= 1:
+                    raise PlanError('the advisor must be one Sarvam model of the advisor price table %s' % sorted(sap.ADVISOR_PRICES_INR_PER_M))
+                if advisor_price_sha256 != sap.price_table_hash():
+                    raise PlanError('the plan must state the advisor price table hash (it differs or is missing)')
+                self.advisors.add(mid)
             if provider not in PROVIDERS or not isinstance(mid, str):
                 raise PlanError('provider must be one of %s and id a string' % (PROVIDERS,))
             if mid in self.models:
@@ -74,7 +86,8 @@ class Plan:
                 elif provider == 'nvidia':
                     cfg = nv.NvidiaConfig(mid, max_output_tokens=max_output_tokens, max_retries=max_retries)
                 else:
-                    cfg = sa.SarvamConfig(mid, cap_inr=cap_inr, max_output_tokens=max_output_tokens, max_retries=max_retries)
+                    cfg = sa.SarvamConfig(mid, cap_inr=cap_inr, max_output_tokens=max_output_tokens, max_retries=max_retries,
+                                          extra_prices=sap.ADVISOR_PRICES_INR_PER_M if role == 'advisor' else None)
             except (la.ModelNotAllowedError, ValueError) as exc:
                 raise PlanError('model %r refused by its adapter: %s' % (mid, exc)) from exc
             self.models[mid], self.configs[mid], self.translation[mid] = provider, cfg, tr
@@ -83,7 +96,9 @@ class Plan:
 
     def as_dict(self):
         """Machine-independent description, for the config hash and the run record."""
-        return {'models': [{'id': m, 'provider': p, 'translation': self.translation[m]} for m, p in sorted(self.models.items())],
+        return {'models': [dict({'id': m, 'provider': p, 'translation': self.translation[m]}, **({'role': 'advisor'} if m in self.advisors else {}))
+                           for m, p in sorted(self.models.items())],
+                **({'advisor_price_sha256': self.advisor_price_sha256} if self.advisors else {}),
                 'cap_inr': self.cap_inr, 'max_requests': self.max_requests, 'max_output_tokens': self.max_output_tokens,
                 'max_retries': self.max_retries, 'length_policy': self.length_policy.as_dict()}
 
@@ -148,7 +163,7 @@ class ModelShim:
         self.plan, self._keys = plan, dict(keys or {})
         self._sleep, self._clock = sleep, clock
         transports = dict(transports or {})
-        self._lock = threading.Lock()
+        self._lock = threading.RLock()
         if 'sarvam' in plan.models.values() and not ledger_dir:
             raise ValueError('a plan with a Sarvam model needs a ledger_dir: without it a restart would give the cap back')
         self._lockfile = None
@@ -176,7 +191,7 @@ class ModelShim:
         for provider in PROVIDERS:
             base = transports.get(provider) or no_transport
             if provider == 'sarvam':
-                base = sa.SarvamTransport(BillingSafeTransport(base), self.spend)
+                base = sa.SarvamTransport(BillingSafeTransport(base), self.spend, extra_prices=sap.ADVISOR_PRICES_INR_PER_M if plan.advisors else None)
             self.guards[provider] = ev.Guard(base, total_cap=plan.max_requests, sleep=sleep, clock=clock, min_interval=min_interval,
                                              ledger_path=f'{ledger_dir}/{provider}_requests.jsonl' if ledger_dir else None,
                                              private_strings=[k for k in self._keys.values() if k])
@@ -190,6 +205,7 @@ class ModelShim:
         self.request_log = []                   # one dict per logical request: timings, statuses and token counts only (never a prompt or a reply)
         self._t_start = self._clock()
         self.counts = {p: {'requests': 0, 'refused': 0, 'cut_replies': 0, 'translated': 0} for p in PROVIDERS}
+        self.advisor = {'requests': 0, 'inr': 0.0}      # advice spend, kept apart (it is also inside the Sarvam total, never added twice)
         self.usd_reported = 0.0                 # OpenRouter only, as reported; the rule is that it stays 0
 
     def close(self):
@@ -206,7 +222,8 @@ class ModelShim:
                 'nvidia': dict(self.counts['nvidia'], usd_ceiling=0.0, route=nv.ROUTE,
                                stopped=self.stopped.get('nvidia'), model_stopped=dict(self.guards['nvidia'].stopped)),
                 'sarvam': dict(self.counts['sarvam'], inr_spent=round(self.spend.spent_inr, 6), inr_cap=self.spend.cap_inr, run_allowance_inr=self.plan.cap_inr, inr_total_cap=sat.TOTAL_CAP_INR,
-                               stopped=self.stopped.get('sarvam') or self.spend.exhausted, model_stopped=dict(self.guards['sarvam'].stopped))}
+                               stopped=self.stopped.get('sarvam') or self.spend.exhausted, model_stopped=dict(self.guards['sarvam'].stopped),
+                               **({'advisor_requests': self.advisor['requests'], 'advisor_inr': round(self.advisor['inr'], 6)} if self.plan.advisors else {}))}
 
     # ---- one request
     @staticmethod
@@ -274,6 +291,24 @@ class ModelShim:
             return 502, {'error': {'message': 'shim error: ' + type(exc).__name__, 'type': 'shim_error', 'code': 502}}
 
     def _complete(self, req):
+        """One logical completion. For the advisor model the spend is measured from the ledger itself around the whole call (every retry of a cut
+        reply and any worst-case reservation included), kept apart in `self.advisor`, and the answer carries it as `usage.cost_inr` so the
+        asking side can record it per episode. It is part of the Sarvam total, never added to it a second time."""
+        if req['model'] not in self.plan.advisors:
+            return self._complete_one(req)
+        with self._lock:
+            before = self.spend.spent_inr
+            try:
+                status, body = self._complete_one(req)
+            finally:
+                spent = max(0.0, self.spend.spent_inr - before)
+                self.advisor['requests'] += 1
+                self.advisor['inr'] += spent
+            if status == 200 and isinstance(body.get('usage'), dict):
+                body['usage']['cost_inr'] = round(spent, 6)
+            return status, body
+
+    def _complete_one(self, req):
         """Run one logical completion for a validated request. Returns (status, openai_body)."""
         model = req['model']
         provider, cfg = self.plan.models[model], self.plan.configs[model]
