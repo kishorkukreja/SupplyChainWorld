@@ -62,7 +62,7 @@ def main(argv=None, *, transports=None, env=None):
     episode_fn = pe.build_episode_fn(transports, keys, Path(tempfile.mkdtemp(prefix='w', dir='/tmp')), diag_dir=CHECK / 'diagnostics')
     driver = hp.PilotRun(plan, repo=ROOT, remote=run.Remote(ROOT), episode_fn=episode_fn, reference_rows=[], ledger_path=sat.COMMITTED_LEDGER_PATH,
                          row_fn=be.row_for_decide, probe_facts_fn=be.probe_facts, resume_run_id=a.resume, ack_checkpoint=a.ack_checkpoint,
-                         ack_takeover=a.takeover, gate_fn=lambda: pilot_gate(env, plan))
+                         ack_takeover=a.takeover, gate_fn=lambda: pilot_gate(env, plan), step_check=lambda: pp.pilot_bound_ok(plan))
 
     def term(*_):
         raise KeyboardInterrupt()

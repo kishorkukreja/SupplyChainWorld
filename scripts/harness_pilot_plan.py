@@ -21,7 +21,7 @@ from supplychainworld import harness_sarvam_total as sat  # noqa: E402
 CHECK = ROOT / 'evidence' / 'harness-bare-check'
 # what the arms add to the bare-check bound files: the manager code, the episode runner, the pilot rules and driver, every decision list and skill
 PILOT_FILES = ('src/supplychainworld/harness_manager.py', 'src/supplychainworld/harness_pilot.py', 'scripts/harness_pilot_episode.py',
-               'scripts/harness_pilot_run.py', 'src/supplychainworld/harness_context.py', 'src/supplychainworld/world_mcp_v7.py',
+               'scripts/harness_pilot_run.py', 'scripts/harness_pilot_plan.py', 'src/supplychainworld/harness_context.py', 'src/supplychainworld/world_mcp_v7.py',
                'harness/pi/manager/decisions_s01.json', 'harness/pi/manager/decisions_s01_neutral.json',
                *sorted(str(p.relative_to(ROOT)) for p in (ROOT / 'harness' / 'pi' / 'manager' / 'skills').glob('*.md')))
 

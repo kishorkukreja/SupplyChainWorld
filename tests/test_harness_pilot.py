@@ -146,13 +146,18 @@ class CommittedPlan(unittest.TestCase):
     def test_only_the_pilot_plan_is_added_and_any_other_name_is_still_refused(self):
         import harness_pilot_run as launch
         from supplychainworld import harness_bare_gate as gate
-        before = set(gate.PLAN_FILES)
-        launch.register_plan()
-        self.assertEqual(set(gate.PLAN_FILES) - before - {'plan_pilot_1.json'}, set())
-        for name in ('plan.json', 'plan_followup_1.json', 'plan_gemma_deepseek_1.json'):
-            self.assertIn(name, gate.PLAN_FILES)
-        with self.assertRaises(bc.BareCheckError):
-            gate.plan_path({'SCW_BARE_PLAN': 'plan_pilot_2.json'})
+        saved = dict(gate.PLAN_FILES)
+        try:
+            before = set(gate.PLAN_FILES)
+            launch.register_plan()
+            self.assertEqual(set(gate.PLAN_FILES) - before - {'plan_pilot_1.json'}, set())
+            for name in ('plan.json', 'plan_followup_1.json', 'plan_gemma_deepseek_1.json'):
+                self.assertIn(name, gate.PLAN_FILES)
+            with self.assertRaises(bc.BareCheckError):
+                gate.plan_path({'SCW_BARE_PLAN': 'plan_pilot_2.json'})
+        finally:
+            gate.PLAN_FILES.clear()
+            gate.PLAN_FILES.update(saved)
 
 
 def fake_row(step, completed=True, scored=True, metrics=None, invalid=0):
@@ -222,6 +227,14 @@ class Driver(unittest.TestCase):
         res = json.loads(self.env.origin_file('%s/%s/result.json' % (run.RUNS_REL, claim['run_id'])))
         self.assertEqual(res['kind'], 'descriptive')
         self.assertIsNone(res['verdict'])
+
+    def test_a_pilot_file_changing_mid_run_stops_before_the_next_episode(self):
+        fake = FakeEpisodes(self.repo, inr=0.5)
+        ok = iter([True, True, False])
+        with self.assertRaises(run.RunStopped) as cm:
+            make_run(self.env, self.repo, fake, self.plan, step_check=lambda: next(ok, False)).run()
+        self.assertEqual(cm.exception.reason, 'pilot_files_changed')
+        self.assertEqual(len(fake.calls), 2)
 
     def test_the_checkpoint_pauses_when_the_first_sarvam_model_costs_over_one_and_a_half_times_its_estimate(self):
         est = self.plan['estimate']['per_model']['glm5.3-flash']

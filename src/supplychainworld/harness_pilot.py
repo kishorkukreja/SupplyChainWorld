@@ -184,11 +184,14 @@ def summarize(rows, comparisons=COMPARISONS):
 
 # ---- the driver
 class PilotRun(hbr.Run):
-    """`harness_bare_run.Run` with the arm in every step and row, a cap on what this run spends, and a descriptive result."""
+    """`harness_bare_run.Run` with the arm in every step and row, a before-every-episode check that the pilot files are unchanged, and a descriptive result.
 
-    def __init__(self, plan, **kw):
+    `run` is a copy of `Run.run` with the one extra check: a later change to `Run.run` must be mirrored here."""
+
+    def __init__(self, plan, step_check=None, **kw):
         if plan.get('schema') != SCHEMA:
             raise hbr.RunStopped('plan_schema', 'not a pilot plan')
+        self._step_check = step_check
         super().__init__(plan, **kw)
 
     @staticmethod
@@ -205,6 +208,8 @@ class PilotRun(hbr.Run):
                 if self._key(step) in done:
                     self._maybe_checkpoint(step)
                     continue
+                if self._step_check is not None and not self._step_check():
+                    raise hbr.RunStopped('pilot_files_changed', 'a decision list, skill or pilot file changed after launch')
                 self._step(step)
                 done.add(self._key(step))
                 self._maybe_checkpoint(step)
