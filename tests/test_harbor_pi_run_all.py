@@ -94,6 +94,50 @@ class EpisodeEntryPoint(unittest.TestCase):
             self.EP.run_episode('s07-sudden-5d', 'no_such_profile', 'm', 18099, 'tok', out=tempfile.mkdtemp(), harbor='/bin/true')
 
 
+class DockerUp(unittest.TestCase):
+    """`ensure_docker` with a fake docker and a fake dockerd: no real daemon is started or stopped here."""
+
+    @classmethod
+    def setUpClass(cls):
+        sp = importlib.util.spec_from_file_location('scw_docker_up', ROOT / 'scripts' / 'harbor_docker_up.py')
+        cls.DU = importlib.util.module_from_spec(sp)
+        sp.loader.exec_module(cls.DU)
+
+    class Fake:
+        def __init__(self, answers_after):
+            self.calls, self.started, self.answers_after = 0, [], answers_after
+
+        def run(self, cmd, **kw):
+            self.calls += 1
+            return type('R', (), {'returncode': 0 if self.calls > self.answers_after else 1})()
+
+        def popen(self, cmd, **kw):
+            self.started.append((cmd, kw))
+
+    def test_a_running_daemon_is_left_alone(self):
+        f = self.Fake(0)
+        self.assertEqual(self.DU.ensure_docker(run=f.run, popen=f.popen, sleep=lambda s: None), 'up')
+        self.assertEqual(f.started, [])
+
+    def test_a_dead_daemon_is_started_in_its_own_session_and_waited_for(self):
+        f = self.Fake(3)
+        self.assertEqual(self.DU.ensure_docker(run=f.run, popen=f.popen, sleep=lambda s: None, which=lambda n: '/usr/bin/dockerd'), 'started')
+        self.assertEqual(len(f.started), 1)
+        self.assertTrue(f.started[0][1]['start_new_session'])
+
+    def test_a_daemon_that_never_answers_raises_and_is_started_only_once(self):
+        f = self.Fake(10 ** 9)
+        with self.assertRaises(self.DU.DockerUnavailable):
+            self.DU.ensure_docker(wait_sec=6, run=f.run, popen=f.popen, sleep=lambda s: None, which=lambda n: '/usr/bin/dockerd')
+        self.assertEqual(len(f.started), 1)
+
+    def test_no_dockerd_installed_raises_without_starting_anything(self):
+        f = self.Fake(10 ** 9)
+        with self.assertRaises(self.DU.DockerUnavailable):
+            self.DU.ensure_docker(run=f.run, popen=f.popen, sleep=lambda s: None, which=lambda n: None)
+        self.assertEqual(f.started, [])
+
+
 if __name__ == '__main__':
     unittest.main()
 
