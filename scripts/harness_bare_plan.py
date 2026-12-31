@@ -27,11 +27,14 @@ FIRST_RUN = {'run_id': '3ed5391d2b8b', 'plan_sha256': '1f797458e1dab035c6828c141
 # the committed dry run has no entry for Flint v1.1; its request bytes are the same as Flint v1.0's (same provider, same Pi, same prompt): an ESTIMATE
 DRY_RUN_STAND_IN = {'recursive/flint-v1.1:free': 'recursive/flint-v1.0:free',
                     # the Sarvam models run through the same Pi, shim and prompt: the request bytes of DeepSeek 1017 stand in for the two new models (an ESTIMATE)
-                    'deepseekv4.1-flash-1214': 'deepseekv4.1-flash-1017', 'gemma4': 'deepseekv4.1-flash-1017'}
+                    'deepseekv4.1-flash-1214': 'deepseekv4.1-flash-1017', 'gemma4': 'deepseekv4.1-flash-1017',
+                    # the NVIDIA route runs the same Pi, shim and prompt: the request bytes of the OpenRouter Nemotron stand in for both NVIDIA models (an ESTIMATE; free either way)
+                    'nvidia/nemotron-3-ultra-550b-a55b': 'nvidia/nemotron-3-ultra-550b-a55b:free', 'qwen/qwen4-35b-a3b': 'nvidia/nemotron-3-ultra-550b-a55b:free'}
 # the eval19-5 rows whose calls and tokens stand in for a model with none: 1214 is the next checkpoint of 1017 (same API, limits and price); Gemma 4 has no
 # predecessor, so the three Sarvam models' rows are pooled. An ESTIMATE: the real call and token counts are what the run finds out.
 REF_STAND_IN = {'deepseekv4.1-flash-1214': ('deepseekv4.1-flash-1017',), 'gemma4': ('sarvam-105b', 'glm5.3-flash', 'deepseekv4.1-flash-1017')}
 GEMMA_DEEPSEEK_PLAN = CHECK / 'plan_gemma_deepseek_1.json'
+NVIDIA_PLAN = CHECK / 'plan_nvidia_1.json'
 
 
 def sha(path):
@@ -128,11 +131,11 @@ def limits(ref, models=None):
     return out
 
 
-def build(ledger_total=None, follow_up=False, gemma_deepseek=False):
+def build(ledger_total=None, follow_up=False, gemma_deepseek=False, nvidia=False):
     """`ledger_total` is the committed ledger total the plan is made from; left out it is the ledger of today. A test that rebuilds a committed
     plan passes the plan's own recorded total, because the ledger moves on after a plan is made."""
     ref = reference_rows()
-    models = bc.GEMMA_DEEPSEEK_MODELS if gemma_deepseek else bc.FOLLOW_UP_MODELS if follow_up else bc.MODELS
+    models = bc.NVIDIA_MODELS if nvidia else bc.GEMMA_DEEPSEEK_MODELS if gemma_deepseek else bc.FOLLOW_UP_MODELS if follow_up else bc.MODELS
     est = estimate(models)
     extra = {}
     if gemma_deepseek:
@@ -144,6 +147,15 @@ def build(ledger_total=None, follow_up=False, gemma_deepseek=False):
             'sarvam_prices_read': 'docs.sarvam.ai/api/getting-started/pricing, stored copy of 2026-12-31 (PROVISIONAL, excluding GST; re-read before the go)',
             'reasoning_note': 'DeepSeek 1214 reasons by default (effort high) and its reasoning tokens count toward max_tokens; the harness sends 8192, as for 1017, '
                               'so a reply can again be cut with empty content (two 1017 episodes were). Gemma 4 does not reason unless asked.'}}
+    if nvidia:
+        extra = {'models': models, 'addendum': {
+            'of_run': FIRST_RUN['run_id'], 'of_plan_sha256': FIRST_RUN['plan_sha256'],
+            'why': 'the owner chose (2026-12-31) Nemotron 3 Ultra and Qwen4 35B-A3B on the NVIDIA API catalog and said yes to building the connection for these two only, '
+                   'off by default. This is a first look: neither route has eval19-5 rows (the NVIDIA Nemotron is another host and build than the OpenRouter one of the first run, '
+                   'so it is not compared with those rows either), the first run\'s verdict stays `incomplete`. Free: no INR is spent and the USD ceiling stays 0.',
+            'route': 'nvidia-api-catalog-trial, base https://integrate.api.nvidia.com/v1, key NVIDIA_API_KEY (trial key, not billed per token)',
+            'terms_note': 'NVIDIA API Trial Terms: internal testing only; 4.2 bars distributing the models\' output; 3.3 lets NVIDIA use inputs to improve its models. So only the '
+                          'agent\'s own view is sent (never sealed or private evaluation data), results must not feed training data, and committed records hold counts and verdicts, never a prompt or a reply.'}}
     if follow_up:
         extra = {'models': models, 'follow_up': {
             'of_run': FIRST_RUN['run_id'], 'of_plan_sha256': FIRST_RUN['plan_sha256'],
@@ -160,9 +172,10 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--write')
     ap.add_argument('--follow-up', action='store_true', help='the plan for the models the first run did not test (writes plan_followup_1.json)')
+    ap.add_argument('--nvidia', action='store_true', help='the plan for the two NVIDIA-route models (no plan file is committed for it alone: the final benchmark plan will include these models)')
     ap.add_argument('--gemma-deepseek', action='store_true', help='the plan for Gemma 4 and DeepSeek 1214 (writes plan_gemma_deepseek_1.json)')
     a = ap.parse_args()
-    plan = build(follow_up=a.follow_up, gemma_deepseek=a.gemma_deepseek)
+    plan = build(follow_up=a.follow_up, gemma_deepseek=a.gemma_deepseek, nvidia=a.nvidia)
     text = json.dumps(plan, indent=1, sort_keys=True) + '\n'
     if a.write:
         Path(a.write).write_text(text)

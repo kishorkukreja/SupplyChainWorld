@@ -38,9 +38,10 @@ from urllib.parse import urlsplit
 from . import harness_bare_check as bc
 from . import harness_bare_gate as gate_mod
 
-PROVIDERS = ('openrouter', 'sarvam')
-ENDPOINTS = {'openrouter': 'https://openrouter.ai/api/v1/chat/completions', 'sarvam': 'https://api.sarvam.ai/v2/chat/completions'}
-LIVE_HOSTS = {'openrouter': 'openrouter.ai', 'sarvam': 'api.sarvam.ai'}
+PROVIDERS = ('openrouter', 'sarvam', 'nvidia')
+ENDPOINTS = {'openrouter': 'https://openrouter.ai/api/v1/chat/completions', 'sarvam': 'https://api.sarvam.ai/v2/chat/completions',
+             'nvidia': 'https://integrate.api.nvidia.com/v1/chat/completions'}
+LIVE_HOSTS = {'openrouter': 'openrouter.ai', 'sarvam': 'api.sarvam.ai', 'nvidia': 'integrate.api.nvidia.com'}
 LOOPBACK_HOSTS = ('127.0.0.1', 'localhost', '[::1]', '::1')
 MAX_REQUEST_BYTES = 2_000_000
 MAX_RESPONSE_BYTES = 4_000_000

@@ -2,7 +2,7 @@
 
 Status: PLAN. No model has been called. Merging this plan does not start the run: that needs the owner's go file for this plan's hash and the launch checks. All business numbers are PROVISIONAL, needs practitioner value.
 
-plan_sha256: `b44b5f0f2d84bf97ab4e45e5f9342d7fc213a4c3e4e818ecb04d62ada0b29583` (the hash of `evidence/harness-bare-check/plan_pilot_1.json`; the launch check compares them)
+plan_sha256: `1f85488155f7b66bec60b722facd6cd727ee0510a96f4a516d97182731cab1af` (the hash of `evidence/harness-bare-check/plan_pilot_1.json`; the launch check compares them)
 
 ## Question
 

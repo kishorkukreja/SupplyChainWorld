@@ -22,7 +22,7 @@ from supplychainworld.agent_runner_v7 import ObservableRunnerV7
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / 'src' / 'supplychainworld'
 
-MONEY_GUARDS = {'eval19', 'llm_adapter', 'llm_adapter_v2', 'sarvam_adapter', 'sarvam_adapter_v2'}
+MONEY_GUARDS = {'eval19', 'llm_adapter', 'llm_adapter_v2', 'sarvam_adapter', 'sarvam_adapter_v2', 'nvidia_adapter'}
 
 junk = st.one_of(st.none(), st.booleans(), st.integers(), st.text(max_size=20), st.lists(st.integers(), max_size=3))
 
@@ -154,7 +154,9 @@ class Independence(unittest.TestCase):
         for path in files:
             for mod in self.imports(path):
                 # the model shim reuses the money guards (adapters); nothing may reach the world, runner or checker
-                allowed = mod.startswith('harness_') or (path.name in ('harness_model_shim.py', 'harness_sarvam_total.py') and mod in MONEY_GUARDS)
+                # harness_langfuse reuses the Langfuse client and the string sanitiser from `tracing` (an export helper, not loop, world or checker code)
+                allowed = (mod.startswith('harness_') or (path.name in ('harness_model_shim.py', 'harness_sarvam_total.py') and mod in MONEY_GUARDS)
+                           or (path.name == 'harness_langfuse.py' and mod == 'tracing'))
                 self.assertTrue(allowed, (path.name, mod))
 
     def test_the_independent_checker_imports_no_harness_code(self):

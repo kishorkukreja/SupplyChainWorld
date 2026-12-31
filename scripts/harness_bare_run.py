@@ -28,7 +28,7 @@ from supplychainworld import harness_live_transport as lt  # noqa: E402
 from supplychainworld import harness_sarvam_total as sat  # noqa: E402
 
 CHECK = ROOT / 'evidence' / 'harness-bare-check'
-KEY_VARS = {'sarvam': 'SARVAM_API_KEY', 'openrouter': 'OPENROUTER_API_KEY'}
+KEY_VARS = {'sarvam': 'SARVAM_API_KEY', 'openrouter': 'OPENROUTER_API_KEY', 'nvidia': 'NVIDIA_API_KEY'}
 
 
 def keys_from_env(env=None):
