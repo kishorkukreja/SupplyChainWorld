@@ -75,15 +75,15 @@ class Stuck(unittest.TestCase):
 
 class Caps(unittest.TestCase):
     @settings(max_examples=60, deadline=None)
-    @given(st.lists(st.tuples(st.integers(1, 5), st.text(max_size=700)), max_size=20), st.sampled_from(['on_request', 'on_request_or_stuck']))
+    @given(st.lists(st.integers(1, 5), max_size=20), st.sampled_from(['on_request', 'on_request_or_stuck']))
     def test_never_more_than_the_caps_and_a_refused_call_asks_nobody(self, calls, mode):
         with tempfile.TemporaryDirectory() as d:
             ask = FakeAsk()
             adv = ha.Advisor(mode, 'glm5.3', ask, d)
             stuck_attempts = refused(1, 2) + refused(2, 2) + refused(3, 2) + refused(4, 2) + refused(5, 2)
-            for day, q in calls:
+            for day in calls:
                 before = len(ask.requests)
-                out = json.loads(adv.call({'question': q}, view(day), stuck_attempts))
+                out = json.loads(adv.call({}, view(day), stuck_attempts))
                 if not out['accepted']:
                     self.assertEqual(len(ask.requests), before)
             self.assertLessEqual(adv.answered(), ha.MAX_PER_EPISODE)
@@ -95,12 +95,12 @@ class Caps(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             ask = FakeAsk()
             adv = ha.Advisor('on_request_or_stuck', 'glm5.3', ask, d)
-            self.assertFalse(json.loads(adv.call({'question': 'what now?'}, view(), []))['accepted'])
+            self.assertFalse(json.loads(adv.call({}, view(), []))['accepted'])
             self.assertEqual(ask.requests, [])
-            self.assertTrue(json.loads(adv.call({'question': 'what now?'}, view(), refused(1, 2)))['accepted'])
+            self.assertTrue(json.loads(adv.call({}, view(), refused(1, 2)))['accepted'])
         with tempfile.TemporaryDirectory() as d:
-            self.assertTrue(json.loads(ha.Advisor('on_request', 'glm5.3', FakeAsk(), d).call({'question': 'what now?'}, view(), []))['accepted'])
-            self.assertFalse(json.loads(ha.Advisor('off', 'glm5.3', FakeAsk(), d).call({'question': 'x'}, view(), refused(1, 2)))['accepted'])
+            self.assertTrue(json.loads(ha.Advisor('on_request', 'glm5.3', FakeAsk(), d).call({}, view(), []))['accepted'])
+            self.assertFalse(json.loads(ha.Advisor('off', 'glm5.3', FakeAsk(), d).call({}, view(), refused(1, 2)))['accepted'])
 
     @settings(max_examples=60, deadline=None)
     @given(st.one_of(st.none(), st.integers(), st.text(max_size=5), st.lists(st.text(max_size=3), max_size=2),
@@ -114,36 +114,65 @@ class Caps(unittest.TestCase):
 
 
 class NoLeak(unittest.TestCase):
-    def test_the_request_holds_the_view_and_the_question_only(self):
-        req = ha.build_request(view(), 'Should I expedite?', 'glm5.3', fixture_id='s09-sudden-5d')
+    def test_the_request_holds_the_view_the_refusal_lines_and_a_fixed_question_only(self):
+        req = ha.build_request(view(), ['day 1, release_production refused: a fixed rule sentence'], 'glm5.3', fixture_id='s09-sudden-5d')
         self.assertEqual(set(req), {'model', 'temperature', 'max_tokens', 'stream', 'messages'})
         self.assertEqual([m['role'] for m in req['messages']], ['system', 'user'])
         self.assertNotIn('tools', req)
         self.assertEqual(req['max_tokens'], ha.MAX_OUTPUT_TOKENS)
+        self.assertIn(ha.QUESTION, req['messages'][1]['content'])
 
     @settings(max_examples=40)
     @given(st.sampled_from(sorted(HIDDEN_KEYS)))
-    def test_a_hidden_key_in_the_view_or_the_question_is_not_sent(self, key):
+    def test_a_hidden_key_in_the_view_or_a_refusal_line_is_not_sent(self, key):
         with self.assertRaises(ha.AdvisorError):
-            ha.build_request({'clock': {'current_day': 1}, key: 1}, 'ok?', 'glm5.3')
+            ha.build_request({'clock': {'current_day': 1}, key: 1}, [], 'glm5.3')
         with self.assertRaises(ha.AdvisorError):
-            ha.build_request(view(), 'what about %s?' % key, 'glm5.3')
+            ha.build_request(view(), ['mentions %s' % key], 'glm5.3')
 
-    def test_the_fixture_name_is_not_sent_and_over_long_text_is_refused(self):
+    def test_the_fixture_name_is_not_sent_and_an_oversized_state_is_refused(self):
         with self.assertRaises(ha.AdvisorError):
-            ha.build_request(view(), 'is s09-sudden-5d hard?', 'glm5.3', fixture_id='s09-sudden-5d')
+            ha.build_request(view(), ['s09-sudden-5d'], 'glm5.3', fixture_id='s09-sudden-5d')
         with self.assertRaises(ha.AdvisorError):
-            ha.build_request(view(), 'x' * (ha.MAX_QUESTION_CHARS + 1), 'glm5.3')
-        with self.assertRaises(ha.AdvisorError):
-            ha.build_request({'blob': 'y' * ha.MAX_VIEW_CHARS}, 'ok?', 'glm5.3')
+            ha.build_request({'blob': 'y' * ha.MAX_VIEW_CHARS}, [], 'glm5.3')
 
     def test_a_real_session_view_sends_clean(self):
         s = w9.WorldSessionV9(FIXTURE)
         s.call('advance_day', {})
-        req = ha.build_request(s._runner.view(), 'what now?', 'glm5.3', fixture_id=FIXTURE['fixture_id'])
+        req = ha.build_request(s._runner.view(), [], 'glm5.3', fixture_id=FIXTURE['fixture_id'])
         text = json.dumps(req)
         for k in HIDDEN_KEYS:
             self.assertNotIn('"%s"' % k, text)
+
+    @settings(max_examples=60)
+    @given(st.lists(st.fixed_dictionaries({'day': st.integers(1, 5), 'tool': st.sampled_from(['commit_recovery', 'release_production', 'read_state']),
+                                           'accepted': st.booleans(), 'reason': st.text(max_size=400),
+                                           'arguments': st.dictionaries(st.text(max_size=4), st.text(max_size=20), max_size=3)}), max_size=12))
+    def test_refusal_lines_carry_only_the_reason_text_capped_and_never_the_arguments(self, attempts):
+        lines = ha.refusal_lines(attempts)
+        self.assertLessEqual(len(lines), ha.MAX_REFUSALS_SENT)
+        args_text = {v for a in attempts for v in a['arguments'].values() if len(v) > 8}
+        for line in lines:
+            self.assertLessEqual(len(line), ha.MAX_REASON_CHARS + 60)
+            for v in args_text:
+                if v not in json.dumps([a['reason'] for a in attempts]):
+                    self.assertNotIn(v, line)
+
+    def test_nothing_the_asking_model_wrote_reaches_the_advisor_through_the_real_session(self):
+        marker = 'ZQXJ-model-wrote-this'
+        seen = FakeAsk()
+        with tempfile.TemporaryDirectory() as d:
+            s = hv9.HookedWorldSessionV9(FIXTURE, d, advisor=ha.Advisor('on_request', 'glm5.3', seen, d), hooks_before=True, domain_tools=True)
+            s.call('read_state', {})
+            s.call('commit_recovery', {'choice': marker, 'quantity': 5})            # a refused call carrying the marker
+            s.call('commit_recovery', {'choice': 'expedite', 'quantity': 10 ** 9, 'action_id': marker})
+            s.call('release_production', {'quantity': -1, marker: marker})
+            self.assertTrue(json.loads(s.call('ask_advisor', {}))['accepted'])
+            self.assertEqual(len(seen.requests), 1)
+            self.assertNotIn(marker, json.dumps(seen.requests[0]))
+            self.assertIn('refused', seen.requests[0]['messages'][1]['content'])
+            self.assertNotIn(marker, (Path(d) / ha.ADVICE_FILE).read_text())
+            self.assertFalse(json.loads(s.call('ask_advisor', {'question': marker}))['accepted'])      # no argument is taken
 
 
 class Injection(unittest.TestCase):
@@ -158,7 +187,7 @@ class Injection(unittest.TestCase):
                                              domain_tools=True)
                 s.call('read_state', {})
                 before = json.dumps(s.episode(), sort_keys=True)
-                out = json.loads(s.call('ask_advisor', {'question': 'help'}))
+                out = json.loads(s.call('ask_advisor', {}))
                 self.assertTrue(out['accepted'])
                 advice = out['data']['advice']
                 self.assertTrue(advice.startswith(ha.WRAP))
@@ -171,18 +200,18 @@ class Injection(unittest.TestCase):
         for bad in ('', '   \n', None, 5):
             with tempfile.TemporaryDirectory() as d:
                 adv = ha.Advisor('on_request', 'glm5.3', FakeAsk(bad), d)
-                self.assertFalse(json.loads(adv.call({'question': 'x'}, view(), []))['accepted'])
+                self.assertFalse(json.loads(adv.call({}, view(), []))['accepted'])
                 self.assertEqual(adv.answered(), 0)
 
 
 class Restart(unittest.TestCase):
     def test_counts_and_record_survive_a_restart(self):
         with tempfile.TemporaryDirectory() as d:
-            ha.Advisor('on_request', 'glm5.3', FakeAsk(), d).call({'question': 'one'}, view(1), [])
+            ha.Advisor('on_request', 'glm5.3', FakeAsk(), d).call({}, view(1), [])
             again = ha.Advisor('on_request', 'glm5.3', FakeAsk(), d)
             self.assertEqual(again.answered(), 1)
-            self.assertFalse(json.loads(again.call({'question': 'two'}, view(1), []))['accepted'])      # same day
-            self.assertTrue(json.loads(again.call({'question': 'two'}, view(2), []))['accepted'])
+            self.assertFalse(json.loads(again.call({}, view(1), []))['accepted'])      # same day
+            self.assertTrue(json.loads(again.call({}, view(2), []))['accepted'])
             rec = [json.loads(x) for x in (Path(d) / ha.ADVICE_FILE).read_text().splitlines()]
             self.assertEqual([r['n'] for r in rec], [1, 2])
             self.assertEqual(rec[0]['model'], 'glm5.3')
@@ -200,7 +229,7 @@ class Unavailable(unittest.TestCase):
         for opener in (lambda req, timeout=0: Boom(),):
             with tempfile.TemporaryDirectory() as d:
                 adv = ha.Advisor('on_request', 'glm5.3', ha.ShimAdvisor('http://127.0.0.1:9', 'tok', opener=opener), d)
-                out = json.loads(adv.call({'question': 'x'}, view(), []))
+                out = json.loads(adv.call({}, view(), []))
                 self.assertFalse(out['accepted'])
                 self.assertEqual(adv.answered(), 0)
                 self.assertNotIn('tok', json.dumps(out))
@@ -260,7 +289,7 @@ class EndToEnd(unittest.TestCase):
                          {'jsonrpc': '2.0', 'id': 2, 'method': 'tools/list'}]
                 i = 3
                 for tool, a in [('read_state', {}), ('release_production', {'quantity': 0}), ('release_production', {'quantity': -1}),
-                                ('ask_advisor', {'question': 'My releases are refused; what should I do?'}), ('ask_advisor', {'question': 'again?'}),
+                                ('ask_advisor', {}), ('ask_advisor', {}),
                                 ('advance_day', {'days': 9})]:
                     calls.append({'jsonrpc': '2.0', 'id': i, 'method': 'tools/call', 'params': {'name': tool, 'arguments': a}})
                     i += 1

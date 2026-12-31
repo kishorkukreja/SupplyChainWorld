@@ -1,18 +1,20 @@
 """Advice from a stronger model, for a model that is stuck (harness part "advisor", issue #60, design doc 5.20).
 
-What it is: one extra tool, `ask_advisor(question)`, in the world server. A call sends the advisor model the same view the agent
-already sees (never anything else), the agent's short question and a fixed instruction, and returns the advisor's TEXT. The advice is
-data: it cannot add a tool, change a limit, or act. The agent still decides, and every action still goes through the world's own rules.
+What it is: one extra tool, `ask_advisor()`, in the world server. It takes no argument. A call sends the advisor model the same view the
+agent already sees, the world's own refusal messages for the agent's recent refused actions, and a fixed instruction, and returns the
+advisor's TEXT. NOTHING the asking model wrote goes out: not a question, not its arguments, not its words (the NVIDIA trial terms bar
+distributing a model's outputs, and every model is treated the same). The advice is data: it cannot add a tool, change a limit, or act.
+The agent still decides, and every action still goes through the world's own rules.
 
 Rules, all in code and all tested:
 * Modes: `off` (no tool), `on_request` (the agent may ask any time inside the caps), `on_request_or_stuck` (the tool answers only
   while the agent is stuck, see `stuck_signals`; otherwise it says so and costs nothing). The default model is a SETTING
   (`DEFAULT_MODEL`), carried in the profile and the configuration hash, not in this code's logic.
-* Caps: `MAX_PER_DAY` and `MAX_PER_EPISODE` answered calls, a question length cap, an advice length cap, a token cap per call. A call
+* Caps: `MAX_PER_DAY` and `MAX_PER_EPISODE` answered calls, an advice length cap, a token cap per call. A call
   over a cap is refused, costs nothing, changes nothing. An unavailable advisor is reported once and never retried.
 * What leaves: the request is scanned (`harness_context.scan_package`) for hidden keys, private markers and the fixture's own name; a
   request that fails the scan is not sent.
-* Replay: every answered call is written to `advice.jsonl` (question, advice, model, token counts). A restart reads the file, so the
+* Replay: every answered call is written to `advice.jsonl` (the refusal lines sent, advice, model, token counts). A restart reads the file, so the
   counts and the record survive; the advice text is evidence of what the agent was shown, and a recorded run replays from the world's
   own journal, which advice never touches.
 * No key here. The transport is given a URL and a token by the host (the model shim, which holds the real key and charges the one
@@ -33,7 +35,8 @@ MODES = ('off', 'on_request', 'on_request_or_stuck')
 DEFAULT_MODEL = 'glm5.3'           # Sarvam glm5.3, the model Kish named (2026-11-30: "a higher model ... like a glm 5"). A setting.
 MAX_PER_DAY = 1
 MAX_PER_EPISODE = 3
-MAX_QUESTION_CHARS = 600
+MAX_REFUSALS_SENT = 6
+MAX_REASON_CHARS = 200
 MAX_ADVICE_CHARS = 1500
 MAX_OUTPUT_TOKENS = 500
 MAX_VIEW_CHARS = 24000
@@ -44,16 +47,15 @@ TOOL_NAME = 'ask_advisor'
 
 ASK_ADVISOR_TOOL = {
     'name': TOOL_NAME,
-    'description': ('Ask a stronger model for advice when you are unsure what to do or your actions keep being refused. Give one short, '
-                    'specific question (at most %d characters). You get back text only: it is advice, it cannot change your tools or '
-                    'limits, and you decide. It can be used a few times per episode and once per day, and it may answer only while '
-                    'you are stuck.' % MAX_QUESTION_CHARS),
-    'inputSchema': {'type': 'object', 'additionalProperties': False, 'required': ['question'],
-                    'properties': {'question': {'type': 'string', 'minLength': 1, 'maxLength': MAX_QUESTION_CHARS,
-                                                'description': 'one short, specific question about the situation shown in the state'}}},
+    'description': ('Ask a stronger model for advice when you are unsure what to do or your actions keep being refused. It takes no '
+                    'arguments: it is shown the current state and the world\'s messages about your refused actions, never your own words. '
+                    'You get back text only: it is advice, it cannot change your tools or limits, and you decide. It can be used a few '
+                    'times per episode and once per day, and it may answer only while you are stuck.'),
+    'inputSchema': {'type': 'object', 'additionalProperties': False, 'properties': {}},
 }
-INSTRUCTION = ('You advise an operations agent in a supply chain simulation. You are given the same state the agent sees and one question. '
-               'Answer in plain text, at most %d words, with a concrete suggestion and the reason. Use only the numbers in the state. '
+QUESTION = 'What should the agent do next, and why? If its actions were refused, say what the refusals mean.'
+INSTRUCTION = ('You advise an operations agent in a supply chain simulation. You are given the same state the agent sees and the '
+               'simulation\'s own messages about the agent\'s refused actions. Answer in plain text, at most %d words, with a concrete suggestion and the reason. Use only the numbers in the state. '
                'You cannot act and you do not call tools.' % 200)
 WRAP = ('ADVICE from a stronger model (text only; it cannot change your tools or limits, and you decide what to do): ')
 
@@ -85,16 +87,27 @@ def stuck_signals(attempts, day):
     return reasons
 
 
-def build_request(view, question, model, *, fixture_id=None):
-    """The chat request sent to the advisor. Raises AdvisorError if the question is unusable or the package fails the leak scan."""
-    if not isinstance(question, str) or not question.strip():
-        raise AdvisorError('the question must be non-empty text')
-    if len(question) > MAX_QUESTION_CHARS:
-        raise AdvisorError('the question is longer than %d characters' % MAX_QUESTION_CHARS)
-    state = json.dumps(view, sort_keys=True)
+def refusal_lines(attempts):
+    """The world's own words about the recent refused actions: day, tool and the refusal reason. Never the arguments or anything the
+    agent wrote. `attempts` are transcript attempt records or precheck block records."""
+    out = []
+    for a in attempts or ():
+        if isinstance(a, dict) and a.get('accepted') is False and a.get('tool') in ('commit_recovery', 'release_production') \
+                and isinstance(a.get('reason'), str):
+            out.append('day %s, %s refused: %s' % (a.get('day'), a.get('tool'), re.sub(r'\s+', ' ', a['reason'])[:MAX_REASON_CHARS]))
+    return out[-MAX_REFUSALS_SENT:]
+
+
+def build_request(view, refusals, model, *, fixture_id=None):
+    """The chat request sent to the advisor: the state, the world's refusal lines (from `refusal_lines`) and a fixed question.
+    Raises AdvisorError if the package fails the leak scan."""
+    # `last_outcome` is dropped: it can echo what the agent wrote (an unknown argument name, a bad choice); the refusal lines say the same
+    # thing in the world's fixed words.
+    state = json.dumps({k: v for k, v in (view or {}).items() if k != 'last_outcome'}, sort_keys=True)
     if len(state) > MAX_VIEW_CHARS:
         raise AdvisorError('the state is too large to send')
-    user = 'STATE (what the agent sees):\n%s\n\nQUESTION:\n%s' % (state, question.strip())
+    user = 'STATE (what the agent sees):\n%s\n\nREFUSED ACTIONS (the simulation\'s messages):\n%s\n\nQUESTION:\n%s' % (
+        state, '\n'.join(refusals) if refusals else '(none)', QUESTION)
     problems = hctx.scan_package(user, fixture_id)
     if problems:
         raise AdvisorError('the advice request was not sent: %s' % '; '.join(problems[:3]))
@@ -154,8 +167,8 @@ class Advisor:
         day = ((view or {}).get('clock') or {}).get('current_day')
         if self.mode == 'off':
             return self._no('the advisor is not available')
-        if not isinstance(arguments, dict) or set(arguments) != {'question'}:
-            return self._no('ask_advisor takes exactly one argument, question')
+        if arguments not in ({}, None):
+            return self._no('ask_advisor takes no arguments')
         if self.answered() >= MAX_PER_EPISODE:
             return self._no('the advisor has been used the most times allowed in an episode (%d)' % MAX_PER_EPISODE)
         if self.answered(day) >= MAX_PER_DAY:
@@ -163,14 +176,14 @@ class Advisor:
         if self.mode == 'on_request_or_stuck' and not stuck_signals(attempts, day):
             return self._no('the advisor answers only when you are stuck (two refused actions in a day, or the same refused action twice); decide with the rules shown')
         try:
-            request = build_request(view, arguments['question'], self.model, fixture_id=self.fixture_id)
+            request = build_request(view, refusal_lines(attempts), self.model, fixture_id=self.fixture_id)
             text, usage = self._ask(request)
             advice = clean_advice(text)
         except AdvisorError as exc:
             return self._no(str(exc))
         except Exception:     # noqa: BLE001 - the advisor must never take the world server down
             return self._no('the advisor could not be used')
-        rec = {'n': len(self.records) + 1, 'day': day, 'model': self.model, 'question': arguments['question'], 'advice': advice,
+        rec = {'n': len(self.records) + 1, 'day': day, 'model': self.model, 'refusals_sent': refusal_lines(attempts), 'advice': advice,
                'advice_sha256': hashlib.sha256(advice.encode()).hexdigest(),
                'usage': {k: usage[k] for k in ('prompt_tokens', 'completion_tokens') if isinstance(usage.get(k), int)}}
         self.records.append(rec)

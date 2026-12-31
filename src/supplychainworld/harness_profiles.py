@@ -91,10 +91,10 @@ def advisor_config(name, override=None):
     if model is None:
         return None
     return {'mode': _spec(name)['switches']['advisor'], 'model': model, 'default_model': hadv.DEFAULT_MODEL,
-            'caps': {'per_day': hadv.MAX_PER_DAY, 'per_episode': hadv.MAX_PER_EPISODE, 'question_chars': hadv.MAX_QUESTION_CHARS,
+            'caps': {'per_day': hadv.MAX_PER_DAY, 'per_episode': hadv.MAX_PER_EPISODE, 'refusals_sent': hadv.MAX_REFUSALS_SENT, 'reason_chars': hadv.MAX_REASON_CHARS,
                      'advice_chars': hadv.MAX_ADVICE_CHARS, 'output_tokens': hadv.MAX_OUTPUT_TOKENS, 'view_chars': hadv.MAX_VIEW_CHARS},
             'stuck_rule': {'refused_today': hadv.REFUSED_TODAY_TO_BE_STUCK, 'same_refusal_repeats': hadv.REPEAT_REFUSAL_TO_BE_STUCK},
-            'instruction_sha256': hc.sha256_text(hadv.INSTRUCTION), 'wrap_sha256': hc.sha256_text(hadv.WRAP)}
+            'instruction_sha256': hc.sha256_text(hadv.INSTRUCTION), 'question_sha256': hc.sha256_text(hadv.QUESTION), 'wrap_sha256': hc.sha256_text(hadv.WRAP)}
 
 
 def config_for(name, advisor_model=None):

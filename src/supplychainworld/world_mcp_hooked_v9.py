@@ -18,6 +18,7 @@ from . import harness_precheck as hp
 from . import world_mcp_hooked as hooked
 from . import world_mcp_v8 as v8
 from . import world_mcp_v9 as w9
+from .agent_runner_v9 import RULES_V9, rule_for_reason_v9
 
 
 class HookedWorldSessionV9(hooked.HookedWorldSession, w9.WorldSessionV9):
@@ -34,9 +35,17 @@ class HookedWorldSessionV9(hooked.HookedWorldSession, w9.WorldSessionV9):
         if tool == ha.TOOL_NAME and self.advisor is not None:
             if self.halted:
                 return super().call(tool, arguments)
-            attempts = list(self.episode()['transcript']['attempts'])
+            # What the advisor may see of a refusal is the world's own FIXED rule sentence for it, never the refusal text itself (which
+            # could echo what the agent wrote) and never the arguments. A refusal with no mapped rule is just "refused".
+            attempts = []
+            for a in self.episode()['transcript']['attempts']:
+                if a.get('accepted') is False and isinstance(a.get('reason'), str):
+                    rule = rule_for_reason_v9(a['reason'])
+                    attempts.append({'day': a.get('day'), 'tool': a.get('tool'), 'accepted': False,
+                                     'arguments': a.get('arguments'), 'reason': RULES_V9.get(rule, 'refused by the world') if rule else 'refused by the world'})
             if self.blocked is not None:       # a call the precheck refused is a refused action too, though it never reached the world
-                attempts += [{'day': r.get('day'), 'tool': r.get('tool'), 'arguments': r.get('arguments'), 'accepted': False}
+                attempts += [{'day': r.get('day'), 'tool': r.get('tool'), 'arguments': r.get('arguments'), 'accepted': False,
+                              'reason': 'refused by the pre-check rule %s' % str(r.get('rule'))[:60]}
                              for r in self.blocked.records() if not r.get('passed_through')]
             return self.advisor.call(arguments, self._runner.view(), attempts)
         return super().call(tool, arguments)
