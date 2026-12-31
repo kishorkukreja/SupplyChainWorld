@@ -365,7 +365,8 @@ def scenario_benchmark(base, probes=False):
         eps = [r for r in rows if r['kind'] == 'episode']
         ok &= report('the model that never calls a tool failed both ways and was set aside, nobody took its place', 'nemotron' in ex and 'qwen4' not in ex and not [r for r in eps if 'nemotron' in r['model']], ex)
         ok &= report('each of those two models had a probe and a translated retry probe', {m: len([r for r in rows if r['kind'] == 'probe' and m in r['model']]) for m in ('nemotron', 'qwen4')} == {'nemotron': 2, 'qwen4': 2})
-        ok &= report('the JSON-in-text model passed through the translator, and its episodes ran in both profiles', len([r for r in eps if 'qwen4' in r['model']]) == 30 and all(r.get('translation') == 'json_in_text' for r in eps if 'qwen4' in r['model']))
+        qp = [(r.get('translation'), r.get('verdict')) for r in rows if r['kind'] == 'probe' and 'qwen4' in r['model']]
+        ok &= report('the JSON-in-text model failed plain, passed through the translator, and then ran all 30 episodes to their end', qp == [(None, 'retry_translated'), ('json_in_text', 'pass')] and len([r for r in eps if 'qwen4' in r['model'] and (r.get('row') or {}).get('completed') is True]) == 30, str(qp))
         ok &= report('the six-model plan still ran every other model in both profiles', len([r for r in eps if not any(m in r['model'] for m in ('nemotron',))]) == 150)
     else:
         ok &= report('every model passed its probe', not (state or {}).get('excluded'), str((state or {}).get('excluded')))
