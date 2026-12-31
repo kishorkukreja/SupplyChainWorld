@@ -64,9 +64,10 @@ def main(argv=None):
     ap.add_argument('--world-version', default='v07', choices=sorted(build.WORLD_VERSIONS))
     ap.add_argument('--out', default=None)
     ap.add_argument('--harbor', default=os.environ.get('SCW_HARBOR_BIN') or shutil.which('harbor'))
-    ap.add_argument('--standin', default='play', choices=('play', 'idle', 'cover'))
+    ap.add_argument('--standin', default='play', choices=('play', 'idle', 'cover', 'slow'))
     ap.add_argument('--fixture', action='append')
     ap.add_argument('--profile', default=None, help='harness profile (default: the standard one)')
+    ap.add_argument('--advisor-model', default=None, help='replace the profile\'s advisor model (the rehearsal uses one the stand-in Sarvam table knows)')
     a = ap.parse_args(argv)
     if not a.harbor:
         print('harbor command not found (pass --harbor or set SCW_HARBOR_BIN)', file=sys.stderr)
@@ -80,7 +81,7 @@ def main(argv=None):
         if a.fixture and fixture['fixture_id'] not in a.fixture:
             continue
         dockerup.ensure_docker()
-        task = build.build_task(a.world_version, fixture, out / 'tasks', True, a.profile)
+        task = build.build_task(a.world_version, fixture, out / 'tasks', True, a.profile, a.advisor_model)
         env = dict(os.environ, SCW_STANDIN=a.standin, SCW_REPO_ROOT=str(ROOT), SCW_SOCKET_DIR=str(sock),
                    PYTHONPATH=os.pathsep.join([str(task), str(ROOT / 'src')]))
         subprocess.run([a.harbor, 'run', '-p', str(task), '--agent', 'pi_harness_agent:PiHarnessAgent', '-o', str(out / 'jobs')],

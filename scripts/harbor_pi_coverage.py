@@ -5,7 +5,7 @@ parts that this run cannot exercise. Evidence comes from files the harness wrote
 file, the world's record) and from the host-side counts of what the harness put in prompts and how each tool call was answered. No text of any
 prompt or reply is kept. A part with no evidence is reported `fired: False`, never assumed.
 
-Parts: manager (decisions asked), plan (a plan written and shown in later prompts), skills (notes in a decision prompt), hook_after, hook_day_end,
+Parts (advisor and whatif only in profiles that offer those tools): manager (decisions asked), plan (a plan written and shown in later prompts), skills (notes in a decision prompt), hook_after, hook_day_end,
 hook_before (a blocked attempt), calculators (a calc tool answered). Not exercisable from tools: hook_error (fires only on an internal world fault,
 so a model cannot trigger it; it has its own tests in test_harness_hooks).
 """
@@ -49,6 +49,15 @@ def coverage(trial_dir):
         'hook_before': {'fired': bool(blocked), 'evidence': {'blocked_attempts': len(blocked), 'rules': sorted({b.get('rule') for b in blocked if isinstance(b, dict)} - {None})}},
         'calculators': {'fired': bool(calc), 'evidence': calc},
     }
+    declared = set(seen.get('declared') or [])
+    if 'ask_advisor' in declared:                  # parts that only some profiles have are expected only where their tool was offered to the model
+        advice = _lines(world / 'advice.jsonl')
+        out['advisor'] = {'fired': bool(advice) and (results.get('ask_advisor') or {}).get('answered', 0) > 0,
+                          'evidence': {'answers_recorded': len(advice), 'model': sorted({a.get('model') for a in advice if isinstance(a, dict)} - {None}),
+                                       'advisor_requests_at_shim': seen.get('advisor_requests')}}
+    if 'calc_whatif' in declared:
+        r = results.get('calc_whatif') or {}
+        out['whatif'] = {'fired': r.get('answered', 0) > 0, 'evidence': {'answered': r.get('answered', 0), 'refused': r.get('refused', 0)}}
     return {'parts': out, 'not_exercisable': NOT_EXERCISABLE, 'all_fired': all(v['fired'] for v in out.values())}
 
 

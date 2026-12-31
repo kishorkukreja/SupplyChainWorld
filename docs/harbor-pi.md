@@ -95,3 +95,26 @@ A later scenario (S02) is the same kind of row: its session class, checker, fixt
 No live model, no Gemma or NVIDIA route. The adviser model and what-if tools are not in the profiles yet; they arrive as profile changes, and the container picks
 them up because it builds from the profile (a module imported only inside a function must be added to `AGENT_LAZY` in the build script). CI runs the structure,
 property and fuzz tests but skips the container tests unless `harbor`, Docker and npm are present.
+
+## Final profile in the container: full_v3_v9 (advisor and what-if)
+
+The v0.9 task now defaults to `full_v3_v9` (manager, start plan, skills, four hooks, calculators, advice on request, `calc_whatif`). The advisor call
+goes from the world server (root, in the container) over the container's loopback relay to the host model shim, so the container holds no key. The task
+builder writes `options.json` with `advisor: true`; the agent step writes the shim address and token into root-only `/opt/scw/advisor.env`; the world daemon
+reads it when the first connection arrives and gives it to its child server only. The agent user cannot read it. `--advisor-model` replaces the profile's
+advisor model for a rehearsal.
+
+The advisor is `glm5.3`, priced from the separate advisor table (PR 157). The stand-in plan lists it as `{'id': 'glm5.3', 'provider': 'sarvam', 'role': 'advisor'}`
+with the table's hash, behind a throwaway Sarvam ledger, so the committed project ledger is never touched. The first rehearsal showed one trap: with a
+run allowance of INR 1 the shim refuses the advisor call (402) because its worst-case price passes the allowance; the stand-in uses INR 100 of a throwaway ledger.
+
+Recorded: `evidence/harbor-pi-full-v3-v9/cover/` (five cases, every part fired incl. advisor and what-if, checker reward 1, sealed). Not exercised: the error hook.
+This shows the parts work inside the container, not that they help a model.
+
+## Episode time limit and Harbor log (for the benchmark runner)
+
+The in-container driver now enforces `timeout_sec` as a limit on the WHOLE episode (it was only per Pi call). At the limit it writes `pi_result.json` with
+`stop: "time_limit: episode over N s"` and exits; a crash writes `stop: "driver_error: ..."`. So a too-slow model leaves a driver stop (the model's own
+result, graded by the checker as incomplete) and is not mistaken for a lost run. The host's exec backstop is `limit + 120` s. `run_episode` also writes
+`harbor_run.json` under `out` (return code, stderr and stdout tails with the token removed; a hang is recorded as `timed_out_after_sec`) and returns
+`harbor_returncode` and `harbor_run`. Tested with a stand-in that sleeps (`SCW_STANDIN=slow`) in a real container.

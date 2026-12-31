@@ -36,12 +36,32 @@ WORLD_VERSIONS = {
         'session': ('world_mcp_v9', 'WorldSessionV9'),
         'verifier_entry': 'dynamic_verifier_v9',
         'fixture_file': 'fixtures/dynamic/v0.9/scenarios.json',
-        'profiles': ('full_v1_v9', 'pi_bare_v9'),
+        'profiles': ('full_v3_v9', 'full_v2_v9', 'full_v2_stuck_v9', 'full_v1_v9', 'pi_bare_v9'),    # the first that exists is the default
     },
 }
 AGENT_ENTRY = 'harness_managed_episode'       # the agent side of an episode; its import closure holds no world code (a test checks)
-AGENT_LAZY = ['harness_domain', 'harness_hooks']       # imported inside a function by harness_config, so the import scan misses them; both are stdlib-only
 MAX_DECISIONS_PER_DAY = 12
+
+
+def lazy_imports(mods):
+    """Package modules that `mods` import INSIDE a function (the import scan in a child process never runs those functions), followed
+    transitively. Found by reading the source, so a new lazy import in a harness module is picked up without an edit here."""
+    import ast
+    found, todo = set(mods), list(mods)
+    while todo:
+        tree = ast.parse((SRC / (todo.pop() + '.py')).read_text())
+        for node in ast.walk(tree):
+            if isinstance(node, ast.ImportFrom) and node.level == 1 and node.module is None:
+                names = [a.name for a in node.names]
+            elif isinstance(node, ast.ImportFrom) and node.level == 1 and node.module:
+                names = [node.module]
+            else:
+                continue
+            for n in names:
+                if (SRC / (n + '.py')).exists() and n not in found:
+                    found.add(n)
+                    todo.append(n)
+    return found
 
 
 def case_alias(fixture_id):
@@ -87,16 +107,17 @@ def fixtures(version):
     return json.loads((ROOT / WORLD_VERSIONS[version]['fixture_file']).read_text())['fixtures']
 
 
-def build_task(version, fixture, out, with_pi_modules=True, profile=None):
+def build_task(version, fixture, out, with_pi_modules=True, profile=None, advisor_model=None):
     sys.path.insert(0, str(ROOT / 'src'))
     from supplychainworld import harness_profiles as hprof
     cfg = WORLD_VERSIONS[version]
-    profile = profile or cfg['profiles'][0]
-    if profile not in cfg['profiles']:
+    known = [p for p in cfg['profiles'] if p in hprof.names()]      # a profile this checkout does not have yet is not offered
+    profile = profile or known[0]
+    if profile not in known:
         if profile in hprof.names():
-            raise ValueError('profile %s does not belong to world version %s (use one of %s)' % (profile, version, ', '.join(cfg['profiles'])))
+            raise ValueError('profile %s does not belong to world version %s (use one of %s)' % (profile, version, ', '.join(known)))
         raise hprof.UnknownProfile('no profile named %r' % (profile,))
-    server_args = hprof.world_server_args(profile, fixture['fixture_id'], '/opt/scw/out')
+    server_args = hprof.world_server_args(profile, fixture['fixture_id'], '/opt/scw/out', *( (advisor_model,) if advisor_model else () ))
     server_module = server_args[1].split('.', 1)[1]
     alias = case_alias(fixture['fixture_id'])
     agent_server_args = [alias if a == fixture['fixture_id'] else a for a in server_args]     # the agent folder never holds the case name
@@ -121,10 +142,12 @@ def build_task(version, fixture, out, with_pi_modules=True, profile=None):
     for extra in ('fixtures/dynamic/v0.7/scenarios.json',):       # a later world version imports the earlier worlds, which read their own fixtures
         if cfg['fixture_file'] != extra:
             _copy(ROOT / extra, world / extra)
-    (world / 'options.json').write_text(json.dumps({'fixture_id': fixture['fixture_id'], 'profile': profile, 'server_args': server_args}, indent=1) + '\n')
+    advisor_on = '--advisor' in server_args and server_args[server_args.index('--advisor') + 1] != 'off'
+    (world / 'options.json').write_text(json.dumps({'fixture_id': fixture['fixture_id'], 'profile': profile, 'server_args': server_args,
+                                                    'advisor': advisor_on}, indent=1) + '\n')
     # agent (readable by the agent user)
     agent = task / 'environment' / 'agent'
-    for mod in sorted(set(closure(AGENT_ENTRY)) | set(AGENT_LAZY)):
+    for mod in sorted(lazy_imports(set(closure(AGENT_ENTRY)))):
         _copy(SRC / (mod + '.py'), agent / 'src' / 'supplychainworld' / (mod + '.py'))
     _copy(SRC / '__init__.py', agent / 'src' / 'supplychainworld' / '__init__.py')
     for f in ('package.json', 'package-lock.json'):
@@ -204,6 +227,7 @@ def main(argv=None):
     ap.add_argument('--world-version', default='v07', choices=sorted(WORLD_VERSIONS))
     ap.add_argument('--fixture', action='append', help='fixture id (default: every fixture of the version)')
     ap.add_argument('--profile', default=None, help='harness profile (default: the standard one for the world version)')
+    ap.add_argument('--advisor-model', default=None, help='replace the profile\'s advisor model (a setting of the run plan)')
     ap.add_argument('--out', default=None)
     ap.add_argument('--skip-pi-modules', action='store_true', help='structure only (no 170 MB of Pi packages); the image will not run')
     a = ap.parse_args(argv)
@@ -213,7 +237,7 @@ def main(argv=None):
         print('no such fixture', file=sys.stderr)
         return 2
     for f in chosen:
-        print(build_task(a.world_version, f, out, not a.skip_pi_modules, a.profile))
+        print(build_task(a.world_version, f, out, not a.skip_pi_modules, a.profile, a.advisor_model))
     return 0
 
 
