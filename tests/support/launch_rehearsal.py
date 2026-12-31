@@ -92,7 +92,7 @@ def scratch_clone(base, plan_file='plan.json', make_plan=None):
     (work / 'harness' / 'pi' / 'node_modules').symlink_to(ROOT / 'harness' / 'pi' / 'node_modules')
     if make_plan is not None:                       # a plan built in the scratch clone and committed to the scratch remote only (the real repository is untouched)
         make_plan(work)
-        sh('git', 'add', '-A', 'evidence/harness-bare-check', cwd=work)
+        sh('git', 'add', '-A', 'evidence/harness-bare-check', 'docs', cwd=work)
         sh('git', 'commit', '-q', '-m', 'rehearsal plan', cwd=work)
         sh('git', 'push', '-q', 'origin', 'main', cwd=work)
     plan = json.loads((work / 'evidence' / 'harness-bare-check' / plan_file).read_text())
@@ -316,7 +316,6 @@ def scenario_benchmark(base):
     env_py = dict(os.environ, PYTHONPATH=str(ROOT / 'src'))
     os.environ['PYTHONPATH'] = str(ROOT / 'src')
     origin, work, plan = scratch_clone(base, 'plan_s01_benchmark_1.json', make_plan=make)
-    (work / 'docs' / 'harness-s01-benchmark-1-plan.md').write_text('rehearsal stand-in for the plan document\n') if (work / 'docs').exists() else None
     log = Path(base) / 'benchmark.log'
     edge = V9Edge()
     with ProviderStandin(edge) as sv, ProviderStandin(edge) as orr, ProviderStandin(edge) as nv:

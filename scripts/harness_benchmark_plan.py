@@ -17,6 +17,7 @@ sys.path.insert(0, str(ROOT / 'src'))
 sys.path.insert(0, str(ROOT / 'scripts'))
 
 import harness_benchmark_episode as bee  # noqa: E402
+from supplychainworld import harness_bare_check as bc  # noqa: E402
 from supplychainworld import harness_bare_gate as gate  # noqa: E402
 from supplychainworld import harness_benchmark as hb  # noqa: E402
 from supplychainworld import harness_sarvam_total as sat  # noqa: E402
@@ -65,6 +66,49 @@ def bench_bound_ok(plan):
         return False
 
 
+DOC = ROOT / 'docs' / 'harness-s01-benchmark-1-plan.md'
+
+
+def plan_document(plan):
+    """The plan in plain words, with the hash line the launch check compares with the plan file. Not bound by the plan (it cannot hold its own hash)."""
+    e, est = plan['extension'], plan['estimate']
+    models = '\n'.join('- %s (%s)' % (m['label'] if 'label' in m else m['id'], m['provider']) for m in plan['models'])
+    return """# S01 final benchmark: plain Pi against the full harness (prepared, not run)
+
+Status: PLAN. No model has been called. Merging this plan does not start the run: that needs the owner's go file for this plan's hash and the launch checks. All business numbers are PROVISIONAL, needs practitioner value.
+
+plan_sha256: `%s` (the hash of `evidence/harness-bare-check/plan_s01_benchmark_1.json`; the launch check compares them)
+
+## Question
+
+Across all models together, does the full harness meet more orders on time and in full (OTIF) than plain Pi, on the finished supplier-delay scenario (%s)? No claim about model ability or training value.
+
+## What runs
+
+%s
+
+Each model runs every one of the %d cases %d times with plain Pi and with the full harness, paired cell by cell, one episode at a time. Each model first runs one short check (plain Pi, one case) that its tool calling works; a model that fails it is set aside and reported as not tested. Every episode has the same %d s limit, for every model and both profiles. %d steps in all.
+
+## How the answer is read
+
+The main result is pooled over the models: the mean of each model's mean paired difference in OTIF orders met, with a 95 percent bootstrap interval (fixed seed). Per-model differences are shown, not declared: with %d repeats they only show large effects. The smallest difference worth acting on is %.2f orders per episode (20 more per 100 runs; the owner's choice, 2026-12-31). If fewer than %d models have %d paired cells, or over %d percent of cells in a profile are unscored, the result is inconclusive.
+
+## Extension
+
+After repeat %d the run decides once whether the spread of the paired differences (never their direction) says %d repeats cannot see that difference. If so, it stops and waits for the owner's own yes; it never extends on its own. The extension adds repeats 4 and 5 for every model and both profiles.
+
+## Money
+
+Expected Sarvam spend about INR %.0f (range %.0f to %.0f), including the advisor for every model. PROVISIONAL. No limit of the run's own: the run is bounded by the INR 10000 total across all runs in the committed ledger, and it pauses if the first Sarvam model costs over %.1f times its estimate. OpenRouter models are free only. NVIDIA is a trial route: internal use only, no sealed data sent, results from it are not distributed.
+
+## What it cannot show
+
+Software and stand-in rehearsals say nothing about model ability. A rehearsal cannot show a real provider, real prices, TLS, a real GitHub remote or a container that disappears without a signal.
+""" % (plan['plan_sha256'], plan['world']['name'], models, len(plan['world']['fixtures']), plan['repeats'], plan['episode_timeout_s'], plan['queue_length'],
+       plan['repeats'], e['delta_otif'], hb.MIN_MODELS_FOR_VERDICT, hb.MIN_PAIRS_PER_MODEL, int(hb.MAX_DROPPED_FRACTION * 100), plan['repeats'], e['to_repeats'],
+       est['expected_sarvam_inr'], est['range_sarvam_inr'][0], est['range_sarvam_inr'][1], bc.CHECKPOINT_FACTOR)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--write')
@@ -73,6 +117,7 @@ def main():
     text = json.dumps(plan, indent=1, sort_keys=True) + '\n'
     if a.write:
         Path(a.write).write_text(text)
+        DOC.write_text(plan_document(plan))
     print('plan_sha256', plan['plan_sha256'], 'queue', plan['queue_length'], 'expected Sarvam INR', plan['estimate']['expected_sarvam_inr'], 'range', plan['estimate']['range_sarvam_inr'])
     for m, e in plan['estimate']['per_model'].items():
         print(' ', m, e)
