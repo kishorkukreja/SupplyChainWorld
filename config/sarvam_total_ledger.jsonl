@@ -1077,3 +1077,45 @@
 {"kind": "settle", "id": 538, "seq": 539, "model": "deepseekv4.1-flash-1017", "cost_inr": 0.18658278, "basis": "usage", "prompt_tokens": 10764, "completion_tokens": 135}
 {"kind": "reserve", "id": 539, "model": "deepseekv4.1-flash-1017", "worst_inr": 0.99887236}
 {"kind": "settle", "id": 539, "seq": 540, "model": "deepseekv4.1-flash-1017", "cost_inr": 0.1988182, "basis": "usage", "prompt_tokens": 10825, "completion_tokens": 308}
+{"kind": "reserve", "id": 540, "model": "gemma4", "worst_inr": 1.7012945}
+{"kind": "settle", "id": 540, "seq": 541, "model": "gemma4", "cost_inr": 0.3077381, "basis": "usage", "prompt_tokens": 7405, "completion_tokens": 18}
+{"kind": "reserve", "id": 541, "model": "gemma4", "worst_inr": 1.7337563}
+{"kind": "settle", "id": 541, "seq": 542, "model": "gemma4", "cost_inr": 0.3160335, "basis": "usage", "prompt_tokens": 7575, "completion_tokens": 30}
+{"kind": "reserve", "id": 542, "model": "gemma4", "worst_inr": 1.7846379}
+{"kind": "settle", "id": 542, "seq": 543, "model": "gemma4", "cost_inr": 0.3279751, "basis": "usage", "prompt_tokens": 7895, "completion_tokens": 18}
+{"kind": "reserve", "id": 543, "model": "gemma4", "worst_inr": 1.8301092}
+{"kind": "settle", "id": 543, "seq": 544, "model": "gemma4", "cost_inr": 0.3397161, "basis": "usage", "prompt_tokens": 8169, "completion_tokens": 22}
+{"kind": "reserve", "id": 544, "model": "gemma4", "worst_inr": 1.862571}
+{"kind": "settle", "id": 544, "seq": 545, "model": "gemma4", "cost_inr": 0.3460527, "basis": "usage", "prompt_tokens": 8343, "completion_tokens": 14}
+{"kind": "reserve", "id": 545, "model": "gemma4", "worst_inr": 1.9023016}
+{"kind": "settle", "id": 545, "seq": 546, "model": "gemma4", "cost_inr": 0.3559352, "basis": "usage", "prompt_tokens": 8572, "completion_tokens": 18}
+{"kind": "reserve", "id": 546, "model": "gemma4", "worst_inr": 1.9347634}
+{"kind": "settle", "id": 546, "seq": 547, "model": "gemma4", "cost_inr": 0.3626966, "basis": "usage", "prompt_tokens": 8746, "completion_tokens": 14}
+{"kind": "reserve", "id": 547, "model": "gemma4", "worst_inr": 1.9940289}
+{"kind": "settle", "id": 547, "seq": 548, "model": "gemma4", "cost_inr": 0.377482, "basis": "usage", "prompt_tokens": 9104, "completion_tokens": 14}
+{"kind": "reserve", "id": 548, "model": "gemma4", "worst_inr": 2.0245909}
+{"kind": "settle", "id": 548, "seq": 549, "model": "gemma4", "cost_inr": 0.3844204, "basis": "usage", "prompt_tokens": 9272, "completion_tokens": 14}
+{"kind": "reserve", "id": 549, "model": "gemma4", "worst_inr": 2.0568049}
+{"kind": "settle", "id": 549, "seq": 550, "model": "gemma4", "cost_inr": 0.391878, "basis": "usage", "prompt_tokens": 9450, "completion_tokens": 15}
+{"kind": "reserve", "id": 550, "model": "gemma4", "worst_inr": 2.072375}
+{"kind": "settle", "id": 550, "seq": 551, "model": "gemma4", "cost_inr": 0.3944917, "basis": "usage", "prompt_tokens": 9503, "completion_tokens": 19}
+{"kind": "reserve", "id": 551, "model": "gemma4", "worst_inr": 2.0879451}
+{"kind": "settle", "id": 551, "seq": 552, "model": "gemma4", "cost_inr": 0.3966806, "basis": "usage", "prompt_tokens": 9556, "completion_tokens": 19}
+{"kind": "reserve", "id": 552, "model": "gemma4", "worst_inr": 2.1035152}
+{"kind": "settle", "id": 552, "seq": 553, "model": "gemma4", "cost_inr": 0.3988695, "basis": "usage", "prompt_tokens": 9609, "completion_tokens": 19}
+{"kind": "reserve", "id": 553, "model": "gemma4", "worst_inr": 2.1190853}
+{"kind": "settle", "id": 553, "seq": 554, "model": "gemma4", "cost_inr": 0.4006336, "basis": "usage", "prompt_tokens": 9662, "completion_tokens": 15}
+{"kind": "reserve", "id": 554, "model": "gemma4", "worst_inr": 2.1346554}
+{"kind": "settle", "id": 554, "seq": 555, "model": "gemma4", "cost_inr": 0.4032473, "basis": "usage", "prompt_tokens": 9715, "completion_tokens": 19}
+{"kind": "reserve", "id": 555, "model": "gemma4", "worst_inr": 2.1502255}
+{"kind": "settle", "id": 555, "seq": 556, "model": "gemma4", "cost_inr": 0.4050114, "basis": "usage", "prompt_tokens": 9768, "completion_tokens": 15}
+{"kind": "reserve", "id": 556, "model": "gemma4", "worst_inr": 2.1657956}
+{"kind": "settle", "id": 556, "seq": 557, "model": "gemma4", "cost_inr": 0.4072003, "basis": "usage", "prompt_tokens": 9821, "completion_tokens": 15}
+{"kind": "reserve", "id": 557, "model": "gemma4", "worst_inr": 2.1813657}
+{"kind": "settle", "id": 557, "seq": 558, "model": "gemma4", "cost_inr": 0.4093892, "basis": "usage", "prompt_tokens": 9874, "completion_tokens": 15}
+{"kind": "reserve", "id": 558, "model": "gemma4", "worst_inr": 2.1969358}
+{"kind": "settle", "id": 558, "seq": 559, "model": "gemma4", "cost_inr": 0.4115781, "basis": "usage", "prompt_tokens": 9927, "completion_tokens": 15}
+{"kind": "reserve", "id": 559, "model": "gemma4", "worst_inr": 2.2125059}
+{"kind": "settle", "id": 559, "seq": 560, "model": "gemma4", "cost_inr": 0.4141918, "basis": "usage", "prompt_tokens": 9980, "completion_tokens": 19}
+{"kind": "reserve", "id": 560, "model": "gemma4", "worst_inr": 2.228076}
+{"kind": "settle", "id": 560, "seq": 561, "model": "gemma4", "cost_inr": 0.4163807, "basis": "usage", "prompt_tokens": 10033, "completion_tokens": 19}

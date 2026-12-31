@@ -1,9 +1,18 @@
 {
  "checkpoint_done": false,
  "epoch": 1,
- "excluded": {},
+ "excluded": {
+  "gemma4": {
+   "reasons": [
+    "the shim refused a request"
+   ],
+   "verdict": "exclude"
+  }
+ },
  "harness_losses": 0,
- "model_start_spent": {},
+ "model_start_spent": {
+  "gemma4": 253.343153
+ },
  "plan_sha256": "4c0df0ce107c5c73b222318624356e8187834f52553af80bcbbf550bac8ee154",
  "provider_stops": {},
  "run_id": "2a117dd1ddcb",
