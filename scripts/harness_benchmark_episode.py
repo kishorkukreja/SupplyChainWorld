@@ -207,7 +207,7 @@ def build_episode_fn(transports, keys, scratch, world='v0.9', fixtures=None, dia
     def episode_fn(step, budget, translation):
         d = Path(scratch) / ('ep%04d' % next(counter))
         d.mkdir(parents=True, exist_ok=True)
-        result = run_profile_episode(step['arm'], step['fixture_id'], step['model'], step['provider'], world=world, fixtures=fixtures, transports=transports,
+        result = run_profile_episode(hb.step_arm(step), step['fixture_id'], step['model'], step['provider'], world=world, fixtures=fixtures, transports=transports,
                                      keys=keys, workdir=d, ledger_dir=d / 'ledger', budget=budget,
                                      translation=translation, harbor_run=harbor_run, assumed_prices=assumed_prices)
         script.keep_session_log(result, step, diag_dir, d.name)

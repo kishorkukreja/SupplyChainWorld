@@ -308,7 +308,33 @@ class V9Edge:
         return dry.reply(content='done', usage=usage)
 
 
-def scenario_benchmark(base):
+class ProbeEdge(V9Edge):
+    """V9Edge, except two models behave like the ones the live run met: a model whose tool calls arrive as JSON text (it passes only through the translated retry),
+    and a model that never makes a tool call (fails both ways and is set aside)."""
+
+    def __init__(self, text_models=(), silent_models=()):
+        super().__init__()
+        self.text_models, self.silent_models = tuple(text_models), tuple(silent_models)
+
+    def __call__(self, request):
+        model = json.loads(request['body']).get('model', '')
+        status, headers, body = super().__call__(request)
+        if any(m in model for m in self.silent_models) or any(m in model for m in self.text_models):
+            doc = json.loads(body)
+            msg = doc['choices'][0]['message']
+            calls = msg.get('tool_calls')
+            if any(m in model for m in self.silent_models) and calls:
+                msg['content'], msg['tool_calls'], doc['choices'][0]['finish_reason'] = 'I will not call a tool.', None, 'stop'
+                msg.pop('tool_calls')
+            elif calls:
+                fn = calls[0]['function']
+                msg['content'], doc['choices'][0]['finish_reason'] = json.dumps({'tool': fn['name'], 'arguments': json.loads(fn['arguments'])}), 'stop'
+                msg.pop('tool_calls')
+            body = json.dumps(doc).encode()
+        return status, headers, body
+
+
+def scenario_benchmark(base, probes=False):
     """The final S01 benchmark plan (issue #150) through the real launch script, gate, driver, real Pi, the real shim and the independent v0.9 checker, with
     stand-in models for all three routes. The plan is built in the scratch clone (nothing is committed to the real repository). All 186 steps, both profiles."""
     def make(work):
@@ -317,7 +343,7 @@ def scenario_benchmark(base):
     os.environ['PYTHONPATH'] = str(ROOT / 'src')
     origin, work, plan = scratch_clone(base, 'plan_s01_benchmark_1.json', make_plan=make)
     log = Path(base) / 'benchmark.log'
-    edge = V9Edge()
+    edge = ProbeEdge(text_models=('qwen4',), silent_models=('nemotron',)) if probes else V9Edge()
     with ProviderStandin(edge) as sv, ProviderStandin(edge) as orr, ProviderStandin(edge) as nv:
         urls = {'sarvam': sv.url, 'openrouter': orr.url, 'nvidia': nv.url}
         t0 = time.time()
@@ -325,13 +351,21 @@ def scenario_benchmark(base):
         code = wait(p, 3 * 3600)
         print('exit code', code, 'seconds', round(time.time() - t0), 'model requests', edge.requests)
     rid = run_id_from(origin)
-    ok, claim, state, rows, result, ledger = common_checks(origin, work, rid, plan['queue_length'])
+    ok, claim, state, rows, result, ledger = common_checks(origin, work, rid, plan['queue_length'] - 30 + 2 if probes else plan['queue_length'])     # probes: the silent model's 30 episodes are not run; two translated retry probes are
     ok &= report('the launch script exited 0 and printed FINISHED', code == 0 and b'FINISHED' in log.read_bytes())
     ok &= report('claim finished', (claim or {}).get('status') == 'finished', str((claim or {}).get('status')))
     ok &= report('both profiles ran in every cell', {r.get('arm') for r in rows if r['kind'] == 'episode'} == {'pi_bare', 'full_v3'})
     ok &= report('no extension without the owner (3 repeats only)', all(r['repeat'] <= 3 for r in rows))
     ok &= report('every episode finished within the plan limit', all('timed out' not in str(r.get('stop') or '') for r in rows))
-    ok &= report('every model passed its probe', not (state or {}).get('excluded'), str((state or {}).get('excluded')))
+    if probes:
+        ex = json.dumps((state or {}).get('excluded'))
+        eps = [r for r in rows if r['kind'] == 'episode']
+        ok &= report('the model that never calls a tool failed both ways and was set aside, nobody took its place', 'nemotron' in ex and 'qwen4' not in ex and not [r for r in eps if 'nemotron' in r['model']], ex)
+        ok &= report('each of those two models had a probe and a translated retry probe', {m: len([r for r in rows if r['kind'] == 'probe' and m in r['model']]) for m in ('nemotron', 'qwen4')} == {'nemotron': 2, 'qwen4': 2})
+        ok &= report('the JSON-in-text model passed through the translator, and its episodes ran in both profiles', len([r for r in eps if 'qwen4' in r['model']]) == 30 and all(r.get('translation') == 'json_in_text' for r in eps if 'qwen4' in r['model']))
+        ok &= report('the six-model plan still ran every other model in both profiles', len([r for r in eps if not any(m in r['model'] for m in ('nemotron',))]) == 150)
+    else:
+        ok &= report('every model passed its probe', not (state or {}).get('excluded'), str((state or {}).get('excluded')))
     ok &= report('the pooled result is written, and with identical behaviour the pooled difference is zero',
                  bool(result) and result.get('kind') == 'pooled paired comparison' and result['primary']['pooled_mean_diff'] == 0, str((result or {}).get('primary')))
     print('result', json.dumps({k: (result or {}).get(k) for k in ('primary', 'extension_decision', 'excluded')})[:900])
@@ -341,9 +375,9 @@ def scenario_benchmark(base):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--scratch', required=True)
-    ap.add_argument('--scenario', choices=('clean', 'stress', 'followup', 'gemma_deepseek', 'benchmark'), required=True)
+    ap.add_argument('--scenario', choices=('clean', 'stress', 'followup', 'gemma_deepseek', 'benchmark', 'benchmark_probes'), required=True)
     a = ap.parse_args()
-    ok = {'clean': scenario_clean, 'stress': scenario_stress, 'followup': scenario_followup, 'gemma_deepseek': scenario_gemma_deepseek, 'benchmark': scenario_benchmark}[a.scenario](a.scratch)
+    ok = {'clean': scenario_clean, 'stress': scenario_stress, 'followup': scenario_followup, 'gemma_deepseek': scenario_gemma_deepseek, 'benchmark': scenario_benchmark, 'benchmark_probes': lambda b: scenario_benchmark(b, probes=True)}[a.scenario](a.scratch)
     print('REHEARSAL', a.scenario, 'OK' if ok else 'FOUND PROBLEMS')
     return 0 if ok else 1
 
