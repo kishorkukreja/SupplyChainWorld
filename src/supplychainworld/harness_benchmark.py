@@ -48,6 +48,8 @@ BARE_INR_PER_EPISODE = {'glm5.3-flash': 2.5, 'sarvam-105b': 2.75, 'deepseekv4.1-
 GEMMA_INR_RANGE = (10.0, 25.0)
 PROBE_INR = {'glm5.3-flash': 1.9, 'sarvam-105b': 2.1, 'deepseekv4.1-flash-1214': 2.5, 'gemma4': 8.0}
 FULL_COST_FACTOR = 1.5                   # ASSUMPTION from 2 pilot cells per arm (1.3 to 1.5)
+INTRO_MODELS = ('sarvam-105b', 'deepseekv4.1-flash-1214')      # Sarvam lists these at introductory prices "through the end of 2026"; the 2027 prices are unpublished
+ASSUMED_PRICE_FACTOR = 2.0                  # the owner's rule (2026-12-31 18:42 UTC, "Start, budget for double prices"): count these two at DOUBLE until Sarvam publishes
 ADVISOR_CALLS_PER_EPISODE = 3                # the advisor's cap per episode (harness_advisor)
 ADVISOR_INR_PER_FULL_EPISODE = (1.4, 4.2)   # glm5.3 on Sarvam for all six models: INR 1.4 a call from its own price table, at least one call to at most 3 (harness thread); PROVISIONAL until measured on v0.9
 
@@ -100,12 +102,14 @@ def estimate(world, models=MODELS, repeats=REPEATS):
     for m in models:
         row = {'cells_per_profile': cells, 'inr_probe_est': 0.0, 'inr_episodes_est': 0.0, 'inr_advisor_est': round(cells * mid_a, 2)}
         if m['provider'] == 'sarvam':
-            c = BARE_INR_PER_EPISODE[m['id']]
-            row['inr_probe_est'] = PROBE_INR[m['id']]
+            f = ASSUMED_PRICE_FACTOR if m['id'] in INTRO_MODELS else 1.0      # ASSUMED 2027 price for the introductory models
+            c = BARE_INR_PER_EPISODE[m['id']] * f
+            probe = PROBE_INR[m['id']] * f
+            row['inr_probe_est'] = round(probe, 2)
             row['inr_episodes_est'] = round(cells * c * (1 + FULL_COST_FACTOR), 2)
             lo_c, hi_c = (GEMMA_INR_RANGE if m['id'] == 'gemma4' else (c, c))
-            low += PROBE_INR[m['id']] + cells * lo_c * (1 + FULL_COST_FACTOR)
-            high += PROBE_INR[m['id']] + cells * hi_c * (1 + FULL_COST_FACTOR)
+            low += probe + cells * lo_c * (1 + FULL_COST_FACTOR)
+            high += probe + cells * hi_c * (1 + FULL_COST_FACTOR)
         row['inr_full_set_est'] = round(row['inr_episodes_est'] + row['inr_advisor_est'], 2)     # the key the driver's checkpoint reads
         central += row['inr_probe_est'] + row['inr_episodes_est'] + row['inr_advisor_est']
         low += cells * lo_a
@@ -119,13 +123,13 @@ def estimate(world, models=MODELS, repeats=REPEATS):
                                    'worst_case_every_episode_hits_the_limit': run_h(EPISODE_TIMEOUT_S),
                                    'note': 'ESTIMATE, one run at a time: Harbor adds about %d s per episode (measured with stand-ins); the model time of %d to %d s an episode is a guess, not measured on v0.9; free models add rate-limit waits. Includes one probe a model; excludes the extension, reruns and rate-limit retries.' % (HARBOR_SECONDS_PER_EPISODE, MODEL_SECONDS_PER_EPISODE[0], MODEL_SECONDS_PER_EPISODE[2])},
             'range_sarvam_inr': [round(low, 2), round(high, 2)],
-            'basis': 'plain-Pi INR per episode measured in committed runs (Gemma 4 not measured: a guess of INR %.0f to %.0f); full profile assumed %.1fx; the advisor '
+            'basis': 'plain-Pi INR per episode measured in committed runs (Gemma 4 not measured: a guess of INR %.0f to %.0f; sarvam-105b and DeepSeek 1214 at an ASSUMED %.0fx their introductory price); full profile assumed %.1fx; the advisor '
                      '(glm5.3 on Sarvam for all six models, not yet built) assumed INR %.0f to %.0f per full-profile episode. PROVISIONAL, needs a measured value.'
-                     % (GEMMA_INR_RANGE[0], GEMMA_INR_RANGE[1], FULL_COST_FACTOR, lo_a, hi_a)}
+                     % (GEMMA_INR_RANGE[0], GEMMA_INR_RANGE[1], ASSUMED_PRICE_FACTOR, FULL_COST_FACTOR, lo_a, hi_a)}
 
 
 def build_plan(*, world, delta_otif, ledger_total_at_plan_inr, rule_files_sha256, price_table_sha256, bench_files_sha256, configs, extra_inputs=None,
-               models=MODELS, repeats=REPEATS, advisor=None):
+               models=MODELS, repeats=REPEATS, advisor=None, assumed_prices=None):
     """The machine-readable benchmark plan. `delta_otif` is the owner's smallest OTIF difference worth acting on: no number, no plan."""
     if isinstance(delta_otif, bool) or not isinstance(delta_otif, (int, float)) or not math.isfinite(delta_otif) or delta_otif <= 0:
         raise BenchmarkError('the owner must set delta_otif, a positive number, before a plan can be built')
@@ -142,6 +146,7 @@ def build_plan(*, world, delta_otif, ledger_total_at_plan_inr, rule_files_sha256
     allowance = bc.allowance_for(ledger_total_at_plan_inr)
     plan = {
         'schema': SCHEMA,
+        'assumed_prices': assumed_prices,    # {status: ASSUMED, prices, sha256, rule}: counted in the ledger by the shim, never presented as published
         'advisor': advisor,       # {'model', 'provider', 'price_table_sha256', 'price_table_file', ...}: stated by the plan script, which may read the advisor's price table
         'route': 'harbor',        # the ONLY route a live run accepts: every episode in a sealed Harbor container; the host route exists only for loopback stand-in tests
         'status': 'PLAN. Commit this file on its own, after the world, the profiles and the container are settled and before any model call. Merging does not start a run.',

@@ -20,6 +20,7 @@ import harness_benchmark_episode as bee  # noqa: E402
 from supplychainworld import harness_bare_check as bc  # noqa: E402
 from supplychainworld import harness_bare_gate as gate  # noqa: E402
 from supplychainworld import harness_benchmark as hb  # noqa: E402
+from supplychainworld import harness_model_shim as hm  # noqa: E402
 from supplychainworld import harness_sarvam_total as sat  # noqa: E402
 from supplychainworld import sarvam_prices_advisor as sap  # noqa: E402
 from supplychainworld import world_mcp_v9 as w9  # noqa: E402
@@ -55,6 +56,9 @@ def build(ledger_total=None, models=hb.MODELS):
     return hb.build_plan(world=world(), delta_otif=DELTA_OTIF, ledger_total_at_plan_inr=sat.committed_total_spent() if ledger_total is None else ledger_total,
                          rule_files_sha256={f: sha(f) for f in gate.BOUND_FILES}, price_table_sha256=sat.price_table_hash(),
                          bench_files_sha256={f: sha(f) for f in bench_files()}, configs={p: bee.profile_config_hash(p, 'v0.9') for p in hb.PROFILE_ORDER},
+                         assumed_prices={'status': 'ASSUMED, not a published price', 'rule': 'owner decision card 2026-12-31 18:42 UTC: Start, budget for double prices; used only until Sarvam publishes 2027 prices',
+                                         'factor': hb.ASSUMED_PRICE_FACTOR, 'prices': {k: list(v) for k, v in assumed_prices().items()},
+                                         'sha256': hm.assumed_prices_hash(assumed_prices())},
                          advisor={'model': 'glm5.3', 'provider': 'sarvam', 'for': 'every model, in the full profile only', 'calls_per_episode_max': hb.ADVISOR_CALLS_PER_EPISODE,
                                   'price_table_sha256': sap.price_table_hash(), 'price_table_file': 'src/supplychainworld/sarvam_prices_advisor.py'},
                          extra_inputs={'eval19_5_reference_sha256': sha('evidence/harness-bare-check/eval19_5_reference.json'),
@@ -134,11 +138,18 @@ if __name__ == '__main__':
 
 
 INTRO_PRICES_END_UTC = '2026-12-31T18:30:00+00:00'      # midnight in India on 2027-01-01 (Sarvam is an Indian company; its page says "through the end of 2026" without a zone)
-INTRO_MODELS = ('sarvam-105b', 'deepseekv4.1-flash-1214')      # Sarvam lists these as introductory; the 2027 prices were not published when this was written
-INTRO_OK_STATUS = ('same_prices_shown_after_the_end_date', 'repinned_to_published_2027_prices')
+INTRO_MODELS = hb.INTRO_MODELS
+INTRO_OK_STATUS = ('same_prices_shown_after_the_end_date', 'repinned_to_published_2027_prices', 'no_2027_price_published_double_assumed')
 
 
-def intro_prices_check(now, confirmation):
+def assumed_prices():
+    """The ASSUMED 2027 prices (never presented as published): the introductory models at double their pinned price. If Sarvam publishes real 2027 prices,
+    replace this table with them, rebuild the plan and state status repinned_to_published_2027_prices."""
+    from supplychainworld import sarvam_adapter_v2 as sa
+    return {m: tuple(round(x * hb.ASSUMED_PRICE_FACTOR, 4) for x in sa.PRICES_INR_PER_M[m]) for m in INTRO_MODELS}
+
+
+def intro_prices_check(now, confirmation, plan=None):
     """From the cutoff the pinned table may count an introductory model's price below what Sarvam now bills, and so under-count the ledger.
     Before it nothing is needed. From it on, the record of a READ of the public price page, made on or after the cutoff, must exist: who read it
     (`introductory_prices_read_by`, an agent or a person, never presented as the owner's confirmation), when (`introductory_prices_read_utc`), and
@@ -159,6 +170,18 @@ def intro_prices_check(now, confirmation):
     who = c.get('introductory_prices_read_by')
     if not isinstance(who, str) or not who.strip():
         return False, 'the record of the price read must say who read it (introductory_prices_read_by)'
-    if c.get('introductory_prices_status') not in INTRO_OK_STATUS:
+    status = c.get('introductory_prices_status')
+    if status == 'no_2027_price_published_double_assumed':          # the owner's rule: only with the doubled table in the plan, hashed
+        ap = (plan or {}).get('assumed_prices')
+        from supplychainworld import harness_model_shim as hm
+        want = {k: list(v) for k, v in assumed_prices().items()}
+        if not isinstance(ap, dict) or ap.get('prices') != want or ap.get('sha256') != hm.assumed_prices_hash(assumed_prices()):
+            return False, 'the page showed no 2027 price and the plan does not carry the owner\'s doubled assumed prices'
+    elif status not in INTRO_OK_STATUS:
         return False, 'the page showed no 2027 price (or the record says so): the 2027 price is unknown, so the run does not start or continue; tell the coordinator'
     return True, 'the public price page was read on %s by %s: %s' % (read, who.strip()[:60], c['introductory_prices_status'])
+
+
+def plan_assumed_for_tests():
+    """The plan's `assumed_prices` block, as the plan carries it (for tests that need the shim to count at the assumed prices)."""
+    return {'prices': {k: list(v) for k, v in assumed_prices().items()}, 'sha256': hm.assumed_prices_hash(assumed_prices())}

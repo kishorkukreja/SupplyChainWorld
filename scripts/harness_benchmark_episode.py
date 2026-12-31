@@ -86,7 +86,7 @@ def grade_world(world, fixture, episode_path, bodies):
 
 
 def run_profile_episode(profile, fixture_id, model, provider, *, world='v0.9', fixtures=None, transports, keys, workdir, ledger_dir, allowance_inr=None,
-                        budget=None, translation=None, min_interval=0, sleep=time.sleep, pi_timeout=hb.EPISODE_TIMEOUT_S, harbor_run=None):
+                        budget=None, translation=None, min_interval=0, sleep=time.sleep, pi_timeout=hb.EPISODE_TIMEOUT_S, harbor_run=None, assumed_prices=None):
     name = profile_name(profile, world)
     spec = WORLDS[world]
     if (model, provider) not in {(m['id'], m['provider']) for m in bc.RUNNABLE_MODELS}:
@@ -120,6 +120,9 @@ def run_profile_episode(profile, fixture_id, model, provider, *, world='v0.9', f
     if advisor_model:
         entries.append({'id': advisor_model, 'provider': 'sarvam', 'role': 'advisor'})
         plan_kw['advisor_price_sha256'] = sap.price_table_hash()
+    if assumed_prices:      # ASSUMED prices (a stated assumption): the shim's ledger counts these models at them, never at the cheaper pinned price
+        plan_kw['assumed_prices'] = {k: tuple(v) for k, v in assumed_prices['prices'].items()}
+        plan_kw['assumed_prices_sha256'] = assumed_prices['sha256']
     plan = hm.Plan(entries, cap_inr=allowance_inr, max_requests=cap, max_output_tokens=be.MAX_OUTPUT_TOKENS, **plan_kw)
     seen = []
     started = time.monotonic()
@@ -196,7 +199,7 @@ def run_profile_episode(profile, fixture_id, model, provider, *, world='v0.9', f
             'requests': len(seen), 'request_bytes': [len(b) for b in seen], 'stop': stop, 'seconds': seconds}
 
 
-def build_episode_fn(transports, keys, scratch, world='v0.9', fixtures=None, diag_dir=None, harbor_run=None):
+def build_episode_fn(transports, keys, scratch, world='v0.9', fixtures=None, diag_dir=None, harbor_run=None, assumed_prices=None):
     """The episode function `harness_benchmark.BenchmarkRun` calls. Each episode gets a folder with a neutral name (Pi tells the model its working folder)."""
     import harness_bare_run as script
     counter = iter(range(1, 10 ** 6))
@@ -206,7 +209,7 @@ def build_episode_fn(transports, keys, scratch, world='v0.9', fixtures=None, dia
         d.mkdir(parents=True, exist_ok=True)
         result = run_profile_episode(step['arm'], step['fixture_id'], step['model'], step['provider'], world=world, fixtures=fixtures, transports=transports,
                                      keys=keys, workdir=d, ledger_dir=d / 'ledger', budget=budget,
-                                     translation=translation, harbor_run=harbor_run)
+                                     translation=translation, harbor_run=harbor_run, assumed_prices=assumed_prices)
         script.keep_session_log(result, step, diag_dir, d.name)
         return result
     return episode_fn

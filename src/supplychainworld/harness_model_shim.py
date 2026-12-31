@@ -19,9 +19,11 @@ This module has NO network code. The caller passes the base transports. Tests pa
 committed plan, and builds its transports outside this module. Nothing here says anything about model ability.
 """
 import fcntl
+import hashlib
 import hmac
 import secrets
 import json
+import math
 import os
 import threading
 import types
@@ -49,15 +51,42 @@ class PlanError(ValueError):
     pass
 
 
+def assumed_prices_hash(table):
+    """The hash a plan must state for its ASSUMED prices (a stated assumption, not a published price): sorted, with the GST factor."""
+    body = json.dumps({'assumed_prices': {k: [float(x) for x in v] for k, v in sorted(table.items())}, 'gst': sa.GST_FACTOR}, sort_keys=True, separators=(',', ':'))
+    return hashlib.sha256(body.encode()).hexdigest()
+
+
+def _check_assumed(table, sha):
+    """ASSUMED prices (for a model whose published price is introductory and whose next price is unknown). Only Sarvam models of the pinned table, never CHEAPER
+    than the pinned price (an assumption can only make the ledger count more), at most 10 times it, and the plan must state the table's hash."""
+    if table is None:
+        return {}
+    if not isinstance(table, dict) or not table:
+        raise PlanError('assumed_prices must be a non-empty {model: (input, output)} table')
+    out = {}
+    for model, pair in table.items():
+        if model not in sa.PRICES_INR_PER_M or not isinstance(pair, (list, tuple)) or len(pair) != 2:
+            raise PlanError('an assumed price is {model of the pinned Sarvam table: (input, output)}')
+        for x, pinned in zip(pair, sa.PRICES_INR_PER_M[model]):
+            if isinstance(x, bool) or not isinstance(x, (int, float)) or not math.isfinite(x) or x < pinned or x > 10 * pinned:
+                raise PlanError('an assumed price is at least the pinned price and at most 10 times it')
+        out[model] = (float(pair[0]), float(pair[1]))
+    if sha != assumed_prices_hash(out):
+        raise PlanError('the plan must state the assumed price table hash (it differs or is missing)')
+    return out
+
+
 class Plan:
     """The models a run may use. Built only through the adapters' own guards, so a bad entry cannot exist."""
 
     def __init__(self, models, *, cap_inr=sa.CAP_INR, max_requests=500, max_output_tokens=1024, length_policy=None,
-                 max_retries=3, advisor_price_sha256=None):
+                 max_retries=3, advisor_price_sha256=None, assumed_prices=None, assumed_prices_sha256=None):
         if not isinstance(models, (list, tuple)) or not models:
             raise PlanError('the plan needs a non-empty list of models')
         self.cap_inr, self.max_requests, self.max_retries = cap_inr, max_requests, max_retries
         self.advisors, self.advisor_price_sha256 = set(), advisor_price_sha256
+        self.assumed_prices, self.assumed_prices_sha256 = _check_assumed(assumed_prices, assumed_prices_sha256), assumed_prices_sha256
         self.length_policy = length_policy or lv2.LengthPolicy()
         self.models, self.configs, self.translation = {}, {}, {}
         for entry in models:
@@ -87,18 +116,24 @@ class Plan:
                     cfg = nv.NvidiaConfig(mid, max_output_tokens=max_output_tokens, max_retries=max_retries)
                 else:
                     cfg = sa.SarvamConfig(mid, cap_inr=cap_inr, max_output_tokens=max_output_tokens, max_retries=max_retries,
-                                          extra_prices=sap.ADVISOR_PRICES_INR_PER_M if role == 'advisor' else None)
+                                          extra_prices=({**(sap.ADVISOR_PRICES_INR_PER_M if role == 'advisor' else {}), **self.assumed_prices} or None))
             except (la.ModelNotAllowedError, ValueError) as exc:
                 raise PlanError('model %r refused by its adapter: %s' % (mid, exc)) from exc
             self.models[mid], self.configs[mid], self.translation[mid] = provider, cfg, tr
         self.max_output_tokens = max_output_tokens
         self.models, self.configs, self.translation = (types.MappingProxyType(d) for d in (self.models, self.configs, self.translation))
 
+    def extra_prices(self):
+        """The prices that replace the pinned ones for this run: the advisor's own table (when there is an advisor) and the ASSUMED prices, if any."""
+        return {**(sap.ADVISOR_PRICES_INR_PER_M if self.advisors else {}), **self.assumed_prices} or None
+
     def as_dict(self):
         """Machine-independent description, for the config hash and the run record."""
         return {'models': [dict({'id': m, 'provider': p, 'translation': self.translation[m]}, **({'role': 'advisor'} if m in self.advisors else {}))
                            for m, p in sorted(self.models.items())],
                 **({'advisor_price_sha256': self.advisor_price_sha256} if self.advisors else {}),
+                **({'assumed_prices': {k: list(v) for k, v in sorted(self.assumed_prices.items())}, 'assumed_prices_sha256': self.assumed_prices_sha256}
+                   if self.assumed_prices else {}),
                 'cap_inr': self.cap_inr, 'max_requests': self.max_requests, 'max_output_tokens': self.max_output_tokens,
                 'max_retries': self.max_retries, 'length_policy': self.length_policy.as_dict()}
 
@@ -191,7 +226,7 @@ class ModelShim:
         for provider in PROVIDERS:
             base = transports.get(provider) or no_transport
             if provider == 'sarvam':
-                base = sa.SarvamTransport(BillingSafeTransport(base), self.spend, extra_prices=sap.ADVISOR_PRICES_INR_PER_M if plan.advisors else None)
+                base = sa.SarvamTransport(BillingSafeTransport(base), self.spend, extra_prices=plan.extra_prices())
             self.guards[provider] = ev.Guard(base, total_cap=plan.max_requests, sleep=sleep, clock=clock, min_interval=min_interval,
                                              ledger_path=f'{ledger_dir}/{provider}_requests.jsonl' if ledger_dir else None,
                                              private_strings=[k for k in self._keys.values() if k])

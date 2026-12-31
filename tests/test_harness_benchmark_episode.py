@@ -256,6 +256,57 @@ class TheAdvisor(unittest.TestCase):
         self.assertIn('src/supplychainworld/sarvam_prices_advisor.py', set(bp.bench_files()) | set(bp.gate.BOUND_FILES))      # bound by the gate or by the benchmark, either way hashed
 
 
+class TheAssumedPrices(unittest.TestCase):
+    """The owner's rule (2026-12-31 18:42 UTC): until Sarvam publishes 2027 prices, sarvam-105b and DeepSeek 1214 are counted at DOUBLE, in the estimate and in the ledger."""
+
+    def test_the_shim_refuses_an_assumed_table_that_is_cheaper_than_pinned_unhashed_or_for_an_unknown_model(self):
+        from supplychainworld import harness_model_shim as hm, sarvam_adapter_v2 as sa
+        entry = [{'id': 'sarvam-105b', 'provider': 'sarvam'}]
+        good = {'sarvam-105b': (20.0, 50.0)}
+        self.assertEqual(hm.Plan(entry, assumed_prices=good, assumed_prices_sha256=hm.assumed_prices_hash(good)).extra_prices(), good)
+        for bad in ({'sarvam-105b': (5.0, 25.0)}, {'sarvam-105b': (10.0, 24.0)}, {'sarvam-105b': (1000.0, 25.0)}, {'sarvam-105b': (float('nan'), 25.0)},
+                    {'glm5.3': (200.0, 400.0)}, {}, {'sarvam-105b': (True, 25.0)}):
+            with self.assertRaises(hm.PlanError):
+                hm.Plan(entry, assumed_prices=bad, assumed_prices_sha256=hm.assumed_prices_hash(bad) if bad and all(k in sa.PRICES_INR_PER_M for k in bad) else 'x')
+        with self.assertRaises(hm.PlanError):
+            hm.Plan(entry, assumed_prices=good, assumed_prices_sha256='0' * 64)
+        with self.assertRaises(hm.PlanError):
+            hm.Plan(entry, assumed_prices=good)
+
+    def test_the_ledger_counts_an_introductory_model_at_double_through_the_real_shim(self):
+        spent = {}
+        for label, assumed in (('pinned', None), ('assumed', bp.plan_assumed_for_tests())):
+            support.fresh_ledger(160.43)
+            budget = bc.RunBudget(100, 160.43)
+            with tempfile.TemporaryDirectory() as root, tempfile.TemporaryDirectory() as ledger:
+                res = bee.run_profile_episode(hb.BASELINE, FIXTURE, 'sarvam-105b', 'sarvam', world='v0.9', fixtures=[FIXTURE], workdir=root, ledger_dir=ledger,
+                                              transports={'sarvam': advancing_edge(w9.fixture_by_id(FIXTURE)['horizon_days'])}, keys={'sarvam': 'mock-key-held-by-python'},
+                                              budget=budget, assumed_prices=assumed)
+            spent[label] = res['inr_this_episode']
+        self.assertGreater(spent['pinned'], 0)
+        self.assertAlmostEqual(spent['assumed'] / spent['pinned'], hb.ASSUMED_PRICE_FACTOR, places=3)
+
+    def test_the_estimate_counts_those_two_models_at_double_and_nothing_else_moves(self):
+        plan = bp.build()
+        self.assertEqual(plan['assumed_prices']['status'], 'ASSUMED, not a published price')
+        self.assertEqual(set(plan['assumed_prices']['prices']), set(hb.INTRO_MODELS))
+        per = plan['estimate']['per_model']
+        self.assertAlmostEqual(per['sarvam-105b']['inr_episodes_est'], 2 * hb.BARE_INR_PER_EPISODE['sarvam-105b'] * 15 * (1 + hb.FULL_COST_FACTOR), places=1)
+        self.assertAlmostEqual(per['glm5.3-flash']['inr_episodes_est'], hb.BARE_INR_PER_EPISODE['glm5.3-flash'] * 15 * (1 + hb.FULL_COST_FACTOR), places=1)
+
+    def test_the_price_check_accepts_the_double_rule_only_with_the_doubled_table_in_the_plan(self):
+        from datetime import datetime, timezone
+        now = datetime(2027, 1, 2, tzinfo=timezone.utc)
+        conf = {'introductory_prices_read_utc': '2027-01-01T09:00:00Z', 'introductory_prices_read_by': 'an agent',
+                'introductory_prices_status': 'no_2027_price_published_double_assumed'}
+        plan = bp.build()
+        self.assertTrue(bp.intro_prices_check(now, conf, plan)[0])
+        self.assertFalse(bp.intro_prices_check(now, conf, None)[0])
+        self.assertFalse(bp.intro_prices_check(now, conf, dict(plan, assumed_prices=None))[0])
+        cheaper = dict(plan['assumed_prices'], prices={k: [x / 2 for x in v] for k, v in plan['assumed_prices']['prices'].items()})
+        self.assertFalse(bp.intro_prices_check(now, conf, dict(plan, assumed_prices=cheaper))[0])
+
+
 class TheIntroPrices(unittest.TestCase):
     OK = {'introductory_prices_read_by': 'an agent', 'introductory_prices_status': 'same_prices_shown_after_the_end_date'}
 

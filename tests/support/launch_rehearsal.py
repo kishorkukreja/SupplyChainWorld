@@ -99,7 +99,7 @@ def scratch_clone(base, plan_file='plan.json', make_plan=None):
     table = sh(sys.executable, '-c', 'import sys; sys.path.insert(0, "src"); from supplychainworld import harness_sarvam_total as s; print(s.price_table_hash())', cwd=work).strip()
     now = time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())
     check = work / 'evidence' / 'harness-bare-check'
-    (check / 'price_table_confirmation.json').write_text(json.dumps({'table_sha256': table, 'confirmed_utc': now, 'confirmed_by': 'REHEARSAL FAKE, scratch clone only', 'introductory_prices_read_utc': now, 'introductory_prices_read_by': 'REHEARSAL FAKE', 'introductory_prices_status': 'same_prices_shown_after_the_end_date'}))
+    (check / 'price_table_confirmation.json').write_text(json.dumps({'table_sha256': table, 'confirmed_utc': now, 'confirmed_by': 'REHEARSAL FAKE, scratch clone only', 'introductory_prices_read_utc': now, 'introductory_prices_read_by': 'REHEARSAL FAKE', 'introductory_prices_status': 'no_2027_price_published_double_assumed'}))
     (check / 'owner_go.json').write_text(json.dumps({'plan_sha256': plan['plan_sha256'], 'message_id': FAKE_GO_ID, 'given_by': 'REHEARSAL FAKE, scratch clone only'}))
     return origin, work, plan
 

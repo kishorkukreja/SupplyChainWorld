@@ -44,7 +44,7 @@ def register_plan():
 
 def benchmark_gate(env=None, plan=None):
     """The bare-check launch checks plus two: the benchmark files are the ones the plan names, and the introductory prices are not stale."""
-    ok_intro, why = bp.intro_prices_check(datetime.now(timezone.utc), gate._load(gate.CONFIRMATION))
+    ok_intro, why = bp.intro_prices_check(datetime.now(timezone.utc), gate._load(gate.CONFIRMATION), plan)
     return gate.check(env) + [{'name': 'benchmark files unchanged', 'ok': bool(plan) and bp.bench_bound_ok(plan),
                                'detail': 'both profiles, the decision lists, skills, the world server and the benchmark code hash to what the plan recorded'},
                               {'name': 'introductory prices not stale', 'ok': ok_intro, 'detail': why}]
@@ -81,12 +81,12 @@ def main(argv=None, *, transports=None, env=None, world='v0.9'):
         transports = lt.build_standin_transports(json.loads(a.standin_urls)) if a.standin_urls else lt.build_live_transports()
     keys = bare_script.choose_keys(bool(a.standin_urls), env)
     episode_fn = bee.build_episode_fn(transports, keys, Path(tempfile.mkdtemp(prefix='w', dir='/tmp')), world=world, fixtures=plan['world']['fixtures'],
-                                      diag_dir=CHECK / 'diagnostics', harbor_run=harbor_run)
+                                      diag_dir=CHECK / 'diagnostics', harbor_run=harbor_run, assumed_prices=plan.get('assumed_prices'))
     driver = hb.BenchmarkRun(plan, repo=ROOT, remote=run.Remote(ROOT), episode_fn=episode_fn, reference_rows=[], ledger_path=sat.COMMITTED_LEDGER_PATH,
                              row_fn=be.row_for_decide, probe_facts_fn=be.probe_facts, resume_run_id=a.resume, ack_checkpoint=a.ack_checkpoint,
                              ack_takeover=a.takeover, allow_third_attempt=a.allow_third_attempt, extension_approved=a.approve_extension, extension_declined=a.decline_extension, gate_fn=lambda: benchmark_gate(env, plan),
                              step_check=lambda: bp.bench_bound_ok(plan),
-                             price_check=lambda: bp.intro_prices_check(datetime.now(timezone.utc), gate._load(gate.CONFIRMATION)))
+                             price_check=lambda: bp.intro_prices_check(datetime.now(timezone.utc), gate._load(gate.CONFIRMATION), plan))
 
     def term(*_):
         raise KeyboardInterrupt()
