@@ -93,7 +93,8 @@ def scratch_clone(base, plan_file='plan.json', make_plan=None):
     if make_plan is not None:                       # a plan built in the scratch clone and committed to the scratch remote only (the real repository is untouched)
         make_plan(work)
         sh('git', 'add', '-A', 'evidence/harness-bare-check', 'docs', cwd=work)
-        sh('git', 'commit', '-q', '-m', 'rehearsal plan', cwd=work)
+        if subprocess.run(['git', 'diff', '--cached', '--quiet'], cwd=work).returncode:      # nothing to commit when the plan is already committed in the copy
+            sh('git', 'commit', '-q', '-m', 'rehearsal plan', cwd=work)
         sh('git', 'push', '-q', 'origin', 'main', cwd=work)
     plan = json.loads((work / 'evidence' / 'harness-bare-check' / plan_file).read_text())
     table = sh(sys.executable, '-c', 'import sys; sys.path.insert(0, "src"); from supplychainworld import harness_sarvam_total as s; print(s.price_table_hash())', cwd=work).strip()
