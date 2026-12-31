@@ -244,6 +244,9 @@ class Config(unittest.TestCase):
         self.assertNotEqual(hprof.config_hash_for('full_v2_v9'), hprof.config_hash_for('full_v2_v9', 'another-model'))
         self.assertNotEqual(hprof.config_hash_for('full_v2_v9'), hprof.config_hash_for('full_v1_v9'))
         self.assertEqual(hprof.advisor_config('full_v2_v9')['model'], ha.DEFAULT_MODEL)
+        self.assertEqual(hprof.advisor_config('full_v2_v9')['mode'], 'on_request')
+        self.assertEqual(hprof.advisor_config('full_v2_stuck_v9')['mode'], 'on_request_or_stuck')
+        self.assertNotEqual(hprof.config_hash_for('full_v2_v9'), hprof.config_hash_for('full_v2_stuck_v9'))
 
     def test_the_advisor_needs_the_v9_hooks_server_and_a_wrong_server_is_refused(self):
         with self.assertRaises(ValueError):

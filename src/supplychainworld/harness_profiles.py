@@ -37,13 +37,21 @@ PROFILES = {
                                 'domain_tools': 'calculators'},
                    'decisions': 'decisions_s01.json',
                    'what': 'full_v1 on the S01 v0.9 world'},
-    # full_v1_v9 plus the advisor: a stuck model may ask a stronger one for advice (text only, capped). The advisor model is a setting.
+    # full_v1_v9 plus the advisor: the model may ask a stronger one for advice whenever it chooses, inside the caps (decided 2026-12-31:
+    # the stuck-only rule would have fired in about 1 to 3 percent of past episodes). The advisor model is a setting.
     'full_v2_v9': {'switches': {'tool_set': 'v0.9', 'state_record': 'on', 'manager': 'on', 'plan': 'start_only', 'skills': 'on',
                                 'hooks_before': 'on', 'repair_retries': '1', 'hooks_after': 'on', 'hooks_day_end': 'on', 'hooks_error': 'on',
-                                'domain_tools': 'calculators', 'advisor': 'on_request_or_stuck'},
+                                'domain_tools': 'calculators', 'advisor': 'on_request'},
                    'advisor_model': hadv.DEFAULT_MODEL,
                    'decisions': 'decisions_s01.json',
-                   'what': 'full_v1_v9 plus advice from a stronger model when stuck'},
+                   'what': 'full_v1_v9 plus advice from a stronger model, on request'},
+    # The named variant: the same, but the advisor answers only while the agent is stuck.
+    'full_v2_stuck_v9': {'switches': {'tool_set': 'v0.9', 'state_record': 'on', 'manager': 'on', 'plan': 'start_only', 'skills': 'on',
+                                      'hooks_before': 'on', 'repair_retries': '1', 'hooks_after': 'on', 'hooks_day_end': 'on', 'hooks_error': 'on',
+                                      'domain_tools': 'calculators', 'advisor': 'on_request_or_stuck'},
+                         'advisor_model': hadv.DEFAULT_MODEL,
+                         'decisions': 'decisions_s01.json',
+                         'what': 'full_v2_v9 with the advisor answering only while stuck'},
 }
 
 
