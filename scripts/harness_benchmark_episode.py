@@ -6,6 +6,7 @@ Same shim, same guards and same independent checker as `harness_pilot_episode`; 
 schema). No network code and no key here: the caller passes the transports. Pi's process gets no key.
 """
 import json
+import shutil
 import sys
 import tempfile
 import time
@@ -29,8 +30,8 @@ from supplychainworld import world_mcp_v9 as w9  # noqa: E402
 
 # world -> how to build it: profile name suffix, fixture lookup, first observation, the world record's file name
 WORLDS = {
-    'v0.7': {'suffix': '', 'fixture_by_id': w7.fixture_by_id, 'first_obs': lambda f: w7.WorldSession(f).initial_observation(), 'episode': w7.EPISODE},
-    'v0.9': {'suffix': '_v9', 'fixture_by_id': w9.fixture_by_id, 'first_obs': lambda f: w9.WorldSessionV9(f).initial_observation(), 'episode': w9.EPISODE},
+    'v0.7': {'suffix': '', 'fixture_by_id': w7.fixture_by_id, 'first_obs': lambda f: w7.WorldSession(f).initial_observation(), 'episode': w7.EPISODE, 'harbor_version': 'v07'},
+    'v0.9': {'suffix': '_v9', 'fixture_by_id': w9.fixture_by_id, 'first_obs': lambda f: w9.WorldSessionV9(f).initial_observation(), 'episode': w9.EPISODE, 'harbor_version': 'v09'},
 }
 
 
@@ -84,7 +85,7 @@ def grade_world(world, fixture, episode_path, bodies):
 
 
 def run_profile_episode(profile, fixture_id, model, provider, *, world='v0.9', fixtures=None, transports, keys, workdir, ledger_dir, allowance_inr=None,
-                        budget=None, translation=None, min_interval=0, sleep=time.sleep, pi_timeout=hb.EPISODE_TIMEOUT_S):
+                        budget=None, translation=None, min_interval=0, sleep=time.sleep, pi_timeout=hb.EPISODE_TIMEOUT_S, harbor_run=None):
     name = profile_name(profile, world)
     spec = WORLDS[world]
     if (model, provider) not in {(m['id'], m['provider']) for m in bc.RUNNABLE_MODELS}:
@@ -132,8 +133,25 @@ def run_profile_episode(profile, fixture_id, model, provider, *, world='v0.9', f
     first = 'The plant is open. First observation:\n' + json.dumps(spec['first_obs'](fixture))
     try:
         with hm.ShimServer(shim) as srv:
-            summary, stop = hme.run_agent(name, fixture_id, first, spec['first_obs'](fixture), base_url=srv.base_url, token=srv.token, model_id=model,
-                                          workdir=workdir, world_dir=world_dir, max_decisions=cap, pi_timeout=pi_timeout)
+            if harbor_run is None:
+                summary, stop = hme.run_agent(name, fixture_id, first, spec['first_obs'](fixture), base_url=srv.base_url, token=srv.token, model_id=model,
+                                              workdir=workdir, world_dir=world_dir, max_decisions=cap, pi_timeout=pi_timeout)
+            else:
+                # Inside Harbor: the container has no network and reaches this shim only through a unix socket the Harbor script bridges to
+                # the port. The shim, the token, the ledger and the cap stay HERE on the host: the container never sees a key or a ledger.
+                port = int(srv.base_url.rsplit(':', 1)[1].split('/')[0])
+                out = Path(workdir) / 'harbor'
+                res = harbor_run(fixture_id=fixture_id, profile=name, model_id=model, port=port, token=srv.token, out=out,
+                                 timeout_sec=pi_timeout, world_version=spec['harbor_version'])
+                summary, stop = None, (res or {}).get('driver_stop')
+                hbor = res or {}
+                if hbor.get('episode_json') and Path(hbor['episode_json']).exists():
+                    world_dir.mkdir(parents=True, exist_ok=True)
+                    shutil.copyfile(hbor['episode_json'], world_dir / spec['episode'])
+                if hbor.get('reward') is None and not hbor.get('episode_json') and not stop:
+                    # no verdict AND no world record AND no reason from the driver: OUR machine cut the trial off (container or daemon died). That is not the
+                    # model's result and is not scored: the run is interrupted, resumable, and the episode is rerun once from the start.
+                    raise hb.MachineCutOff('the Harbor trial produced no verdict and no world record')
         accounting = shim.accounting()
     finally:
         shim.close()
@@ -167,7 +185,7 @@ def run_profile_episode(profile, fixture_id, model, provider, *, world='v0.9', f
             'requests': len(seen), 'request_bytes': [len(b) for b in seen], 'stop': stop, 'seconds': seconds}
 
 
-def build_episode_fn(transports, keys, scratch, world='v0.9', fixtures=None, diag_dir=None):
+def build_episode_fn(transports, keys, scratch, world='v0.9', fixtures=None, diag_dir=None, harbor_run=None):
     """The episode function `harness_benchmark.BenchmarkRun` calls. Each episode gets a folder with a neutral name (Pi tells the model its working folder)."""
     import harness_bare_run as script
     counter = iter(range(1, 10 ** 6))
@@ -177,7 +195,7 @@ def build_episode_fn(transports, keys, scratch, world='v0.9', fixtures=None, dia
         d.mkdir(parents=True, exist_ok=True)
         result = run_profile_episode(step['arm'], step['fixture_id'], step['model'], step['provider'], world=world, fixtures=fixtures, transports=transports,
                                      keys=keys, workdir=d, ledger_dir=d / 'ledger', budget=budget if step['provider'] == 'sarvam' else None,
-                                     translation=translation)
+                                     translation=translation, harbor_run=harbor_run)
         script.keep_session_log(result, step, diag_dir, d.name)
         return result
     return episode_fn

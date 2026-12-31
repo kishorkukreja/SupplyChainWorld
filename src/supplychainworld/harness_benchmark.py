@@ -110,7 +110,14 @@ def estimate(world, models=MODELS, repeats=REPEATS):
         low += cells * lo_a
         high += cells * hi_a
         per[m['id']] = row
-    return {'per_model': per, 'expected_sarvam_inr': round(central, 2), 'range_sarvam_inr': [round(low, 2), round(high, 2)],
+    episodes = 2 * cells * len(models)
+    run_h = lambda model_s: round(episodes * (HARBOR_SECONDS_PER_EPISODE + model_s) / 3600.0, 1)
+    return {'per_model': per, 'expected_sarvam_inr': round(central, 2),
+            'running_time_hours': {'episodes': episodes, 'harbor_overhead': run_h(0), 'central': run_h(MODEL_SECONDS_PER_EPISODE[1]),
+                                   'low': run_h(MODEL_SECONDS_PER_EPISODE[0]), 'high': run_h(MODEL_SECONDS_PER_EPISODE[2]),
+                                   'worst_case_every_episode_hits_the_limit': run_h(EPISODE_TIMEOUT_S),
+                                   'note': 'ESTIMATE, one run at a time: Harbor adds about %d s per episode (measured with stand-ins); the model time of %d to %d s an episode is a guess, not measured on v0.9; free models add rate-limit waits. Excludes the extension.' % (HARBOR_SECONDS_PER_EPISODE, MODEL_SECONDS_PER_EPISODE[0], MODEL_SECONDS_PER_EPISODE[2])},
+            'range_sarvam_inr': [round(low, 2), round(high, 2)],
             'basis': 'plain-Pi INR per episode measured in committed runs (Gemma 4 not measured: a guess of INR %.0f to %.0f); full profile assumed %.1fx; the advisor '
                      '(glm5.3 on Sarvam for all six models, not yet built) assumed INR %.0f to %.0f per full-profile episode. PROVISIONAL, needs a measured value.'
                      % (GEMMA_INR_RANGE[0], GEMMA_INR_RANGE[1], FULL_COST_FACTOR, lo_a, hi_a)}
@@ -133,6 +140,7 @@ def build_plan(*, world, delta_otif, ledger_total_at_plan_inr, rule_files_sha256
     allowance = bc.allowance_for(ledger_total_at_plan_inr)
     plan = {
         'schema': SCHEMA,
+        'route': 'harbor',        # the ONLY route a live run accepts: every episode in a sealed Harbor container; the host route exists only for loopback stand-in tests
         'status': 'PLAN. Commit this file on its own, after the world, the profiles and the container are settled and before any model call. Merging does not start a run.',
         'review_status': 'owner review only, not independent practitioner review; every business number is PROVISIONAL, needs practitioner value',
         'purpose': 'Across all models together, does the full harness beat plain Pi on OTIF orders met, on the finished supplier-delay scenario? '
@@ -395,6 +403,15 @@ def summarize(rows):
 
 
 # ---- the driver
+class MachineCutOff(Exception):
+    """Raised when an episode was cut off by OUR machine (a Harbor trial that produced no verdict and no world record, the container or its daemon dying),
+    not by the model. It is not a score: the run is left interrupted and resumable, and the episode is rerun once from the start."""
+
+
+HARBOR_SECONDS_PER_EPISODE = 65           # measured by the Harbor thread with stand-ins: container build and start, checker container, teardown
+MODEL_SECONDS_PER_EPISODE = (30, 90, 300)  # low, central, high guess for the model's own time in one episode (not measured on v0.9; the 1,200 s cap is the hard limit)
+
+
 class BenchmarkRun(hp.PilotRun):
     """The pilot driver with the profile as the arm, the pooled summary as the result, and the one extension step.
 
@@ -413,6 +430,44 @@ class BenchmarkRun(hp.PilotRun):
         cap = (plan.get('stops') or {}).get('provider_request_cap')
         if isinstance(cap, int) and not isinstance(cap, bool) and cap > 0:
             self.budget.request_cap = cap                               # sized from the plan's own worst-case request totals (hashed with the plan)
+
+    def start(self):
+        prior = {}
+        if self.resume_run_id is not None:       # the base start() rebuilds the state from a fixed key list: read ours first, put them back after
+            self.remote.fetch()
+            text = self.remote.remote_file('%s/%s/state.json' % (hbr.RUNS_REL, self.resume_run_id))
+            try:
+                old = json.loads(text) if text else {}
+            except ValueError as exc:
+                raise hbr.RunStopped('resume_mismatch', 'the run state on the remote cannot be read') from exc
+            prior = {k: old[k] for k in ('started', 'reruns') if isinstance(old.get(k), (dict, list))}
+        run_id = super().start()
+        self.state['started'] = prior.get('started', {})
+        self.state['reruns'] = prior.get('reruns', [])
+        if prior:
+            self._persist('active', 'restored the started records of run %s' % run_id)
+        return run_id
+
+    def _step(self, step):
+        """A started record is pushed BEFORE the episode and the row after it. A step with a started record and no row was cut off (our runner or machine
+        died): it is rerun once from the start (its first spend stays counted, the ledger reserved it before sending) and listed in the result. A second cut-off
+        stops the run for the owner. An episode the MODEL ended (timeout, unfinished) always has a row and still scores zero."""
+        k = '|'.join(str(x) for x in self._key(step))
+        started = self.state.setdefault('started', {})
+        n = started.get(k, 0)
+        if n >= 2:
+            raise hbr.RunStopped('cut_off_twice', 'this episode was cut off twice by our own machine: %s. The owner decides; it is not scored as zero' % k)
+        started[k] = n + 1
+        if n == 1:
+            self.state.setdefault('reruns', []).append({'step': k, 'why': 'the first attempt was cut off by our own machine (no result row); its spend stays counted',
+                                                         'utc': hbr._utc()})
+        self._persist('active', 'started %s (attempt %d)' % (k, n + 1))
+        super()._step(step)
+
+    def _record(self, step, result, extra):
+        row = super()._record(step, result, extra)
+        row['attempt'] = (self.state.get('started') or {}).get('|'.join(str(x) for x in self._key(step)), 1)
+        return row
 
     def _live_rows(self):
         """The rows of models that were not set aside (a model not tested contributes nothing to the pooled result)."""
@@ -489,7 +544,7 @@ class BenchmarkRun(hp.PilotRun):
                                 'spent_inr_this_run': round(self._spent() - self.budget.spent_at_start, 4)}
         hbr._write(self.run_dir / 'result.json', json.dumps(dict(summary, run_id=self.state['run_id'], plan_sha256=self.plan['plan_sha256'], models=passed,
                                                                  excluded=self.state['excluded'], extension_decision=self.state.get('extension_decision'),
-                                                                 extension_outcome=self.state.get('extension_outcome'),
+                                                                 extension_outcome=self.state.get('extension_outcome'), reruns=self.state.get('reruns', []),
                                                                  internal_only_models=[m['id'] for m in self.plan['models'] if m['provider'] == 'nvidia'],
                                                                  internal_only_note='NVIDIA trial route: these models\' outputs are for internal testing and are not to be distributed'),
                                                             indent=1, sort_keys=True) + '\n')

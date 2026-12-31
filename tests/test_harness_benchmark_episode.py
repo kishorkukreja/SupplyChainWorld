@@ -17,6 +17,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent / 'support'))
 import harness_benchmark_episode as bee  # noqa: E402
 from supplychainworld import harness_bare_check as bc  # noqa: E402
 from supplychainworld import harness_benchmark as hb  # noqa: E402
+from supplychainworld import harness_managed_episode as hme  # noqa: E402
+import harness_benchmark_plan as bp  # noqa: E402
 from supplychainworld import world_mcp_v9 as w9  # noqa: E402
 from test_harness_model_shim import reply  # noqa: E402
 from test_harness_pi_runtime import need_pi  # noqa: E402
@@ -170,6 +172,65 @@ class ThroughPi(unittest.TestCase):
             firsts[profile] = first if isinstance(first, str) else ''.join(c.get('text', '') for c in first)
         self.assertTrue(firsts[hb.BASELINE].startswith('The plant is open. First observation:'))
         self.assertEqual(firsts[hb.BASELINE], firsts[hb.CANDIDATE])
+
+
+class ThroughTheHarborCall(unittest.TestCase):
+    """The runner's side of the Harbor route, with a stand-in for the container (no Docker here): the model route stays on the host shim, the
+    token reaches the caller only as an argument, and the world's record is what gets graded."""
+
+    def test_harbor_call_carries_port_token_and_limit_and_the_result_is_graded(self):
+        calls = []
+
+        def fake_harbor(**kw):
+            calls.append({k: v for k, v in kw.items() if k != 'token'})
+            self.assertTrue(kw['token'] and kw['port'] > 0)
+            # the stand-in 'container' is the same agent run on the host, through the shim the caller started
+            fixture = w9.fixture_by_id(kw['fixture_id'])
+            world_dir = Path(kw['out']) / 'w'
+            summary, stop = hme.run_agent(kw['profile'], kw['fixture_id'], 'The plant is open. First observation:\n' + json.dumps(w9.WorldSessionV9(fixture).initial_observation()),
+                                          w9.WorldSessionV9(fixture).initial_observation(), base_url='http://127.0.0.1:%d/v1' % kw['port'], token=kw['token'],
+                                          model_id=kw['model_id'], workdir=Path(kw['out']) / 'wd', world_dir=world_dir, max_decisions=40, pi_timeout=60)
+            return {'reward': 1, 'driver_stop': stop, 'episode_json': str(world_dir / w9.EPISODE)}
+        support.fresh_ledger(160.43)
+        for profile in hb.PROFILE_ORDER:
+            inner = advancing_edge(w9.fixture_by_id(FIXTURE)['horizon_days'])      # a fresh scripted model for each episode
+            with self.subTest(profile=profile), tempfile.TemporaryDirectory() as root, tempfile.TemporaryDirectory() as ledger:
+                res = bee.run_profile_episode(profile, FIXTURE, MODEL, PROVIDER, world='v0.9', fixtures=[FIXTURE], transports={PROVIDER: inner},
+                                              keys={PROVIDER: 'mock-key-held-by-python'}, workdir=root, ledger_dir=ledger, allowance_inr=1.0,
+                                              harbor_run=fake_harbor)
+                self.assertIsNone(res['stop'], res['stop'])
+                self.assertTrue(res['grade']['completed'])
+                self.assertTrue(res['grade']['verifier_feasible'])
+                self.assertEqual(calls[-1]['world_version'], 'v09')
+                self.assertEqual(calls[-1]['timeout_sec'], 1200)
+                self.assertEqual(calls[-1]['profile'], bee.profile_name(profile, 'v0.9'))
+                self.assertNotIn('mock-key-held-by-python', json.dumps(res, default=str))
+                self.assertNotIn('token', json.dumps(res, default=str).lower().replace('tokens', ''))
+
+    def test_a_harbor_trial_with_no_verdict_and_no_record_is_a_machine_cut_off_not_a_score(self):
+        support.fresh_ledger(160.43)
+        with tempfile.TemporaryDirectory() as root, tempfile.TemporaryDirectory() as ledger:
+            with self.assertRaises(hb.MachineCutOff):
+                bee.run_profile_episode(hb.BASELINE, FIXTURE, MODEL, PROVIDER, world='v0.9', fixtures=[FIXTURE], transports={PROVIDER: advancing_edge(10)},
+                                        keys={PROVIDER: 'k'}, workdir=root, ledger_dir=ledger, allowance_inr=1.0,
+                                        harbor_run=lambda **kw: {'reward': None, 'driver_stop': None, 'episode_json': None})
+
+    def test_a_trial_that_stopped_with_a_reason_is_the_models_result_and_scores(self):
+        support.fresh_ledger(160.43)
+        with tempfile.TemporaryDirectory() as root, tempfile.TemporaryDirectory() as ledger:
+            res = bee.run_profile_episode(hb.BASELINE, FIXTURE, MODEL, PROVIDER, world='v0.9', fixtures=[FIXTURE], transports={PROVIDER: advancing_edge(10)},
+                                          keys={PROVIDER: 'k'}, workdir=root, ledger_dir=ledger, allowance_inr=1.0,
+                                          harbor_run=lambda **kw: {'reward': None, 'driver_stop': 'pi_error: timed out', 'episode_json': None})
+            self.assertTrue(res['stop'])
+
+
+class TheRoute(unittest.TestCase):
+    def test_the_plan_names_harbor_and_the_launch_script_refuses_any_other_route(self):
+        import harness_benchmark_run as run
+        plan = bp.build()
+        self.assertEqual(plan['route'], 'harbor')
+        self.assertIn("plan.get('route') != 'harbor'", Path(run.__file__).read_text())
+
 
 
 if __name__ == '__main__':

@@ -60,11 +60,20 @@ def main(argv=None, *, transports=None, env=None, world='v0.9'):
     if plan.get('schema') != hb.SCHEMA:
         print('STOPPED: %s is not a benchmark plan' % gate.plan_path(env).name)
         return 2
+    if plan.get('route') != 'harbor':
+        print('STOPPED: the plan does not name Harbor as its route; a live run only accepts Harbor')
+        return 2
+    harbor_run = None
+    if not a.standin_urls and transports is None:
+        # LIVE: every episode runs in a sealed Harbor container; there is no flag, setting or fallback that runs Pi on the host
+        sys.path.insert(0, str(ROOT / 'scripts'))
+        import harbor_pi_episode
+        harbor_run = harbor_pi_episode.run_episode
     if transports is None:
         transports = lt.build_standin_transports(json.loads(a.standin_urls)) if a.standin_urls else lt.build_live_transports()
     keys = bare_script.choose_keys(bool(a.standin_urls), env)
     episode_fn = bee.build_episode_fn(transports, keys, Path(tempfile.mkdtemp(prefix='w', dir='/tmp')), world=world, fixtures=plan['world']['fixtures'],
-                                      diag_dir=CHECK / 'diagnostics')
+                                      diag_dir=CHECK / 'diagnostics', harbor_run=harbor_run)
     driver = hb.BenchmarkRun(plan, repo=ROOT, remote=run.Remote(ROOT), episode_fn=episode_fn, reference_rows=[], ledger_path=sat.COMMITTED_LEDGER_PATH,
                              row_fn=be.row_for_decide, probe_facts_fn=be.probe_facts, resume_run_id=a.resume, ack_checkpoint=a.ack_checkpoint,
                              ack_takeover=a.takeover, extension_approved=a.approve_extension, extension_declined=a.decline_extension, gate_fn=lambda: benchmark_gate(env, plan),
@@ -75,6 +84,9 @@ def main(argv=None, *, transports=None, env=None, world='v0.9'):
     old = signal.signal(signal.SIGTERM, term)
     try:
         result = driver.run()
+    except hb.MachineCutOff as exc:
+        print('INTERRUPTED: %s. The run is resumable: resume it by name with --resume <run id> --takeover (the owner states the container is gone); that episode is rerun once from the start, its first spend stays counted.' % exc)
+        return 3
     except run.RunStopped as exc:
         print('STOPPED: %s' % exc)
         return 2

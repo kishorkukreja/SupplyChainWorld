@@ -490,6 +490,66 @@ class TheDriver(unittest.TestCase):
         self.assertFalse(done_first & again)
         self.assertEqual(len(done_first) + len(fake2.calls), len(plan['queue']))
 
+    def _cut_off_run(self, fake, plan, repo, rid=None, at=4, **kw):
+        n = {'k': 0}
+        orig = fake.__call__
+
+        def cutting(step, budget, translation):
+            n['k'] += 1
+            if n['k'] == at:
+                raise hb.MachineCutOff('the container died')
+            return orig(step, budget, translation)
+        r = hb.BenchmarkRun(plan, repo=repo, remote=run.Remote(repo), episode_fn=cutting, reference_rows=[], ledger_path=Path(repo) / LEDGER_REL,
+                            row_fn=lambda x, rep: dict(x['row'], repeat=rep), probe_facts_fn=lambda x: x['probe'], spent_fn=fake.spent, gate_fn=OK_GATE,
+                            resume_run_id=rid, ack_takeover=rid is not None, **kw)
+        return r.run()
+
+    def test_an_episode_cut_off_by_our_machine_is_rerun_once_listed_and_never_scored_as_zero(self):
+        plan = small_plan()
+        fake = FakeEpisodes(self.repo, inr=0.2)
+        with self.assertRaises(hb.MachineCutOff):
+            self._cut_off_run(fake, plan, self.repo)
+        claim, state = self.origin_state()
+        self.assertEqual(claim['status'], 'active')                            # interrupted and resumable, not stopped, not finished
+        self.assertEqual(sum(state['started'].values()), len(fake.calls) + 1)   # the cut-off step has a started record and no row
+        rows = [json.loads(x) for x in self.env.origin_file('%s/%s/rows.jsonl' % (run.RUNS_REL, claim['run_id'])).splitlines()]
+        self.assertEqual(len(rows), 3)
+        fake2 = FakeEpisodes(self.env.clone(), inr=0.2)
+        fake2.ledger.write_text(fake.ledger.read_text())
+        repo2 = fake2.ledger.parents[1]
+        hb.BenchmarkRun(plan, repo=repo2, remote=run.Remote(repo2), episode_fn=fake2, reference_rows=[], ledger_path=Path(repo2) / LEDGER_REL,
+                        row_fn=lambda x, rep: dict(x['row'], repeat=rep), probe_facts_fn=lambda x: x['probe'], spent_fn=fake2.spent, gate_fn=OK_GATE,
+                        resume_run_id=claim['run_id'], ack_takeover=True).run()
+        claim, state = self.origin_state()
+        self.assertEqual(claim['status'], 'finished')
+        self.assertEqual(len(state['reruns']), 1)
+        out = json.loads(self.env.origin_file('%s/%s/result.json' % (run.RUNS_REL, claim['run_id'])))
+        self.assertEqual(len(out['reruns']), 1)
+        rows = [json.loads(x) for x in self.env.origin_file('%s/%s/rows.jsonl' % (run.RUNS_REL, claim['run_id'])).splitlines()]
+        self.assertEqual(len(rows), len(plan['queue']))                         # every step exactly once
+        self.assertEqual(sorted(r['attempt'] for r in rows).count(2), 1)       # and the rerun one says so
+
+    def test_a_second_cut_off_of_the_same_episode_stops_the_run_for_the_owner(self):
+        plan = small_plan()
+        fake = FakeEpisodes(self.repo, inr=0.2)
+        with self.assertRaises(hb.MachineCutOff):
+            self._cut_off_run(fake, plan, self.repo)
+        rid = self.origin_state()[0]['run_id']
+        second = FakeEpisodes(self.env.clone(), inr=0.2)
+        second.ledger.write_text(fake.ledger.read_text())
+        repo2 = second.ledger.parents[1]
+        with self.assertRaises(hb.MachineCutOff):
+            self._cut_off_run(second, plan, repo2, rid=rid, at=1)               # the very step that was cut off before, cut off again
+        third = FakeEpisodes(self.env.clone(), inr=0.2)
+        third.ledger.write_text(second.ledger.read_text())
+        repo3 = third.ledger.parents[1]
+        with self.assertRaises(run.RunStopped) as cm:
+            hb.BenchmarkRun(plan, repo=repo3, remote=run.Remote(repo3), episode_fn=third, reference_rows=[], ledger_path=Path(repo3) / LEDGER_REL,
+                            row_fn=lambda x, rep: dict(x['row'], repeat=rep), probe_facts_fn=lambda x: x['probe'], spent_fn=third.spent, gate_fn=OK_GATE,
+                            resume_run_id=rid, ack_takeover=True).run()
+        self.assertEqual(cm.exception.reason, 'cut_off_twice')
+        self.assertEqual(third.calls, [])                                       # nothing more is spent, and nothing is scored as zero
+
     def test_a_benchmark_file_changing_mid_run_stops_before_the_next_episode(self):
         fake = FakeEpisodes(self.repo, inr=0.1)
         ok = iter([True, True, False])
