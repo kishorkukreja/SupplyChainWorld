@@ -1,0 +1,57 @@
+#!/usr/bin/env python3
+"""Client for the S01 world. The only thing the agent can run that reaches the world."""
+import json
+import socket
+import sys
+
+SOCK = '/run/scw/world.sock'
+
+
+def ask(msg):
+    s = socket.socket(socket.AF_UNIX)
+    s.connect(SOCK)
+    s.sendall((json.dumps(msg) + '\n').encode())
+    buf = b''
+    while not buf.endswith(b'\n'):
+        chunk = s.recv(65536)
+        if not chunk:
+            break
+        buf += chunk
+    s.close()
+    return json.loads(buf)
+
+
+def main(argv):
+    if not argv or argv[0] not in ('view', 'call', 'finish'):
+        sys.stderr.write('usage: scw view | scw call TOOL [ARGS_JSON] [--action-id ID] | scw finish\n')
+        return 2
+    if argv[0] == 'call':
+        rest, action_id = argv[1:], None
+        if '--action-id' in rest:
+            i = rest.index('--action-id')
+            action_id = rest[i + 1] if i + 1 < len(rest) else None
+            rest = rest[:i] + rest[i + 2:]
+        if not rest:
+            sys.stderr.write('scw call needs a tool name\n')
+            return 2
+        try:
+            args = json.loads(rest[1]) if len(rest) > 1 else {}
+        except ValueError as exc:
+            sys.stderr.write('arguments are not valid JSON: %s\n' % exc)
+            return 2
+        msg = {'op': 'call', 'tool': rest[0], 'arguments': args}
+        if action_id is not None:
+            msg['action_id'] = action_id
+    else:
+        msg = {'op': argv[0]}
+    try:
+        out = ask(msg)
+    except OSError as exc:
+        sys.stderr.write('cannot reach the world: %s\n' % exc)
+        return 1
+    print(json.dumps(out, indent=1, sort_keys=True))
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv[1:]))

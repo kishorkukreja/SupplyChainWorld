@@ -1,0 +1,5 @@
+services:
+  main:
+    # No network device at all (Docker's own `none`). Harbor's `no-network` setting alone did not stop a plain TCP connect from
+    # inside the container in a probe (see docs/harbor-trial.md); the agent talks to the world over a unix socket, which needs none.
+    network_mode: none

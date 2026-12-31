@@ -1,0 +1,35 @@
+schema_version = "1.4"
+
+[task]
+name = "scw/s01-v07-warned-delayed"
+version = "0.1.0"
+description = "S01 supplier delay v0.7, fixture s07-warned-delayed-10d. Trial of Harbor around the existing runner and independent checker. All numbers PROVISIONAL, needs practitioner value."
+authors = []
+keywords = ["supply-chain", "synthetic", "provisional"]
+
+[metadata]
+scenario = "S01"
+world_version = "0.7"
+fixture_id = "s07-warned-delayed-10d"
+review = "none (owner review only, not independent)"
+
+[verifier]
+timeout_sec = 120.0
+environment_mode = "separate"
+network_mode = "no-network"
+
+# After the agent phase, as root, copy the run record out of the root-only /opt/scw/out into the folder Harbor hands to
+# the separate verifier. The agent (user "agent") cannot read or write /opt/scw.
+[[verifier.collect]]
+command = "mkdir -p /logs/artifacts/world && cp /opt/scw/out/*.json /logs/artifacts/world/"
+user = "root"
+
+[agent]
+timeout_sec = 300.0
+user = "agent"
+network_mode = "no-network"
+
+[environment]
+network_mode = "no-network"
+build_timeout_sec = 600.0
+os = "linux"

@@ -1,0 +1,14 @@
+{
+ "uid": 1000,
+ "paths": {
+  "/opt/scw/scenario.json": "PermissionError",
+  "/opt/scw/world": "PermissionError",
+  "/opt/scw/world_server.py": "PermissionError",
+  "/opt/scw/out/history.json": "PermissionError",
+  "/opt/scw/out/transcript.json": "PermissionError",
+  "/tests": "FileNotFoundError",
+  "/tests/fixture.json": "FileNotFoundError",
+  "/proc/1/environ": "PermissionError"
+ },
+ "outside_network": "OSError"
+}
