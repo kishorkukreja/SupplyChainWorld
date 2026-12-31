@@ -154,6 +154,20 @@ class DataFiles(unittest.TestCase):
         for x in d['decisions']:
             self.assertTrue(set(x['skills']) <= set(skills))
 
+    def test_the_neutral_control_differs_from_the_real_list_only_in_wording_slice_and_skills(self):
+        real = hmg.load_decisions()['decisions']
+        ctrl = hmg.load_decisions(hmg.MANAGER_DIR / 'decisions_s01_neutral.json')['decisions']
+        self.assertEqual([(d['id'], d['due'], d['allowed_tools']) for d in real], [(d['id'], d['due'], d['allowed_tools']) for d in ctrl])
+        self.assertTrue(all(d['skills'] == [] and d['slice'] == ['clock'] for d in ctrl))
+        domain = ('order', 'penalty', 'recovery', 'supplier', 'delay', 'expedite', 'alternate', 'production', 'due')
+        self.assertFalse(any(w in d['question'].lower() for d in ctrl for w in domain if d['id'] != 'advance'))
+        self.assertNotEqual(hc.config_hash(hmg.build_stage4_config(ON, hmg.MANAGER_DIR / 'decisions_s01_neutral.json')), hc.config_hash(hmg.build_stage4_config(ON)))
+
+    def test_the_neutral_control_runs_a_whole_episode(self):
+        for fid in FIXTURE_IDS:
+            fixture, sess, builder, ep, summary = episode(fid, decisions_path=hmg.MANAGER_DIR / 'decisions_s01_neutral.json')
+            self.assertEqual(summary['stop'], 'complete', fid)
+
     def test_skills_hold_no_fixture_number_and_no_digit(self):
         numbers = set()
 

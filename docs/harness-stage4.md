@@ -43,3 +43,25 @@ Why not Pi's own skill loader: Pi reads a skill body with its file tool, and Pi 
 ## Tests
 
 `tests/test_harness_manager.py`: property tests (random policies against the real world: record equals world view, every day closes, no decision asked twice a day, prompts leak-free), fuzz (malformed decision lists, plan text, odd events, a broken reply), whole episodes on all five fixtures with the independent checker and replay, and one episode through stock Pi with a mock model at the network edge. Browser tests: not needed, no page changed.
+
+## How much do the list and the skills give away?
+
+A better score with the manager could come from our hints, not from asking small questions. What is in them, checked against the Pi bare system prompt (`harness/pi/bare/system_prompt_v8.txt`):
+
+- **Decision list.** It gives the order of work in a day and when each step is worth asking: recovery only once an alert is visible (the rules already say recovery is refused before that), production only with components on hand and open demand (the rules refuse a release otherwise). So most of the list restates the rules. The new content is the cadence: it makes the model ask "do I need recovery today?" every day an offer is open, which a bare model may skip. That is the part we are testing, but it is also a hint.
+- **Skills.** Mostly the rules text again (penalty arithmetic, what expedite and alternate mean). Three lines are real advice beyond the rules: compare the penalty saved with the premium, do not buy more than open demand can use, and take the smallest of capacity, components and open demand when releasing. That is method any practitioner would give, but it moves scores. No fixture number, no fixture answer, no hidden value is in any skill (scanned).
+- **Not given away:** whether this fixture's delay happens, how long, which supplier or quantity is best, any hidden parameter.
+
+## A way to tell the effect of the manager from the effect of our hints
+
+A control decision list, `decisions_s01_neutral.json`: same decisions, same due rules, same allowed tools, generic questions, no facts slice, no skills (a test pins that it differs only in wording, slice and skills). Pilot arms, same models and fixtures:
+
+| Arm | Compared with | What the difference shows |
+|---|---|---|
+| Pi bare | | the baseline |
+| manager, neutral list | Pi bare | asking one thing at a time, with no domain wording |
+| manager, S01 list | neutral list | the domain wording of the list |
+| manager, S01 list, plan | S01 list | the plan |
+| manager, S01 list, skills | S01 list | the skills (method advice) |
+
+Skills have no neutral twin: a same-length placebo text would be a guess at what "neutral" means. The skills arm is therefore reported as "skills as written", never as "skills in general".
