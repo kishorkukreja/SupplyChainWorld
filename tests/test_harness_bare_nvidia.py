@@ -113,6 +113,12 @@ class TheRequestAndTheRecord(unittest.TestCase):
         self.assertTrue(shim.accounting()['nvidia']['stopped'])
 
 
+class AnErrorBodyIsNotKeptForThisRoute(unittest.TestCase):
+    def test_the_episode_stop_for_nvidia_holds_the_error_class_only(self):
+        text = (__import__('pathlib').Path(__file__).resolve().parents[1] / 'scripts' / 'harness_bare_episode.py').read_text()
+        self.assertIn("type(exc).__name__ if provider == 'nvidia' else str(exc)[:200]", text)
+
+
 class TheKeyIsCheckedByNameOnly(unittest.TestCase):
     def test_the_key_name_is_listed_and_no_value_is_in_any_committed_nvidia_file(self):
         from pathlib import Path

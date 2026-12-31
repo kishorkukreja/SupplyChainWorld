@@ -22,7 +22,7 @@ from supplychainworld.agent_runner_v7 import ObservableRunnerV7
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / 'src' / 'supplychainworld'
 
-MONEY_GUARDS = {'eval19', 'llm_adapter', 'llm_adapter_v2', 'sarvam_adapter', 'sarvam_adapter_v2'}
+MONEY_GUARDS = {'eval19', 'llm_adapter', 'llm_adapter_v2', 'sarvam_adapter', 'sarvam_adapter_v2', 'nvidia_adapter'}
 
 junk = st.one_of(st.none(), st.booleans(), st.integers(), st.text(max_size=20), st.lists(st.integers(), max_size=3))
 

@@ -3,7 +3,7 @@
 
 The route is the owner's trial key on `integrate.api.nvidia.com` (OpenAI-style chat completions). It is not billed per token, so nothing is
 priced here and no INR is counted; the USD ceiling stays 0 as for OpenRouter: a reply that reports a non-zero cost stops the provider.
-Only two models may be named, by exact id. The trial terms (docs/harness-bare-nvidia-plan.md) allow internal testing only, bar distributing
+Only two models may be named, by exact id. The trial terms (the NVIDIA trial terms of service, linked from the owner's account page; no plan file or document of ours names this route yet) allow internal testing only, bar distributing
 the models' output (4.2) and let NVIDIA use inputs to improve its models (3.3): so nothing sealed is ever sent (the harness sends only the
 agent's own view, which the context builder already scans), and committed records hold counts and verdicts only, never a prompt or a reply.
 A 5xx (an HTTP 502 was seen) is retried by `llm_adapter.chat_request`, which this config feeds. The model ids are a different host and a

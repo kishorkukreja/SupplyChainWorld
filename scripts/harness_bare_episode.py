@@ -145,7 +145,8 @@ def run_episode(fixture_id, model, provider, *, transports, keys, workdir, ledge
                                      mcp_args=['-m', 'supplychainworld.world_mcp_v7', '--fixture', fixture_id, '--dir', str(world_dir)]) as s:
                     s.prompt(first_prompt(fixture))
             except pr.PiError as exc:
-                stop = 'pi_error: %s' % str(exc)[:200]
+                # the NVIDIA trial terms bar keeping its text: an error body can echo a prompt, so only the error's class is kept for that route
+                stop = 'pi_error: %s' % (type(exc).__name__ if provider == 'nvidia' else str(exc)[:200])
         accounting = shim.accounting()
     finally:
         shim.close()

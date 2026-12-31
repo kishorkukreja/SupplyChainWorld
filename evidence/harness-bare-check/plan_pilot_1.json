@@ -66,11 +66,11 @@
   },
   "price_table_sha256": "322442b8ff3f8eb2e4808becdc1ab1f198c717aeea82d516ef0434500369e7ef",
   "rule_files_sha256": {
-   "scripts/harness_bare_episode.py": "b82be18417d44e79a6705df575d312d91f0c30bd0a7d6a215b9e52c3545f2fd6",
+   "scripts/harness_bare_episode.py": "b480864abcf4848c763937bddebcedc9d55b614082a9917c72786ec8bd10a183",
    "scripts/harness_bare_run.py": "f37e633f6ababe3b877b377dbf7888e0f4f82d2f73303a84d029997d041ae0c1",
    "src/supplychainworld/eval19.py": "fb4a7a3b7dd439f241626dc4d6101bf2ee3d4442454a78f22d6759ddafda92dc",
    "src/supplychainworld/harness_bare_check.py": "9b31575edd3d0b3424ba6ddca4480ee9546f354a444b2391b7d716edb2ff0e0c",
-   "src/supplychainworld/harness_bare_gate.py": "952648f7e869c021014d0a77c76af140a396e44aeba76cff4e23fa55a9533264",
+   "src/supplychainworld/harness_bare_gate.py": "6d4e2259cc207c9a6ed7364d64390d61aa1b27746651383dc3ba2aaebbd01cb5",
    "src/supplychainworld/harness_bare_run.py": "540bd58e76a5ebdcddd72ab1fdb886bd51e0036360b3c260f41a0beb5075251f",
    "src/supplychainworld/harness_config.py": "a6e39afb04ec777119409be30d06de9fe2d0873e9f0440109af189c403770028",
    "src/supplychainworld/harness_live_transport.py": "91e235426c9868c441b97c4d90f1902826e4d45d16ea4fa479da38c7aaaed9e2",
@@ -80,7 +80,7 @@
    "src/supplychainworld/harness_sarvam_total.py": "43f38f38b11344cde2740cc889ea661887080f7ac5628e01ebb3230b61aad21b",
    "src/supplychainworld/llm_adapter.py": "16b25c81f87d581a70f41de2a26d31c4e8681cf7edf39e4a64f0322438e56002",
    "src/supplychainworld/llm_adapter_v2.py": "dfd1395b86637da59ee86768e9153fa3922b00f2a882824096d7e1142eb998af",
-   "src/supplychainworld/nvidia_adapter.py": "075acb8c0c882564073784b32b56d989ce5d84f391ba600b37a486f1f6bc35f5",
+   "src/supplychainworld/nvidia_adapter.py": "9f72f38431d3ba3a74947ce8fae2bf1dd8e1d60a7e6459195990b5e54aa191f9",
    "src/supplychainworld/sarvam_adapter.py": "c3e55f8b6bb9909c9885f579379a012175972014214964cb1d6a487aa8522f77",
    "src/supplychainworld/sarvam_adapter_v2.py": "32c62801d1a8cd822469956b25b6cdd61b6dea7c6f47879570c400c3a5b32320"
   }
@@ -173,7 +173,7 @@
    "s07-warned-no-delay-10d": 166
   }
  },
- "plan_sha256": "730525af060f5aed74cc17bbd1c443bd94d33818389c1f7feb99b6a333d107b2",
+ "plan_sha256": "1f85488155f7b66bec60b722facd6cd727ee0510a96f4a516d97182731cab1af",
  "probe_fixture": "s07-sudden-5d",
  "purpose": "Pilot of the stage 4 parts (manager, plan, skills) against Pi bare on S01, with a control list that keeps the manager cadence but drops our wording and hints. A screen for large effects, not a benchmark and not a verdict; no claim about model ability or training value.",
  "queue": [
