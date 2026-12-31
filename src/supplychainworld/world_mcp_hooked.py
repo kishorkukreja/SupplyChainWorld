@@ -13,6 +13,7 @@ import json
 import sys
 
 from . import harness_domain as hd
+from . import harness_whatif as hw
 from . import harness_hooks as hh
 from . import harness_precheck as hp
 from . import world_mcp_checked as checked
@@ -86,7 +87,7 @@ class HookedWorldSession(checked.CheckedWorldSession):
             self.hook_write_failures += 1
 
     def _known(self, tool):
-        return isinstance(tool, str) and (tool in hh.AUTHORITY or (self.domain_tools and tool in hd.DOMAIN_TOOL_NAMES))
+        return isinstance(tool, str) and (tool in hh.AUTHORITY or (self.domain_tools and tool in hw.calculator_names(self.domain_mode)))
 
     def call(self, tool, arguments):
         if self.halted:
@@ -179,14 +180,14 @@ def main(argv=None):
     ap.add_argument('--tool-set', choices=('v0.7', 'v0.8', 'v0.8_described'), default='v0.8')
     ap.add_argument('--hooks-before', choices=('off', 'on'), default='off')
     ap.add_argument('--retries', choices=('0', '1', '2'), default=str(hp.DEFAULT_LIMIT))
-    ap.add_argument('--domain-tools', choices=('off', 'calculators'), default='off')
+    ap.add_argument('--domain-tools', choices=('off', 'calculators', 'calculators_whatif'), default='off')
     ap.add_argument('--granted', choices=tuple(hh.MODES), default='all')
     for flag in ('--hooks-after', '--hooks-day-end', '--hooks-error'):
         ap.add_argument(flag, choices=('off', 'on'), default='off')
     a = ap.parse_args(argv)
     session = HookedWorldSession(v8.fixture_by_id(a.fixture), a.dir, granted=a.granted, hooks_after=a.hooks_after == 'on',
                                  hooks_day_end=a.hooks_day_end == 'on', hooks_error=a.hooks_error == 'on',
-                                 hooks_before=a.hooks_before == 'on', retries=int(a.retries), domain_tools=a.domain_tools == 'calculators')
+                                 hooks_before=a.hooks_before == 'on', retries=int(a.retries), domain_tools=a.domain_tools if a.domain_tools != 'off' else False)
     serve(session, a.tool_set)
 
 

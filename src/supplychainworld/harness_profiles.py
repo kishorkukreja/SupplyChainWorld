@@ -45,6 +45,14 @@ PROFILES = {
                    'advisor_model': hadv.DEFAULT_MODEL,
                    'decisions': 'decisions_s01.json',
                    'what': 'full_v1_v9 plus advice from a stronger model, on request'},
+    # The final S01 profile: everything built is on. full_v2_v9 plus the what-if projection (calc_whatif), which replays the world's close
+    # rules on the visible state and proposes nothing.
+    'full_v3_v9': {'switches': {'tool_set': 'v0.9', 'state_record': 'on', 'manager': 'on', 'plan': 'start_only', 'skills': 'on',
+                                'hooks_before': 'on', 'repair_retries': '1', 'hooks_after': 'on', 'hooks_day_end': 'on', 'hooks_error': 'on',
+                                'domain_tools': 'calculators_whatif', 'advisor': 'on_request'},
+                   'advisor_model': hadv.DEFAULT_MODEL,
+                   'decisions': 'decisions_s01.json',
+                   'what': 'full_v2_v9 plus the what-if projection: every part built for S01, on'},
     # The named variant: the same, but the advisor answers only while the agent is stuck.
     'full_v2_stuck_v9': {'switches': {'tool_set': 'v0.9', 'state_record': 'on', 'manager': 'on', 'plan': 'start_only', 'skills': 'on',
                                       'hooks_before': 'on', 'repair_retries': '1', 'hooks_after': 'on', 'hooks_day_end': 'on', 'hooks_error': 'on',

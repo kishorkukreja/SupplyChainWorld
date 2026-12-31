@@ -49,7 +49,7 @@ SWITCHES = {
     'subagents': ('off', ('on',)),
     'advisor': ('off', ('on_request', 'on_request_or_stuck')),
     'workspace': ('off', ('on',)),
-    'domain_tools': ('off', ('calculators', 'calculators_plus_advisors')),
+    'domain_tools': ('off', ('calculators', 'calculators_whatif', 'calculators_plus_advisors')),
     'extra_mcp_servers': ('off', ('on',)),
     'permissions': ('all', ('read_commit', 'read_only')),   # which authorities are granted (issue #76); 'all' = v0.7
     'forecaster': ('none', ('moving_average', 'ets', 'stl', 'chronos2', 'timestral')),
@@ -59,7 +59,7 @@ SWITCHES = {
 # Non-default settings that are built and runnable. Everything else still raises NotBuiltYet.
 BUILT = {('tool_set', 'v0.8'), ('tool_set', 'v0.8_described'), ('tool_set', 'v0.9'), ('advisor', 'on_request'), ('advisor', 'on_request_or_stuck'), ('extra_mcp_servers', 'on'), ('state_record', 'on'),
          ('context_package', 'v0.8_package'), ('output_shaping', 'trimmed'),
-         ('hooks_before', 'on'), ('repair_retries', '0'), ('repair_retries', '1'), ('repair_retries', '2'), ('domain_tools', 'calculators'),
+         ('hooks_before', 'on'), ('repair_retries', '0'), ('repair_retries', '1'), ('repair_retries', '2'), ('domain_tools', 'calculators'), ('domain_tools', 'calculators_whatif'),
          ('hooks_after', 'on'), ('hooks_day_end', 'on'), ('hooks_error', 'on'), ('permissions', 'read_commit'), ('permissions', 'read_only')}
 
 
@@ -179,9 +179,9 @@ def build_config(switches=None, *, lockfile=None, extra_mcp=None):
     if sw['extra_mcp_servers'] == 'on' and not extra:
         raise ValueError('extra_mcp_servers=on needs at least one server named in the plan')
     prompt, tools = load_bare_inputs(sw['tool_set'])
-    if sw['domain_tools'] == 'calculators':
-        from . import harness_domain
-        tools = tools + harness_domain.DOMAIN_TOOLS       # the calculators are pinned in the hash like every other tool
+    if sw['domain_tools'] in ('calculators', 'calculators_whatif'):
+        from . import harness_whatif
+        tools = tools + harness_whatif.calculator_tools(sw['domain_tools'])       # the calculators (and the what-if projection) are pinned in the hash like every other tool
     if sw['advisor'] != 'off':
         if sw['tool_set'] != 'v0.9':
             raise ValueError('the advisor is built for the v0.9 world server only')

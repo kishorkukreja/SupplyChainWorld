@@ -15,6 +15,7 @@ import json
 import sys
 
 from . import harness_domain as hd
+from . import harness_whatif as hw
 from . import harness_precheck as hp
 from . import world_mcp_v8 as v8
 from .agent_runner_v8 import ID_TOOLS
@@ -23,13 +24,14 @@ from .agent_runner_v8 import ID_TOOLS
 class CheckedWorldSession(v8.WorldSessionV8):
     def __init__(self, fixture, out_dir=None, *, hooks_before=False, retries=hp.DEFAULT_LIMIT, domain_tools=False):
         super().__init__(fixture, out_dir)
-        self.domain_tools = bool(domain_tools)
+        self.domain_tools = ('calculators' if domain_tools is True else domain_tools) if domain_tools else False    # False, or the mode that is on
+        self.domain_mode = self.domain_tools or 'off'
         self.blocked = hp.BlockedLog(out_dir, retries) if hooks_before and out_dir else None
         if hooks_before and not out_dir:
             raise ValueError('hooks_before needs an output directory for the blocked-attempts file')
 
     def call(self, tool, arguments):
-        if self.domain_tools and tool in hd.DOMAIN_TOOL_NAMES:
+        if self.domain_tools and tool in hw.calculator_names(self.domain_mode):
             return self._calculate(tool, arguments)
         if self.blocked is not None and tool in hp.ACTION_TOOLS and isinstance(arguments, dict) and not self._finished():
             aid = arguments.get('action_id')
@@ -44,7 +46,10 @@ class CheckedWorldSession(v8.WorldSessionV8):
 
     def _calculate(self, tool, arguments):
         try:
-            data = hd.run_calculator(tool, arguments, self._runner.view())
+            if tool in hw.TOOL_NAMES:
+                data = hw.run(arguments, self._runner.view())
+            else:
+                data = hd.run_calculator(tool, arguments, self._runner.view())
         except hd.DomainError as exc:
             return json.dumps({'accepted': False, 'reason': str(exc)}, sort_keys=True)
         except Exception:           # noqa: BLE001 - a calculator must never take the world server down
@@ -54,7 +59,7 @@ class CheckedWorldSession(v8.WorldSessionV8):
 
 def tools_for(tool_set, domain_tools):
     tools = v8.load_tools(tool_set)
-    return tools + hd.DOMAIN_TOOLS if domain_tools else tools
+    return tools + hw.calculator_tools(domain_tools) if domain_tools else tools
 
 
 def serve(session, tool_set='v0.8', stdin=None, stdout=None):
@@ -105,10 +110,10 @@ def main(argv=None):
     ap.add_argument('--tool-set', choices=('v0.7', 'v0.8', 'v0.8_described'), default='v0.8')
     ap.add_argument('--hooks-before', choices=('off', 'on'), default='off')
     ap.add_argument('--retries', choices=('0', '1', '2'), default=str(hp.DEFAULT_LIMIT))
-    ap.add_argument('--domain-tools', choices=('off', 'calculators'), default='off')
+    ap.add_argument('--domain-tools', choices=('off', 'calculators', 'calculators_whatif'), default='off')
     a = ap.parse_args(argv)
     session = CheckedWorldSession(v8.fixture_by_id(a.fixture), a.dir, hooks_before=a.hooks_before == 'on', retries=int(a.retries),
-                                  domain_tools=a.domain_tools == 'calculators')
+                                  domain_tools=a.domain_tools if a.domain_tools != 'off' else False)
     serve(session, a.tool_set)
 
 
