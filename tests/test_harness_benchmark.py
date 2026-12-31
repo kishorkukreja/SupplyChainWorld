@@ -1,0 +1,232 @@
+"""Issue #150: the final S01 benchmark's rules: the paired queue, the plan, the pooled analysis and the one-time extension rule. No model call, no network.
+
+Properties: swapping the two profiles flips the pooled estimate and the verdict; the extension rule never reads an effect or a sign (adding a constant
+to one profile's metric inside a model, or negating every difference, leaves it unchanged); the same rows always give the same interval; no junk rows can
+crash the summary. Pinned: the time limit is one number for every step, a plan cannot be built without the owner's delta.
+"""
+import copy
+import json
+import math
+import unittest
+
+from hypothesis import HealthCheck, given, settings, strategies as st
+
+import support  # noqa: F401
+from supplychainworld import harness_bare_check as bc
+from supplychainworld import harness_benchmark as hb
+
+SLOW = settings(max_examples=40, deadline=None, suppress_health_check=list(HealthCheck), derandomize=True)
+WORLD = {'name': 'test-world', 'fixtures': ['f1', 'f2', 'f3', 'f4', 'f5'], 'probe_fixture': 'f1',
+         'horizon_days': {'f1': 5, 'f2': 10, 'f3': 10, 'f4': 10, 'f5': 10}}
+MODEL_IDS = [m['id'] for m in hb.MODELS]
+
+
+def ep(model, fixture, repeat, arm, otif, scored=True, completed=True, stop=None):
+    return {'kind': 'episode', 'model': model, 'fixture_id': fixture, 'repeat': repeat, 'arm': arm, 'requests': 10, 'inr': 0.0, 'stop': stop,
+            'row': {'completed': completed, 'scored': scored, 'invalid_actions': 0,
+                    'metrics': {'otif_orders_met': otif, 'net_cost': 1.0, 'unit_days_late': 0.0} if scored else None}}
+
+
+def rows_from(diffs_by_model, base=10.0):
+    """Rows whose paired differences (full minus bare) are exactly the given numbers: one cell per number."""
+    rows = []
+    for model, ds in diffs_by_model.items():
+        for i, d in enumerate(ds):
+            f, rep = WORLD['fixtures'][i % 5], 1 + i // 5
+            rows.append(ep(model, f, rep, hb.BASELINE, base))
+            rows.append(ep(model, f, rep, hb.CANDIDATE, base + d))
+    return rows
+
+
+diff_lists = st.dictionaries(st.sampled_from(MODEL_IDS), st.lists(st.integers(-8, 8).map(float), min_size=1, max_size=15), min_size=1, max_size=6)
+
+
+class TheQueue(unittest.TestCase):
+    def test_probe_first_per_model_and_both_profiles_in_every_cell_bare_first(self):
+        q = hb.build_queue(WORLD)
+        for m in hb.MODELS:
+            mine = [s for s in q if s['model'] == m['id']]
+            self.assertEqual(mine[0]['kind'], 'probe')
+            self.assertEqual((mine[0]['arm'], mine[0]['repeat'], mine[0]['fixture_id']), (hb.BASELINE, 0, WORLD['probe_fixture']))
+            eps = [s for s in mine if s['kind'] == 'episode']
+            self.assertEqual(len(eps), hb.REPEATS * len(WORLD['fixtures']) * 2)
+            for a, b in zip(eps[0::2], eps[1::2]):
+                self.assertEqual((a['arm'], b['arm']), hb.PROFILE_ORDER)
+                self.assertEqual((a['fixture_id'], a['repeat']), (b['fixture_id'], b['repeat']))
+        self.assertEqual([m['id'] for m in hb.MODELS][:2], ['nvidia/nemotron-3-ultra-550b-a55b:free', 'qwen/qwen4-35b-a3b'])   # free first, Sarvam after
+
+    def test_the_extension_is_repeats_4_and_5_only_and_never_overlaps(self):
+        q = hb.build_queue(WORLD)
+        ext = hb.build_queue(WORLD, repeats=hb.EXTENDED_REPEATS, first_repeat=hb.REPEATS + 1, probe=False)
+        self.assertEqual({s['repeat'] for s in ext}, {4, 5})
+        self.assertFalse({tuple(sorted(s.items())) for s in q} & {tuple(sorted(s.items())) for s in ext})
+        self.assertEqual(len(ext), len(hb.MODELS) * 2 * len(WORLD['fixtures']) * 2)
+
+    def test_every_model_is_runnable_on_its_own_route_only(self):
+        runnable = {(m['id'], m['provider']) for m in bc.RUNNABLE_MODELS}
+        for m in hb.MODELS:
+            self.assertIn((m['id'], m['provider']), runnable)
+
+    def test_a_bad_world_is_refused(self):
+        for bad in ({}, dict(WORLD, probe_fixture='nope'), dict(WORLD, fixtures=['a', 'a'], probe_fixture='a'), dict(WORLD, horizon_days={'f1': 0})):
+            with self.assertRaises(hb.BenchmarkError):
+                hb.build_queue(bad)
+
+
+class ThePlan(unittest.TestCase):
+    def make(self, **over):
+        kw = dict(world=WORLD, delta_otif=1.0, ledger_total_at_plan_inr=321.0, rule_files_sha256={'x': 'b' * 64}, price_table_sha256='d' * 64,
+                  bench_files_sha256={'y': 'a' * 64}, configs={p: 'c' * 64 for p in hb.PROFILE_ORDER})
+        kw.update(over)
+        return hb.build_plan(**kw)
+
+    def test_no_delta_no_plan(self):
+        for bad in (None, 0, -1, float('nan'), float('inf'), True, '1'):
+            with self.assertRaises(hb.BenchmarkError):
+                self.make(delta_otif=bad)
+
+    def test_one_time_limit_for_every_step_and_the_hash_covers_it(self):
+        p = self.make()
+        self.assertEqual(p['episode_timeout_s'], 1200)
+        self.assertGreater(p['episode_timeout_s'], 300)
+        self.assertEqual(p['plan_sha256'], bc.plan_hash(p))
+        q = copy.deepcopy(p)
+        q['episode_timeout_s'] = 300
+        self.assertNotEqual(bc.plan_hash(q), p['plan_sha256'])
+        self.assertTrue(all('timeout' not in s for s in p['queue']))          # no step carries its own limit
+
+    def test_the_estimate_adds_the_advisor_for_every_model_and_gemma_dominates(self):
+        e = self.make()['estimate']
+        self.assertTrue(all(v['inr_advisor_est'] > 0 for v in e['per_model'].values()))
+        self.assertEqual(e['per_model']['nvidia/nemotron-3-ultra-550b-a55b:free']['inr_episodes_est'], 0.0)
+        self.assertGreater(e['per_model']['gemma4']['inr_episodes_est'], 3 * e['per_model']['sarvam-105b']['inr_episodes_est'])
+        self.assertTrue(1000 < e['expected_sarvam_inr'] < 1700, e['expected_sarvam_inr'])
+        self.assertLess(e['range_sarvam_inr'][0], e['expected_sarvam_inr'])
+        self.assertGreater(e['range_sarvam_inr'][1], e['expected_sarvam_inr'])
+
+    def test_request_caps_and_the_owner_set_delta_are_in_the_plan(self):
+        p = self.make(delta_otif=2.5)
+        self.assertEqual(p['extension']['delta_otif'], 2.5)
+        for f in WORLD['fixtures']:
+            self.assertEqual(p['per_episode_request_cap'][hb.BASELINE][f], bc.REQUESTS_PER_DAY * WORLD['horizon_days'][f])
+            self.assertGreater(p['per_episode_request_cap'][hb.CANDIDATE][f], p['per_episode_request_cap'][hb.BASELINE][f])
+
+
+class ThePooledAnalysis(unittest.TestCase):
+    def test_a_clear_gain_is_shown_a_clear_loss_too_and_noise_is_not(self):
+        gain = {m: [2.0, 3.0, 2.0, 4.0, 3.0, 2.0, 3.0, 3.0, 2.0, 3.0] for m in MODEL_IDS}
+        self.assertEqual(hb.primary_result(rows_from(gain))['verdict'], 'full_better')
+        loss = {m: [-d for d in v] for m, v in gain.items()}
+        self.assertEqual(hb.primary_result(rows_from(loss))['verdict'], 'bare_better')
+        noise = {m: [3.0, -3.0, 2.0, -2.0, 1.0, -1.0, 4.0, -4.0, 0.0, 0.0] for m in MODEL_IDS}
+        self.assertEqual(hb.primary_result(rows_from(noise))['verdict'], 'not_shown')
+
+    def test_too_few_models_or_too_many_unscored_cells_is_inconclusive_not_a_verdict(self):
+        gain = {m: [3.0] * 10 for m in MODEL_IDS[:3]}
+        self.assertEqual(hb.primary_result(rows_from(gain))['verdict'], 'inconclusive')
+        full = {m: [3.0] * 10 for m in MODEL_IDS}
+        rows = rows_from(full)
+        for r in rows:
+            if r['arm'] == hb.CANDIDATE and r['model'] == MODEL_IDS[0] and r['repeat'] == 1:
+                r['row'] = dict(r['row'], scored=False, completed=False, metrics=None)      # 5 of 10 cells of one model in one profile: a quarter of... see below
+        res = hb.primary_result(rows)
+        self.assertIn(res['verdict'], ('full_better', 'inconclusive'))
+        many = rows_from(full)
+        for r in many:
+            if r['arm'] == hb.CANDIDATE and r['model'] in MODEL_IDS[:3]:
+                r['row'] = dict(r['row'], scored=False, completed=False, metrics=None)
+        self.assertEqual(hb.primary_result(many)['verdict'], 'inconclusive')
+
+    @SLOW
+    @given(diff_lists)
+    def test_swapping_the_profiles_flips_the_estimate_and_the_verdict(self, diffs):
+        rows = rows_from(diffs)
+        swapped = [dict(r, arm=(hb.CANDIDATE if r['arm'] == hb.BASELINE else hb.BASELINE)) for r in rows]
+        a, b = hb.primary_result(rows), hb.primary_result(swapped)
+        if a['pooled_mean_diff'] is not None:
+            self.assertAlmostEqual(a['pooled_mean_diff'], -b['pooled_mean_diff'], places=5)
+        flip = {'full_better': 'bare_better', 'bare_better': 'full_better', 'not_shown': 'not_shown', 'inconclusive': 'inconclusive'}
+        self.assertEqual(flip[a['verdict']], b['verdict'])
+
+    @SLOW
+    @given(diff_lists)
+    def test_the_pooled_estimate_is_the_mean_of_the_model_means(self, diffs):
+        res = hb.primary_result(rows_from(diffs))
+        means = [sum(v) / len(v) for v in diffs.values()]
+        self.assertAlmostEqual(res['pooled_mean_diff'], sum(means) / len(means), places=5)
+
+    @SLOW
+    @given(diff_lists)
+    def test_the_interval_is_deterministic_ordered_and_brackets_a_resample_of_the_data(self, diffs):
+        rows = rows_from(diffs)
+        a, b = hb.primary_result(rows), hb.primary_result(list(reversed(rows)))
+        self.assertEqual(a['interval_95'], b['interval_95'])                         # same rows, any order, same interval
+        lo, hi = a['interval_95']
+        self.assertLessEqual(lo, hi)
+        allv = [x for v in diffs.values() for x in v]
+        self.assertGreaterEqual(lo, min(allv) - 1e-9)
+        self.assertLessEqual(hi, max(allv) + 1e-9)
+
+    def test_an_unscored_or_missing_partner_drops_the_pair_and_is_counted(self):
+        rows = rows_from({MODEL_IDS[0]: [1.0, 2.0, 3.0]})
+        rows.append(ep(MODEL_IDS[0], 'f4', 1, hb.BASELINE, 5.0))
+        rows.append(ep(MODEL_IDS[0], 'f5', 1, hb.BASELINE, 5.0))
+        rows.append(ep(MODEL_IDS[0], 'f5', 1, hb.CANDIDATE, None, scored=False, completed=False))
+        d = hb.dropped_pairs(rows)
+        self.assertEqual((d['cells'], d['paired'], d['dropped']), (5, 3, 2))
+        self.assertEqual(d['unscored_in_profile'], {hb.BASELINE: 0, hb.CANDIDATE: 2})
+
+
+class TheExtensionRule(unittest.TestCase):
+    @SLOW
+    @given(diff_lists, st.floats(0.05, 5.0))
+    def test_it_never_reads_the_effect_or_the_sign(self, diffs, delta):
+        base = hb.should_extend(rows_from(diffs), delta)
+        neg = hb.should_extend(rows_from({m: [-d for d in v] for m, v in diffs.items()}), delta)
+        shifted = hb.should_extend(rows_from({m: [d + 7.5 * (i + 1) for d in v] for i, (m, v) in enumerate(diffs.items())}), delta)
+        for other in (neg, shifted):
+            self.assertEqual(base['extend'], other['extend'])
+            for k in ('s_within', 'se', 'detectable'):
+                if base[k] is None:
+                    self.assertIsNone(other[k])
+                else:
+                    self.assertAlmostEqual(base[k], other[k], places=6)
+
+    def test_noisy_data_extends_quiet_data_does_not_and_the_second_extension_never_happens(self):
+        noisy = {m: [6.0, -6.0, 5.0, -5.0, 4.0, -4.0, 6.0, -6.0, 5.0, -5.0, 4.0, -4.0, 3.0, -3.0, 0.0] for m in MODEL_IDS}
+        quiet = {m: [1.0] * 15 for m in MODEL_IDS}
+        self.assertTrue(hb.should_extend(rows_from(noisy), 1.0)['extend'])
+        self.assertFalse(hb.should_extend(rows_from(quiet), 1.0)['extend'])
+        self.assertFalse(hb.should_extend(rows_from(noisy), 1.0, repeats_done=5)['extend'])
+        self.assertFalse(hb.should_extend(rows_from(noisy), 1000.0)['extend'])
+
+    def test_too_few_pairs_means_no_extension_and_a_bad_delta_is_refused(self):
+        self.assertFalse(hb.should_extend([], 1.0)['extend'])
+        self.assertFalse(hb.should_extend(rows_from({MODEL_IDS[0]: [1.0]}), 1.0)['extend'])
+        for bad in (0, -1, None, float('nan'), True):
+            with self.assertRaises(hb.BenchmarkError):
+                hb.should_extend([], bad)
+
+
+class JunkRows(unittest.TestCase):
+    junk = st.lists(st.one_of(st.none(), st.integers(), st.text(max_size=8), st.dictionaries(st.text(max_size=6), st.one_of(st.none(), st.integers(), st.text(max_size=6), st.floats(allow_nan=True)), max_size=6),
+                              st.fixed_dictionaries({'kind': st.just('episode'), 'arm': st.sampled_from([hb.BASELINE, hb.CANDIDATE, 'x']), 'model': st.text(max_size=5),
+                                                     'fixture_id': st.text(max_size=3), 'repeat': st.integers(0, 6),
+                                                     'row': st.dictionaries(st.sampled_from(['scored', 'completed', 'metrics', 'invalid_actions']),
+                                                                            st.one_of(st.none(), st.booleans(), st.integers(), st.dictionaries(st.text(max_size=8), st.one_of(st.none(), st.floats(allow_nan=True), st.text(max_size=4)), max_size=3)),
+                                                                            max_size=4)})), max_size=30)
+
+    @SLOW
+    @given(junk)
+    def test_summary_and_extension_never_crash_and_report_inconclusive_when_unsure(self, rows):
+        s = hb.summarize(rows)
+        self.assertIn(s['primary']['verdict'], ('full_better', 'bare_better', 'not_shown', 'inconclusive'))
+        json.dumps(s)
+        self.assertIsInstance(hb.should_extend(rows, 1.0)['extend'], bool)
+        for k in ('pooled_mean_diff',):
+            v = s['primary'][k]
+            self.assertTrue(v is None or math.isfinite(v))
+
+
+if __name__ == '__main__':
+    unittest.main()
