@@ -428,12 +428,19 @@ class TheReviewersFindings(Base):
         self.assertEqual(cm.exception.reason, 'takeover_unacknowledged')
         self.assertEqual(f2.calls, [])
 
-    def test_one_sarvam_episode_never_gets_more_than_the_episode_cap(self):
+    def test_one_sarvam_episode_gets_what_is_left_of_the_run_and_no_limit_of_its_own(self):
         b = bc.RunBudget.from_plan(SMALL_PLAN)
-        self.assertEqual(b.episode_cap(BASE), bc.EPISODE_CAP_INR)
-        self.assertAlmostEqual(b.episode_cap(BASE + 195), 5.0)
-        self.assertEqual(b.episode_cap(BASE + 200), 0.0)
+        self.assertEqual(b.episode_cap(BASE), b.allowance_inr)             # the owner removed the INR 10 limit of an episode on 2026-12-31
+        self.assertAlmostEqual(b.episode_cap(BASE + b.allowance_inr - 5), 5.0)
+        self.assertEqual(b.episode_cap(BASE + b.allowance_inr), 0.0)
         self.assertIn('budget.episode_cap(', (ROOT / 'scripts' / 'harness_bare_episode.py').read_text())
+
+    @settings(max_examples=60, deadline=None)
+    @given(st.floats(min_value=0, max_value=1e5, allow_nan=False))
+    def test_an_episode_cap_always_equals_the_run_allowance_left(self, extra):
+        b = bc.RunBudget.from_plan(SMALL_PLAN)
+        self.assertEqual(b.episode_cap(BASE + extra), b.episode_allowance(BASE + extra))
+        self.assertGreaterEqual(b.episode_cap(BASE + extra), 0.0)
 
     def test_a_remote_that_cannot_be_read_is_never_read_as_having_no_claim(self):
         first = make_run(self.env, self.repo, Fake(self.repo), queue=queue_of(SARVAM[0]))

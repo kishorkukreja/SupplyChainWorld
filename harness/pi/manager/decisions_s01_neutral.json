@@ -1,0 +1,107 @@
+{
+ "schema": "harness-decisions-1",
+ "family": "supplier_delay",
+ "status": "CONTROL for the S01 decision list: same decisions, same due rules, same allowed tools, but generic questions, no facts slice and no skills. It separates the effect of asking one thing at a time (cadence) from the effect of the domain wording. PROVISIONAL, owner review only. The model sees a step number in place of the decision name and no tool names, because both would name the domain.",
+ "decisions": [
+  {
+   "id": "check_delay",
+   "question": "Look at the situation and say in a sentence or two whether anything needs action.",
+   "due": {
+    "any": [
+     {
+      "fact": "first_day"
+     },
+     {
+      "fact": "new_information"
+     }
+    ]
+   },
+   "slice": [
+    "clock"
+   ],
+   "allowed_tools": [
+    "read_state"
+   ],
+   "skills": [],
+   "label": "step 1",
+   "tools_shown": "the world tools"
+  },
+  {
+   "id": "recovery_purchase",
+   "question": "Take any action you judge needed now, or none. Actions cannot be undone.",
+   "due": {
+    "all": [
+     {
+      "fact": "alert_visible"
+     },
+     {
+      "fact": "offer_open_today"
+     },
+     {
+      "path": "rules.recovery_offers.budget_remaining",
+      "op": ">",
+      "value": 0
+     },
+     {
+      "fact": "open_demand_unmet"
+     }
+    ]
+   },
+   "slice": [
+    "clock"
+   ],
+   "allowed_tools": [
+    "read_recovery_offers",
+    "commit_recovery",
+    "read_state"
+   ],
+   "skills": [],
+   "label": "step 2",
+   "tools_shown": "the world tools"
+  },
+  {
+   "id": "production_release",
+   "question": "Take any action you judge needed now, or none.",
+   "due": {
+    "all": [
+     {
+      "path": "state.component_on_hand",
+      "op": ">",
+      "value": 0
+     },
+     {
+      "fact": "open_demand_unmet"
+     },
+     {
+      "fact": "no_release_today"
+     }
+    ]
+   },
+   "slice": [
+    "clock"
+   ],
+   "allowed_tools": [
+    "release_production",
+    "read_state"
+   ],
+   "skills": [],
+   "label": "step 3",
+   "tools_shown": "the world tools"
+  },
+  {
+   "id": "advance",
+   "question": "Close the day.",
+   "due": {
+    "fact": "always"
+   },
+   "slice": [
+    "clock"
+   ],
+   "allowed_tools": [
+    "advance_day"
+   ],
+   "skills": [],
+   "label": "step 4"
+  }
+ ]
+}
