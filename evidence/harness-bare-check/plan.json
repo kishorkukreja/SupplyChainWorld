@@ -5,8 +5,8 @@
    "scripts/harness_bare_episode.py": "b82be18417d44e79a6705df575d312d91f0c30bd0a7d6a215b9e52c3545f2fd6",
    "scripts/harness_bare_run.py": "25731b4939e3290fc680ceb5f036dc2bb459efb57751dcd3d2c0cea11f876c61",
    "src/supplychainworld/eval19.py": "fb4a7a3b7dd439f241626dc4d6101bf2ee3d4442454a78f22d6759ddafda92dc",
-   "src/supplychainworld/harness_bare_check.py": "8fce5f34dae1cf5cc76c62773e3630c0daea7badd79318d399faa925a3c44f32",
-   "src/supplychainworld/harness_bare_gate.py": "a587d8692d91f5b71f3adcfa5698f6bf83ac8d7a2fafa37a7db1c503227c8fdf",
+   "src/supplychainworld/harness_bare_check.py": "b2a1235507ab3c0d6e8b003f8dc189ae058a4ab76c947eff6b801ec873fd9960",
+   "src/supplychainworld/harness_bare_gate.py": "8a0ddb26416f6c586d7aef87afa1ef394bcb66e30021bb013279260397af4a76",
    "src/supplychainworld/harness_bare_run.py": "540bd58e76a5ebdcddd72ab1fdb886bd51e0036360b3c260f41a0beb5075251f",
    "src/supplychainworld/harness_config.py": "a6e39afb04ec777119409be30d06de9fe2d0873e9f0440109af189c403770028",
    "src/supplychainworld/harness_live_transport.py": "e181bf62b676ac52f9ab78edfe2c4c168e27e3136ffff349323f6288858c579a",
@@ -504,7 +504,7 @@
   "s07-warned-delayed-10d": 60,
   "s07-warned-no-delay-10d": 60
  },
- "plan_sha256": "279ca172bfd5ed4ec84a6e61e712c1e71c489d0e5d9a13cac49d05967d8796f7",
+ "plan_sha256": "92eb9e59468bf553d24e4ac9f1d7d929ee653b3ec47084a8455838d9b57ce499",
  "probe_fixture": "s07-sudden-5d",
  "purpose": "Check that stock Pi bare behaves, on the same world, checker, fixtures and models, close enough to the eval19-5 loop (v0.7) to serve as the baseline arm. A screen for breakage and large differences. Not a benchmark; no claim about model ability, generalization or training value.",
  "queue": [
@@ -1007,10 +1007,10 @@
  },
  "schema": "harness-bare-check-plan-1",
  "spend": {
-  "allowance_inr": 9704.993953,
+  "allowance_inr": 9700.065859,
   "currency": "INR",
   "expected_sarvam_inr": 76.0,
-  "ledger_total_at_plan_inr": 295.006047,
+  "ledger_total_at_plan_inr": 299.934141,
   "openrouter": "free-tier models only, USD 0 ceiling, through the existing adapter",
   "rule": "the INR 10000 total across all runs, committed ledger config/sarvam_total_ledger.jsonl",
   "run_cap": "no limit of the run's own (the owner removed the INR 200 limit on 2026-12-30): the run may spend until the committed ledger holds INR 10000, the total across all runs; allowance_inr is what was left of it when the plan was made, and the start is the recorded ledger_total_at_plan_inr, so a crash and restart forgive nothing. There is no limit of one episode either (the owner removed the INR 10 limit on 2026-12-31); an episode ends at its request count, and the run pauses if the first Sarvam model costs over 1.5 x its estimate"

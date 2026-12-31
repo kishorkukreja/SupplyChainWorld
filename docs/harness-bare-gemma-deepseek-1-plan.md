@@ -2,7 +2,7 @@
 
 Status: PLAN. No model has been called. Merging this plan does not authorize the run: that needs the owner's separate go for this plan's hash and the launch checks below. All business numbers are PROVISIONAL, needs practitioner value.
 
-plan_sha256: `c8fa2fd4341827b0bb7f964a3c8a2d5b981e0fb5803cfcac7b4d4628bcb62870` (the hash of `evidence/harness-bare-check/plan_gemma_deepseek_1.json`; the launch check compares them)
+plan_sha256: `b1c4cfc9baee8468d499bbedb06ef362f0112573a8654391e1d4a3012398961b` (the hash of `evidence/harness-bare-check/plan_gemma_deepseek_1.json`; the launch check compares them)
 
 ## Why
 

@@ -36,6 +36,11 @@ GEMMA_DEEPSEEK_MODELS = (
     {'id': 'gemma4', 'provider': 'sarvam', 'label': 'Gemma 4 31B'},
     {'id': 'deepseekv4.1-flash-1214', 'provider': 'sarvam', 'label': 'DeepSeek V4.1 flash 1214'},
 )
+# the Gemma 4 rerun (issue #140): Gemma 4 alone, after its probe in run 2a117dd1ddcb was stopped by the INR 10 limit of an episode that the owner then removed
+# (2026-12-31). Same model, same exact id, nothing else; not compared with the old harness (no eval19-5 rows).
+GEMMA_ONLY_MODELS = (
+    {'id': 'gemma4', 'provider': 'sarvam', 'label': 'Gemma 4 31B'},
+)
 # every model any committed plan may run; a model outside this list is refused by the episode runner and the live transport
 RUNNABLE_MODELS = MODELS + tuple(m for m in FOLLOW_UP_MODELS + GEMMA_DEEPSEEK_MODELS if m['id'] not in {x['id'] for x in MODELS})
 FIXTURES = ('s07-sudden-5d', 's07-warned-delayed-10d', 's07-warned-no-delay-10d', 's07-multitier-cancel-10d', 's07-alt-cheaper-10d')

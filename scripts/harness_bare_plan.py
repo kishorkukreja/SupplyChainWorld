@@ -32,6 +32,12 @@ DRY_RUN_STAND_IN = {'recursive/flint-v1.1:free': 'recursive/flint-v1.0:free',
 # predecessor, so the three Sarvam models' rows are pooled. An ESTIMATE: the real call and token counts are what the run finds out.
 REF_STAND_IN = {'deepseekv4.1-flash-1214': ('deepseekv4.1-flash-1017',), 'gemma4': ('sarvam-105b', 'glm5.3-flash', 'deepseekv4.1-flash-1017')}
 GEMMA_DEEPSEEK_PLAN = CHECK / 'plan_gemma_deepseek_1.json'
+GEMMA_PLAN = CHECK / 'plan_gemma_1.json'
+GEMMA_RUN = {'run_id': '2a117dd1ddcb', 'plan_sha256': '4c0df0ce107c5c73b222318624356e8187834f52553af80bcbbf550bac8ee154'}
+# the one measurement of Gemma 4 on Pi bare: its probe (a 5-day episode) cost INR 7.97 in 21 requests before the old INR 10 limit stopped it, a LOWER BOUND;
+# the borrowed-counts estimate for that probe was about INR 4.3. The estimate is scaled by that ratio (an ESTIMATE, not a measurement of the full set).
+GEMMA_MEASURED_PROBE_INR = 7.97
+GEMMA_CALIBRATION_NOTE = 'scaled by the measured Gemma probe (INR 7.97, a lower bound) over its borrowed-counts estimate'
 
 
 def sha(path):
@@ -128,13 +134,29 @@ def limits(ref, models=None):
     return out
 
 
-def build(ledger_total=None, follow_up=False, gemma_deepseek=False):
+def build(ledger_total=None, follow_up=False, gemma_deepseek=False, gemma_only=False):
     """`ledger_total` is the committed ledger total the plan is made from; left out it is the ledger of today. A test that rebuilds a committed
     plan passes the plan's own recorded total, because the ledger moves on after a plan is made."""
     ref = reference_rows()
-    models = bc.GEMMA_DEEPSEEK_MODELS if gemma_deepseek else bc.FOLLOW_UP_MODELS if follow_up else bc.MODELS
+    models = bc.GEMMA_ONLY_MODELS if gemma_only else bc.GEMMA_DEEPSEEK_MODELS if gemma_deepseek else bc.FOLLOW_UP_MODELS if follow_up else bc.MODELS
     est = estimate(models)
     extra = {}
+    if gemma_only:
+        pm = est['per_model']['gemma4']
+        factor = round(GEMMA_MEASURED_PROBE_INR / pm['inr_probe_est'], 3)
+        pm['borrowed_counts_inr_probe_est'], pm['borrowed_counts_inr_full_set_est'] = pm['inr_probe_est'], pm['inr_full_set_est']
+        pm['inr_probe_est'], pm['inr_full_set_est'] = round(pm['inr_probe_est'] * factor, 2), round(pm['inr_full_set_est'] * factor, 2)
+        pm['calibration'] = {'factor': factor, 'note': GEMMA_CALIBRATION_NOTE, 'range_guess_inr': '85 to 250 (a 10-day episode may cost INR 10 to 25: the probe reached INR 7.97 in a 5-day episode)'}
+        est['expected_sarvam_inr_probes_plus_full'] = round(pm['inr_probe_est'] + pm['inr_full_set_est'], 1)
+    if gemma_only:
+        extra = {'models': models, 'addendum': {
+            'of_run': GEMMA_RUN['run_id'], 'of_plan_sha256': GEMMA_RUN['plan_sha256'],
+            'why': 'Gemma 4 alone, again. In run 2a117dd1ddcb its probe stopped after INR 7.97 and 21 requests because the next call could pass the INR 10 limit of one episode, so '
+                   'Gemma 4 was not tested (not failed). The owner removed that limit on 2026-12-31 and said yes to Gemma 4 after the manager test. Not compared with the '
+                   'old harness (no eval19-5 rows); a first look at one model. DeepSeek 1214 finished in that run and is not repeated.',
+            'sarvam_prices_read': 'docs.sarvam.ai/api/getting-started/pricing, stored copy of 2026-12-31 (gemma4 INR 35 input, 10 cached, 90 output per 1M, excluding GST, PROVISIONAL; re-read before the run)',
+            'cost_note': 'the estimate is NOT a measurement of the full set: Gemma 4 costs about 2.4 times DeepSeek 1214 per token and its probe made more requests than 1214 did; '
+                         'the run pauses (checkpoint) if it costs over 1.5 times the estimate'}}
     if gemma_deepseek:
         extra = {'models': models, 'addendum': {
             'of_run': FIRST_RUN['run_id'], 'of_plan_sha256': FIRST_RUN['plan_sha256'],
@@ -160,9 +182,10 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--write')
     ap.add_argument('--follow-up', action='store_true', help='the plan for the models the first run did not test (writes plan_followup_1.json)')
+    ap.add_argument('--gemma-only', action='store_true', help='the plan for Gemma 4 alone (writes plan_gemma_1.json)')
     ap.add_argument('--gemma-deepseek', action='store_true', help='the plan for Gemma 4 and DeepSeek 1214 (writes plan_gemma_deepseek_1.json)')
     a = ap.parse_args()
-    plan = build(follow_up=a.follow_up, gemma_deepseek=a.gemma_deepseek)
+    plan = build(follow_up=a.follow_up, gemma_deepseek=a.gemma_deepseek, gemma_only=a.gemma_only)
     text = json.dumps(plan, indent=1, sort_keys=True) + '\n'
     if a.write:
         Path(a.write).write_text(text)

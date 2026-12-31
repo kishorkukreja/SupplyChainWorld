@@ -228,6 +228,38 @@ def scenario_gemma_deepseek(base):
     return ok
 
 
+def scenario_gemma_only(base):
+    """The Gemma 4 only plan (issue #140): one PAID Sarvam model through the real launch script, gate, driver, Pi and the committed-ledger
+    machinery, with a loopback stand-in in place of Sarvam and a fake go in the scratch clone. The scratch remote's ledger takes the stand-in spend; the
+    real project ledger is never written. The stand-in prices come from the v2 table, so a model missing from it would be refused before any request."""
+    origin, work, plan = scratch_clone(base, 'plan_gemma_1.json')
+    log = Path(base) / 'gemma_only.log'
+    edge = Edge()
+    with ProviderStandin(edge) as sv, ProviderStandin(edge) as orr:
+        urls = {'sarvam': sv.url, 'openrouter': orr.url}
+        t0 = time.time()
+        p = launch(work, urls, log=log, env_extra={'SCW_BARE_PLAN': 'plan_gemma_1.json'})
+        code = wait(p, 3600)
+        print('exit code', code, 'seconds', round(time.time() - t0), 'model requests', edge.requests)
+    rid = run_id_from(origin)
+    ok, claim, state, rows, result, ledger = common_checks(origin, work, rid, 11)
+    ok &= report('the launch script exited 0 and printed FINISHED', code == 0 and b'FINISHED' in log.read_bytes())
+    ok &= report('only Gemma 4 ran', {r['model'] for r in rows} == {'gemma4'}, str(sorted({r['model'] for r in rows})))
+    base_ledger = (ROOT / 'config' / 'sarvam_total_ledger.jsonl').read_text()
+    remote_ledger = git_show(origin, 'config/sarvam_total_ledger.jsonl') or ''
+    ok &= report('the scratch remote ledger grew by the stand-in spend and starts from the real one', remote_ledger.startswith(base_ledger) and len(remote_ledger) > len(base_ledger))
+    spent = {}
+    for line in remote_ledger[len(base_ledger):].splitlines():
+        rec = json.loads(line)
+        if rec.get('kind') == 'settle':
+            spent[rec.get('model')] = spent.get(rec.get('model'), 0.0) + float(rec.get('cost_inr') or 0)
+    ok &= report('Gemma 4 was billed and no other model', set(spent) == {'gemma4'}, str(sorted(spent)))
+    ok &= report('the verdict is incomplete and nothing is compared', (result or {}).get('verdict') == 'incomplete' and not (result or {}).get('compared_models'), str((result or {}).get('verdict')))
+    ok &= report('claim finished', (claim or {}).get('status') == 'finished', str((claim or {}).get('status')))
+    print('result', json.dumps({k: (result or {}).get(k) for k in ('verdict', 'reasons', 'compared_models', 'not_compared')})[:900])
+    return ok
+
+
 def scenario_stress(base):
     origin, work, plan = scratch_clone(base)
     log = Path(base) / 'stress.log'
@@ -275,9 +307,9 @@ def scenario_stress(base):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--scratch', required=True)
-    ap.add_argument('--scenario', choices=('clean', 'stress', 'followup', 'gemma_deepseek'), required=True)
+    ap.add_argument('--scenario', choices=('clean', 'stress', 'followup', 'gemma_deepseek', 'gemma_only'), required=True)
     a = ap.parse_args()
-    ok = {'clean': scenario_clean, 'stress': scenario_stress, 'followup': scenario_followup, 'gemma_deepseek': scenario_gemma_deepseek}[a.scenario](a.scratch)
+    ok = {'clean': scenario_clean, 'stress': scenario_stress, 'followup': scenario_followup, 'gemma_deepseek': scenario_gemma_deepseek, 'gemma_only': scenario_gemma_only}[a.scenario](a.scratch)
     print('REHEARSAL', a.scenario, 'OK' if ok else 'FOUND PROBLEMS')
     return 0 if ok else 1
 
