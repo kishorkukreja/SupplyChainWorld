@@ -1,0 +1,84 @@
+"""Named harness profiles (issue #60). A profile is a name for one complete set of switches, so a run, a plan and a container can say
+"full_v1" and mean exactly the same thing.
+
+* `pi_bare`: every switch off. This is the baseline. Its configuration hash is the one every earlier bare run and every committed run
+  plan already carries, so nothing recorded changes.
+* `full_v1`: the standard harness for new runs: the manager asks one decision at a time, a short plan is written at the start, the skill
+  notes are shown, the four hooks check, repair and review actions (hooks_before, hooks_after, hooks_day_end, hooks_error), and the
+  calculators are available. Each later part (memory, advice, solver tools) is added to this profile in its own change, once built and tested.
+
+`full_v1` is on because Kish chose it, not because a test showed it helps: in the 2026-12-31 pilot (run f26a56d0a561, 42 runs) the plan arm
+did worse than the manager alone on glm5.3-flash, 2 runs per arm cannot settle that, and the differences are descriptive only. Plain Pi stays
+available by name so any claim that the parts help can still be checked against it.
+
+A profile is data, built by `harness_manager.build_stage4_config` and `harness_config`; nothing here edits a file a committed plan hashes.
+Everything numeric in a profile's decisions or skills is PROVISIONAL, needs practitioner value.
+"""
+from . import harness_config as hc
+from . import harness_manager as hmg
+
+DEFAULT_PROFILE = 'full_v1'
+BASELINE_PROFILE = 'pi_bare'
+
+PROFILES = {
+    'pi_bare': {'switches': {}, 'decisions': None,
+                'what': 'plain Pi, every switch off: the baseline, the same configuration hash as every earlier bare run'},
+    'full_v1': {'switches': {'state_record': 'on', 'manager': 'on', 'plan': 'start_only', 'skills': 'on',
+                             'hooks_before': 'on', 'repair_retries': '1', 'hooks_after': 'on', 'hooks_day_end': 'on', 'hooks_error': 'on',
+                             'domain_tools': 'calculators'},
+                'decisions': 'decisions_s01.json',
+                'what': 'manager, start plan, skill notes, the four hooks and the calculators, all on'},
+}
+
+
+class UnknownProfile(ValueError):
+    pass
+
+
+def names():
+    return tuple(PROFILES)
+
+
+def _spec(name):
+    if name not in PROFILES:
+        raise UnknownProfile('no profile named %r (known: %s)' % (name, ', '.join(PROFILES)))
+    return PROFILES[name]
+
+
+def switches_for(name):
+    """Every switch of the profile at its setting: the profile's own, the defaults for the rest."""
+    s4, base = hmg.validate_stage4(dict(_spec(name)['switches']))
+    return dict(base, **s4)
+
+
+def stage4_for(name):
+    """The three stage 4 switches (manager, plan, skills) and the base switches the profile sets, split as `harness_manager` takes them."""
+    return hmg.validate_stage4(dict(_spec(name)['switches']))
+
+
+def decisions_path_for(name):
+    d = _spec(name)['decisions']
+    return hmg.MANAGER_DIR / d if d else None
+
+
+def config_for(name):
+    spec = _spec(name)
+    return hmg.build_stage4_config(dict(spec['switches']), decisions_path_for(name))
+
+
+def config_hash_for(name):
+    return hc.config_hash(config_for(name))
+
+
+def world_server_args(name, fixture_id, out_dir):
+    """How the world server is started for this profile: the plain S01 server when no stage 3 or hooks switch is on, otherwise the hooks or checked server."""
+    _, base = stage4_for(name)
+    if hc.hooked_needed(base):
+        return hc.hooked_server_args(base, fixture_id, out_dir)
+    if base['hooks_before'] != 'off' or base['domain_tools'] != 'off':
+        return hc.checked_server_args(base, fixture_id, out_dir)
+    return ['-m', 'supplychainworld.world_mcp_v7', '--fixture', fixture_id, '--dir', str(out_dir)]      # the same server and arguments as every bare run
+
+
+def describe(name):
+    return {'profile': name, 'what': _spec(name)['what'], 'switches': switches_for(name), 'config_sha256': config_hash_for(name)}
