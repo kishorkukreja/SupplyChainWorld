@@ -28,6 +28,14 @@ PROFILES = {
                              'domain_tools': 'calculators'},
                 'decisions': 'decisions_s01.json',
                 'what': 'manager, start plan, skill notes, the four hooks and the calculators, all on'},
+    # The same two set-ups on the S01 v0.9 world (fixtures s09-*): tool_set v0.9, so advance_day takes days and the prompt says so.
+    'pi_bare_v9': {'switches': {'tool_set': 'v0.9'}, 'decisions': None,
+                   'what': 'plain Pi on the S01 v0.9 world, every other switch off: the baseline for v0.9'},
+    'full_v1_v9': {'switches': {'tool_set': 'v0.9', 'state_record': 'on', 'manager': 'on', 'plan': 'start_only', 'skills': 'on',
+                                'hooks_before': 'on', 'repair_retries': '1', 'hooks_after': 'on', 'hooks_day_end': 'on', 'hooks_error': 'on',
+                                'domain_tools': 'calculators'},
+                   'decisions': 'decisions_s01.json',
+                   'what': 'full_v1 on the S01 v0.9 world'},
 }
 
 
@@ -77,6 +85,8 @@ def world_server_args(name, fixture_id, out_dir):
         return hc.hooked_server_args(base, fixture_id, out_dir)
     if base['hooks_before'] != 'off' or base['domain_tools'] != 'off':
         return hc.checked_server_args(base, fixture_id, out_dir)
+    if base['tool_set'] == 'v0.9':
+        return ['-m', hc.V9_SERVER_MODULE, '--fixture', fixture_id, '--dir', str(out_dir)]
     return ['-m', 'supplychainworld.world_mcp_v7', '--fixture', fixture_id, '--dir', str(out_dir)]      # the same server and arguments as every bare run
 
 
