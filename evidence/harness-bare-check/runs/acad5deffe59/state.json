@@ -1,0 +1,15 @@
+{
+ "checkpoint_done": false,
+ "cut_off_sarvam_requests": 0,
+ "epoch": 1,
+ "excluded": {},
+ "harness_losses": 0,
+ "model_start_spent": {},
+ "plan_sha256": "daf12d167143dd5f577c752f4afd7344c80984e8d915150d3e27cdd0a50bf125",
+ "provider_stops": {},
+ "reruns": [],
+ "run_id": "acad5deffe59",
+ "started": {},
+ "status": "active",
+ "translated_models": []
+}
