@@ -212,6 +212,115 @@ class CoverageRuns(unittest.TestCase):
             self.assertFalse(cov['all_fired'])
 
 
+EVIDENCE_V9 = ROOT / 'evidence' / 'harbor-pi-full-v1-v9'
+FIXTURES_V9 = BUILD.fixtures('v09')
+_TASK_DIRS = {}
+
+
+def _task_tests(version, fixture):
+    """The tests folder of a built task (its own scw_verifier next to check.py), as the container has it. Built once per version."""
+    if version not in _TASK_DIRS:
+        out = Path(tempfile.mkdtemp(prefix='scw-pi-chk-'))
+        _TASK_DIRS[version] = BUILD.build_task(version, fixture, out, False) / 'tests'
+    return _TASK_DIRS[version]
+
+
+def verdict_in_task(tests_dir, ep, fixture):
+    """Run the task's own check.py logic in a fresh interpreter (so each task's scw_verifier is the one that is imported)."""
+    code = ('import json,sys,tempfile,os;sys.path.insert(0,%r);import check;fx=json.load(open(%r));'
+            'd=tempfile.mkdtemp();open(os.path.join(d,"episode.json"),"w").write(sys.stdin.read());'
+            'print(json.dumps(check.verdict_for(d,fx)[0]))')
+    with tempfile.NamedTemporaryFile('w', suffix='.json', delete=False) as fh:
+        json.dump(fixture, fh)
+    out = subprocess.run([sys.executable, '-I', '-c', code % (str(tests_dir), fh.name)], input=json.dumps(ep), capture_output=True, text=True, timeout=120)
+    os.unlink(fh.name)
+    return json.loads(out.stdout.strip().splitlines()[-1])
+
+
+def verdict_v9(ep, fixture_id='s09-warned-delayed-10d'):
+    fixture = next(f for f in FIXTURES_V9 if f['fixture_id'] == fixture_id)
+    return verdict_in_task(_task_tests('v09', fixture), ep, fixture)
+
+
+class VersionAwareChecker(unittest.TestCase):
+    """The Pi task checker picks the v0.7 or v0.9 checker by the record's own schema, never the other way, and agrees with the first trial's on v0.7."""
+
+    def test_on_v07_records_it_gives_the_same_verdict_as_the_first_trials_checker(self):
+        self.assertEqual(verdict_in_task(_task_tests('v07', FIXTURE), PLAY, FIXTURE), verdict_of(PLAY))
+
+    def test_every_v09_cover_run_is_accepted_by_the_v09_checker(self):
+        for fx in FIXTURES_V9:
+            ep = json.loads((EVIDENCE_V9 / 'cover' / fx['fixture_id'] / 'episode.json').read_text())
+            self.assertEqual(ep['transcript']['schema'], 'dyn09-transcript-9')
+            self.assertEqual(verdict_v9(ep, fx['fixture_id'])['reward'], 1, fx['fixture_id'])
+
+    def test_a_v09_record_is_never_graded_by_the_older_checker(self):
+        ep = json.loads((EVIDENCE_V9 / 'cover' / 's09-warned-delayed-10d' / 'episode.json').read_text())
+        fx = next(f for f in FIXTURES_V9 if f['fixture_id'] == 's09-warned-delayed-10d')
+        # the v0.7 task's tests folder holds no v0.9 checker: a v0.9 record must be rejected there, not graded by the v0.7 one
+        self.assertEqual(verdict_in_task(_task_tests('v07', FIXTURE), ep, fx)['reward'], 0)
+
+    @settings(max_examples=15, deadline=None)
+    @given(st.sampled_from(['drop_history_row', 'bump_cost', 'drop_attempt', 'status_incomplete']), st.integers(0, 50))
+    def test_any_tampered_v09_record_is_rejected(self, how, k):
+        ep = json.loads((EVIDENCE_V9 / 'cover' / 's09-warned-delayed-10d' / 'episode.json').read_text())
+        if how == 'drop_history_row':
+            del ep['history'][k % len(ep['history'])]
+        elif how == 'bump_cost':
+            ep['scorecard']['cost']['net_cost'] += 1 + k
+        elif how == 'drop_attempt':
+            del ep['transcript']['attempts'][k % len(ep['transcript']['attempts'])]
+        else:
+            ep['transcript']['status'] = 'running'
+        self.assertEqual(verdict_v9(ep)['reward'], 0)
+
+    def test_the_idle_v09_run_is_rejected_and_every_v09_case_fired_every_part(self):
+        self.assertEqual(json.loads((EVIDENCE_V9 / 'idle' / 'reward.json').read_text())['reward'], 0)
+        for fx in FIXTURES_V9:
+            cov = json.loads((EVIDENCE_V9 / 'cover' / fx['fixture_id'] / 'coverage.json').read_text())
+            self.assertTrue(cov['all_fired'], fx['fixture_id'])
+            probe = json.loads((EVIDENCE_V9 / 'cover' / fx['fixture_id'] / 'probe.json').read_text())
+            self.assertNotIn('READABLE', probe['paths'].values())
+            self.assertNotEqual(probe['outside_network'], 'REACHABLE')
+
+
+class V09Tasks(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.out = Path(tempfile.mkdtemp(prefix='scw-pi-v9-'))
+        cls.tasks = {f['fixture_id']: BUILD.build_task('v09', f, cls.out, False) for f in FIXTURES_V9}
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.out, ignore_errors=True)
+
+    def test_the_default_profile_is_full_v1_v9_with_the_v09_server_and_checker(self):
+        task = self.tasks['s09-sudden-5d']
+        opts = json.loads((task / 'environment' / 'world' / 'options.json').read_text())
+        self.assertEqual((opts['profile'], opts['server_args'][1]), ('full_v1_v9', 'supplychainworld.world_mcp_hooked_v9'))
+        self.assertIn('--tool-set', opts['server_args'])
+        self.assertEqual(opts['server_args'][opts['server_args'].index('--tool-set') + 1], 'v0.9')
+        self.assertTrue((task / 'tests' / 'scw_verifier' / 'dynamic_verifier_v9.py').exists())
+        self.assertTrue((task / 'environment' / 'world' / 'fixtures' / 'dynamic' / 'v0.9' / 'scenarios.json').exists())
+
+    def test_a_profile_of_another_world_version_is_refused(self):
+        with self.assertRaises(ValueError):
+            BUILD.build_task('v09', FIXTURES_V9[0], self.out / 'x', False, 'full_v1')
+        with self.assertRaises(ValueError):
+            BUILD.build_task('v07', FIXTURES[0], self.out / 'y', False, 'full_v1_v9')
+
+    def test_nothing_hidden_or_simulator_is_in_the_agent_folder(self):
+        for fid, task in self.tasks.items():
+            agent = task / 'environment' / 'agent'
+            mods = {p.stem for p in (agent / 'src' / 'supplychainworld').glob('*.py')}
+            self.assertFalse({m for m in mods if m.startswith(('dynamic', 'world_', 'agent_runner'))}, mods)
+            spec = json.loads((agent / 'profile.json').read_text())
+            self.assertNotIn(fid, json.dumps(spec))
+            for path in agent.rglob('*'):
+                if path.is_file() and path.suffix in ('.py', '.json', '.txt', '.md', '.sh'):
+                    self.assertNotIn('fixtures/dynamic', path.read_text(errors='ignore'), path)
+
+
 class GeneratedTasks(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

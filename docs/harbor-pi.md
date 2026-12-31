@@ -69,14 +69,29 @@ shim token (the host agent then only bridges the container to that port: `SCW_SH
 reward, completed, violations, the five metrics, `sealed`, `episode_json` (the world's own record, for replay) and `driver_stop`. No key or
 ledger is read or written by this code. A test runs it end to end with a caller-owned shim and a stand-in edge.
 
-## World version v9
+## Does every part fire inside the container? (the covering stand-in)
 
-The v0.9 world server now exists (`world_mcp_v9`, PR 148), but `full_v1` is not wired to it yet (the manager thread is doing that). A row in
-`WORLD_VERSIONS` names the session class that builds the first observation, the checker module and the fixture file
-(`fixtures/dynamic/v0.9/scenarios.json`); the world server module comes from the profile, so nothing else in the container changes.
+`SCW_STANDIN=cover` (or `--standin cover`) is a scripted model that takes many turns and reacts to what the harness sends: it writes the plan when asked,
+and on each manager decision makes that decision's calls: a read, the two calculators, a purchase and a release that the before-hook must block (above
+the offer's unit limit, above capacity), then the real purchase and release, then advances the day. `scripts/harbor_pi_coverage.py` then reads the run's own
+records, not what the stand-in meant to do: decisions asked (manager), a plan written and shown in later prompts, skill notes in prompts, after and day-end hook events,
+the before-hook's blocked file, and calculator answers. The host keeps only counts of what was in prompts (`prompts_seen.json`), never text.
+Result (`evidence/harbor-pi-full-v1/cover/` for v0.7 and `evidence/harbor-pi-full-v1-v9/cover/` for v0.9, all ten cases): **every part fired in every case**, the run is
+still valid and sealed. The error hook is the one part not exercised: it fires only when the world raises an internal error, which no tool call can cause; it
+keeps its own tests in `test_harness_hooks`. The adviser and what-if tools are not built yet; when they are added to a profile, add their evidence to the coverage report.
+A stand-in that always makes the same calls shows the parts run, not that a model uses them well.
+
+## World version v0.9
+
+`WORLD_VERSIONS['v09']` is a row: session class for the first observation (`world_mcp_v9.WorldSessionV9`), checker module `dynamic_verifier_v9`,
+fixtures `fixtures/dynamic/v0.9/scenarios.json`, and the profiles that belong to it (`full_v1_v9` default, `pi_bare_v9`). The world server comes from the profile
+(`world_mcp_hooked_v9`). The task's checker (`harbor_tasks/pi-s01/tests/check.py`) picks the v0.9 checker for a v0.9 record and the v0.7 one otherwise; a v0.9
+record in a task with no v0.9 checker is rejected, never graded by the older one. A profile of the wrong world version is refused at build time.
+Use `--world-version v09` with the build, run-all and entry-point scripts (`run_episode(..., profile='full_v1_v9', world_version='v09')`).
+A later scenario (S02) is the same kind of row: its session class, checker, fixtures and profiles; the container, daemon and driver do not change.
 
 ## Not done
 
-No live model, no Gemma or NVIDIA route. No v0.9 row yet. The adviser model and what-if tools are not in `full_v1` yet; they arrive as profile
-changes, and the container picks them up because it builds from the profile (a new `harness_*.py` module is copied by import scan, a module
-imported only inside a function must be added to `AGENT_LAZY` in the build script). CI runs the structure, property and fuzz tests but skips the container tests unless `harbor`, Docker and npm are present.
+No live model, no Gemma or NVIDIA route. The adviser model and what-if tools are not in the profiles yet; they arrive as profile changes, and the container picks
+them up because it builds from the profile (a module imported only inside a function must be added to `AGENT_LAZY` in the build script). CI runs the structure,
+property and fuzz tests but skips the container tests unless `harbor`, Docker and npm are present.

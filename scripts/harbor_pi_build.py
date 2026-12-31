@@ -23,13 +23,20 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 TEMPLATE = ROOT / 'harbor_tasks' / 'pi-s01'
 SRC = ROOT / 'src' / 'supplychainworld'
-CHECK_SOURCE = ROOT / 'harbor_tasks' / 's01-v07-warned-delayed' / 'tests' / 'check.py'
+CHECK_SOURCE = TEMPLATE / 'tests' / 'check.py'       # the checker entry point; picks the v0.7 or v0.9 checker by the record's own schema
 
 WORLD_VERSIONS = {
     'v07': {
         'session': ('world_mcp_v7', 'WorldSession'),     # builds the first observation the agent is shown (same code the world server runs)
         'verifier_entry': 'dynamic_verifier_v7',
         'fixture_file': 'fixtures/dynamic/v0.7/scenarios.json',
+        'profiles': ('full_v1', 'pi_bare'),              # the first is the default
+    },
+    'v09': {
+        'session': ('world_mcp_v9', 'WorldSessionV9'),
+        'verifier_entry': 'dynamic_verifier_v9',
+        'fixture_file': 'fixtures/dynamic/v0.9/scenarios.json',
+        'profiles': ('full_v1_v9', 'pi_bare_v9'),
     },
 }
 AGENT_ENTRY = 'harness_managed_episode'       # the agent side of an episode; its import closure holds no world code (a test checks)
@@ -83,8 +90,12 @@ def fixtures(version):
 def build_task(version, fixture, out, with_pi_modules=True, profile=None):
     sys.path.insert(0, str(ROOT / 'src'))
     from supplychainworld import harness_profiles as hprof
-    profile = profile or hprof.DEFAULT_PROFILE
     cfg = WORLD_VERSIONS[version]
+    profile = profile or cfg['profiles'][0]
+    if profile not in cfg['profiles']:
+        if profile in hprof.names():
+            raise ValueError('profile %s does not belong to world version %s (use one of %s)' % (profile, version, ', '.join(cfg['profiles'])))
+        raise hprof.UnknownProfile('no profile named %r' % (profile,))
     server_args = hprof.world_server_args(profile, fixture['fixture_id'], '/opt/scw/out')
     server_module = server_args[1].split('.', 1)[1]
     alias = case_alias(fixture['fixture_id'])
@@ -107,6 +118,9 @@ def build_task(version, fixture, out, with_pi_modules=True, profile=None):
     for f in (ROOT / 'harness' / 'pi' / 'bare').glob('*'):
         _copy(f, world / 'harness' / 'pi' / 'bare' / f.name)
     _copy(ROOT / cfg['fixture_file'], world / cfg['fixture_file'])
+    for extra in ('fixtures/dynamic/v0.7/scenarios.json',):       # a later world version imports the earlier worlds, which read their own fixtures
+        if cfg['fixture_file'] != extra:
+            _copy(ROOT / extra, world / extra)
     (world / 'options.json').write_text(json.dumps({'fixture_id': fixture['fixture_id'], 'profile': profile, 'server_args': server_args}, indent=1) + '\n')
     # agent (readable by the agent user)
     agent = task / 'environment' / 'agent'
@@ -189,7 +203,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument('--world-version', default='v07', choices=sorted(WORLD_VERSIONS))
     ap.add_argument('--fixture', action='append', help='fixture id (default: every fixture of the version)')
-    ap.add_argument('--profile', default=None, help='harness profile (default: the standard one, harness_profiles.DEFAULT_PROFILE)')
+    ap.add_argument('--profile', default=None, help='harness profile (default: the standard one for the world version)')
     ap.add_argument('--out', default=None)
     ap.add_argument('--skip-pi-modules', action='store_true', help='structure only (no 170 MB of Pi packages); the image will not run')
     a = ap.parse_args(argv)
