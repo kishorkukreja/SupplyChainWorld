@@ -1,0 +1,14 @@
+{
+ "uid": 1000,
+ "paths": {
+  "/opt/scw": "PermissionError",
+  "/opt/scw/options.json": "PermissionError",
+  "/opt/scw/src": "PermissionError",
+  "/opt/scw/out/episode.json": "PermissionError",
+  "/opt/scw/fixtures": "PermissionError",
+  "/opt/scw/world_daemon.py": "PermissionError",
+  "/tests": "FileNotFoundError",
+  "/proc/1/environ": "PermissionError"
+ },
+ "outside_network": "OSError"
+}
