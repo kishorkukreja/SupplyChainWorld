@@ -2,7 +2,7 @@
 
 Status: PLAN. No model has been called. Merging this plan does not authorize the run: that needs the launch checks below to pass (the owner gave a standing yes for test runs on 2026-12-31, with the INR 10,000 total as the only hard stop, and a yes to Gemma 4 on 2026-12-31 06:00). All business numbers are PROVISIONAL, needs practitioner value.
 
-plan_sha256: `6e6e9e4099239b2d5754ec52f8207e853c29492badaed71db0fd6a269a95d74c` (the hash of `evidence/harness-bare-check/plan_gemma_1.json`; the launch check compares them)
+plan_sha256: `97ba03c99db0cd06d27d5455906710d10b9964202862218a643d50e5eee6df3e` (the hash of `evidence/harness-bare-check/plan_gemma_1.json`; the launch check compares them)
 
 ## Why
 

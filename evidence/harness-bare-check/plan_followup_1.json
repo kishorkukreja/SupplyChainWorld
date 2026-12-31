@@ -201,7 +201,7 @@
   "s07-warned-delayed-10d": 60,
   "s07-warned-no-delay-10d": 60
  },
- "plan_sha256": "1e4c7a4b9cc2971b2b636fb5f99024d1ab0d500bff857953e4aa27f5b6da036a",
+ "plan_sha256": "0353242db8fc01c2426e5ee34298b9b28452834dd5d07f5a878db3e332b52da8",
  "probe_fixture": "s07-sudden-5d",
  "purpose": "Check that stock Pi bare behaves, on the same world, checker, fixtures and models, close enough to the eval19-5 loop (v0.7) to serve as the baseline arm. A screen for breakage and large differences. Not a benchmark; no claim about model ability, generalization or training value.",
  "queue": [
@@ -396,10 +396,10 @@
  },
  "schema": "harness-bare-check-plan-1",
  "spend": {
-  "allowance_inr": 9700.065859,
+  "allowance_inr": 9678.112455,
   "currency": "INR",
   "expected_sarvam_inr": 0,
-  "ledger_total_at_plan_inr": 299.934141,
+  "ledger_total_at_plan_inr": 321.887545,
   "openrouter": "free-tier models only, USD 0 ceiling, through the existing adapter",
   "rule": "the INR 10000 total across all runs, committed ledger config/sarvam_total_ledger.jsonl",
   "run_cap": "no limit of the run's own (the owner removed the INR 200 limit on 2026-12-30): the run may spend until the committed ledger holds INR 10000, the total across all runs; allowance_inr is what was left of it when the plan was made, and the start is the recorded ledger_total_at_plan_inr, so a crash and restart forgive nothing. There is no limit of one episode either (the owner removed the INR 10 limit on 2026-12-31); an episode ends at its request count, and the run pauses if the first Sarvam model costs over 1.5 x its estimate"
