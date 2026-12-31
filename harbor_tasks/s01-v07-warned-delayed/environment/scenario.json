@@ -1,0 +1,79 @@
+{
+ "disruption_class": "warned",
+ "fixture_id": "s07-warned-delayed-10d",
+ "horizon_days": 10,
+ "scenario": {
+  "alternate_card": [
+   [
+    1,
+    30,
+    3
+   ],
+   [
+    2,
+    40,
+    4
+   ],
+   [
+    3,
+    50,
+    5
+   ]
+  ],
+  "alternate_max_units": 8,
+  "base_unit_cost": 10,
+  "daily_capacity": 4,
+  "delay_outcome": "delay",
+  "delayed_arrival_day": 6,
+  "expedite_card": [
+   [
+    1,
+    40,
+    2
+   ],
+   [
+    2,
+    50,
+    3
+   ],
+   [
+    3,
+    60,
+    4
+   ]
+  ],
+  "notice_day": 2,
+  "opening_components": 4,
+  "orders": [
+   {
+    "due_day": 4,
+    "order_id": "O1",
+    "penalty_cap_pct": 20,
+    "penalty_rate": 150,
+    "penalty_type": "percent_of_value",
+    "quantity": 12,
+    "tier": "key",
+    "unit_value": 100
+   }
+  ],
+  "part_class": "custom",
+  "primary_promised_day": 3,
+  "primary_quantity": 8,
+  "recovery_budget": 40,
+  "salvage_pct_by_class": {
+   "custom": 0,
+   "standard": 60
+  },
+  "scenario_id": "scn-bc29021c",
+  "signal_day": 1,
+  "signal_level": "medium",
+  "tiers": [
+   {
+    "cancel_days_after_due": null,
+    "on_shortfall": "backlog",
+    "tier": "key",
+    "weight": 5
+   }
+  ]
+ }
+}
