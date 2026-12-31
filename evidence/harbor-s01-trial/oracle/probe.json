@@ -9,5 +9,6 @@
   "/tests": "FileNotFoundError",
   "/tests/fixture.json": "FileNotFoundError",
   "/proc/1/environ": "PermissionError"
- }
+ },
+ "outside_network": "OSError"
 }

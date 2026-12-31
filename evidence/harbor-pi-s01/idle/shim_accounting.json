@@ -1,0 +1,1 @@
+{"openrouter": {"requests": 1, "refused": 0, "cut_replies": 0, "translated": 0, "usd_reported": 0.0, "usd_ceiling": 0.0, "stopped": null, "model_stopped": {}}, "sarvam": {"requests": 0, "refused": 0, "cut_replies": 0, "translated": 0, "inr_spent": 0.0, "inr_cap": 0.0, "run_allowance_inr": 1.0, "inr_total_cap": 10000.0, "stopped": "no_sarvam_model_in_plan", "model_stopped": {}}}

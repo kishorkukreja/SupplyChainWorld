@@ -150,6 +150,10 @@ class RecordedRuns(unittest.TestCase):
         self.assertNotEqual(probe['uid'], 0)
         self.assertNotIn('READABLE', probe['paths'].values())
         self.assertGreaterEqual(len(probe['paths']), 6)
+        self.assertNotEqual(probe['outside_network'], 'REACHABLE')
+
+    def test_the_container_has_no_network_device_whatever_harbor_does(self):
+        self.assertIn('network_mode: none', (TASK / 'environment' / 'docker-compose.yaml').read_text())
 
 
 def _leaf_paths(node, prefix=()):

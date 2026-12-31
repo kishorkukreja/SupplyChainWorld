@@ -23,7 +23,12 @@ Everything is synthetic and PROVISIONAL, needs practitioner value. Practitioner 
 | nop (does nothing) | 0 | no | | | rejected as incomplete |
 
 The agent probe (`oracle/probe.json`) found the scenario, world code, run record, `/tests` and `/proc/1/environ` all
-unreadable (uid 1000).
+unreadable (uid 1000), and an outside TCP connect refused.
+
+**Correction found later the same day:** with only `network_mode = "no-network"` in `task.toml` the first version of this task
+could still connect to 1.1.1.1:443 from inside the container (Harbor's egress sidecar did not stop it in this setup). The task now
+also has `environment/docker-compose.yaml` with `network_mode: none`, and the probe records `outside_network`. The earlier
+statement "no network" was therefore not true for the first runs; the evidence in this folder is from the fixed task.
 
 ## Keeping the copies honest
 

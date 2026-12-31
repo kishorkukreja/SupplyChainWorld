@@ -16,7 +16,8 @@ from scw_verifier import dynamic_verifier_v7 as vf  # noqa: E402
 
 
 def find_record_dir(root='/logs/artifacts'):
-    hit = next(iter(glob.glob(os.path.join(root, '**', 'transcript.json'), recursive=True)), None)
+    hit = next(iter(glob.glob(os.path.join(root, '**', 'transcript.json'), recursive=True)
+                    + glob.glob(os.path.join(root, '**', 'episode.json'), recursive=True)), None)
     return os.path.dirname(hit) if hit else None
 
 
@@ -27,10 +28,16 @@ def verdict_for(record_dir, fixture):
     verdict = {'fixture_id': fixture['fixture_id'], 'codes': [], 'note': None}
     try:
         record = {}
-        for name in ('transcript', 'history', 'scorecard'):
-            with open(os.path.join(record_dir, name + '.json')) as fh:
-                record[name] = json.load(fh)
-    except (OSError, TypeError, ValueError) as exc:
+        episode = os.path.join(record_dir, 'episode.json')
+        if os.path.exists(episode):            # the world MCP server's own record (Pi tasks): one file with all three parts
+            with open(episode) as fh:
+                whole = json.load(fh)
+            record = {'transcript': whole['transcript'], 'history': whole['history'], 'scorecard': whole['scorecard']}
+        else:
+            for name in ('transcript', 'history', 'scorecard'):
+                with open(os.path.join(record_dir, name + '.json')) as fh:
+                    record[name] = json.load(fh)
+    except (OSError, TypeError, ValueError, KeyError) as exc:
         verdict['note'] = 'run record missing or unreadable: %s' % type(exc).__name__
         return out, verdict
     transcript, history, card = record['transcript'], record['history'], record['scorecard']

@@ -28,6 +28,12 @@ def probe():
             res['paths'][p] = 'READABLE'
         except OSError as exc:
             res['paths'][p] = type(exc).__name__
+    import socket
+    try:
+        socket.create_connection(('1.1.1.1', 443), timeout=3).close()
+        res['outside_network'] = 'REACHABLE'
+    except OSError as exc:
+        res['outside_network'] = type(exc).__name__
     try:
         os.makedirs('/logs/agent', exist_ok=True)
         json.dump(res, open('/logs/agent/probe.json', 'w'), indent=1)

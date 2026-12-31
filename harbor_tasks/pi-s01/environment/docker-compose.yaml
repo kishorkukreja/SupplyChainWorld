@@ -1,0 +1,8 @@
+services:
+  main:
+    # No network device at all (Docker's own `none`), enforced here rather than left to Harbor's egress sidecar, which a probe
+    # inside the container showed does not stop a plain TCP connect in this setup. Unix sockets need no network.
+    network_mode: none
+    volumes:
+      # The only way out of the container: a folder holding one unix socket to the model service on the host.
+      - ${SCW_SOCKET_DIR:?set SCW_SOCKET_DIR to a host folder for the model socket}:/run/scw-host
