@@ -1,0 +1,274 @@
+{
+ "excluded": {},
+ "kind": "descriptive",
+ "models": [
+  "glm5.3-flash",
+  "nvidia/nemotron-3-ultra-550b-a55b:free"
+ ],
+ "note": "a pilot: a handful of cells per model. Differences are shown, not declared. Nothing here is a claim about model ability.",
+ "paired": [
+  {
+   "against": "bare",
+   "arm": "mgr_neutral",
+   "better_is_net_cost": "lower",
+   "better_is_otif_orders_met": "higher",
+   "better_is_unit_days_late": "lower",
+   "cells": 2,
+   "mean_diff_net_cost": 6.0,
+   "mean_diff_otif_orders_met": -0.5,
+   "mean_diff_unit_days_late": -10.0,
+   "model": "glm5.3-flash",
+   "shows": "asking one thing at a time, with no domain wording"
+  },
+  {
+   "against": "bare",
+   "arm": "mgr_neutral",
+   "better_is_net_cost": "lower",
+   "better_is_otif_orders_met": "higher",
+   "better_is_unit_days_late": "lower",
+   "cells": 6,
+   "mean_diff_net_cost": 1.3333,
+   "mean_diff_otif_orders_met": -0.1667,
+   "mean_diff_unit_days_late": 1.3333,
+   "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+   "shows": "asking one thing at a time, with no domain wording"
+  },
+  {
+   "against": "mgr_neutral",
+   "arm": "mgr_s01",
+   "better_is_net_cost": "lower",
+   "better_is_otif_orders_met": "higher",
+   "better_is_unit_days_late": "lower",
+   "cells": 2,
+   "mean_diff_net_cost": -16.5,
+   "mean_diff_otif_orders_met": 0.5,
+   "mean_diff_unit_days_late": -8.0,
+   "model": "glm5.3-flash",
+   "shows": "the domain wording of the list"
+  },
+  {
+   "against": "mgr_neutral",
+   "arm": "mgr_s01",
+   "better_is_net_cost": "lower",
+   "better_is_otif_orders_met": "higher",
+   "better_is_unit_days_late": "lower",
+   "cells": 6,
+   "mean_diff_net_cost": 1.8333,
+   "mean_diff_otif_orders_met": 0.1667,
+   "mean_diff_unit_days_late": 0.0,
+   "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+   "shows": "the domain wording of the list"
+  },
+  {
+   "against": "mgr_s01",
+   "arm": "mgr_s01_plan",
+   "better_is_net_cost": "lower",
+   "better_is_otif_orders_met": "higher",
+   "better_is_unit_days_late": "lower",
+   "cells": 2,
+   "mean_diff_net_cost": 10.5,
+   "mean_diff_otif_orders_met": 0.0,
+   "mean_diff_unit_days_late": 18.0,
+   "model": "glm5.3-flash",
+   "shows": "the plan"
+  },
+  {
+   "against": "mgr_s01",
+   "arm": "mgr_s01_plan",
+   "better_is_net_cost": "lower",
+   "better_is_otif_orders_met": "higher",
+   "better_is_unit_days_late": "lower",
+   "cells": 6,
+   "mean_diff_net_cost": -2.8333,
+   "mean_diff_otif_orders_met": -0.1667,
+   "mean_diff_unit_days_late": 1.3333,
+   "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+   "shows": "the plan"
+  },
+  {
+   "against": "mgr_s01",
+   "arm": "mgr_s01_skills",
+   "better_is_net_cost": "lower",
+   "better_is_otif_orders_met": "higher",
+   "better_is_unit_days_late": "lower",
+   "cells": 2,
+   "mean_diff_net_cost": 0.0,
+   "mean_diff_otif_orders_met": 0.0,
+   "mean_diff_unit_days_late": 0.0,
+   "model": "glm5.3-flash",
+   "shows": "the skills as written"
+  },
+  {
+   "against": "mgr_s01",
+   "arm": "mgr_s01_skills",
+   "better_is_net_cost": "lower",
+   "better_is_otif_orders_met": "higher",
+   "better_is_unit_days_late": "lower",
+   "cells": 6,
+   "mean_diff_net_cost": -2.1667,
+   "mean_diff_otif_orders_met": -0.1667,
+   "mean_diff_unit_days_late": 1.3333,
+   "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+   "shows": "the skills as written"
+  }
+ ],
+ "per_model_arm": {
+  "glm5.3-flash": {
+   "bare": {
+    "completed": 2,
+    "episodes": 2,
+    "inr": 3.7345,
+    "invalid_actions": 0,
+    "mean_net_cost": 50.5,
+    "mean_otif_orders_met": 0.5,
+    "mean_unit_days_late": 30.0,
+    "requests": 25,
+    "scored": 2
+   },
+   "mgr_neutral": {
+    "completed": 2,
+    "episodes": 2,
+    "inr": 4.9544,
+    "invalid_actions": 0,
+    "manager_stops": {
+     "complete": 2
+    },
+    "mean_net_cost": 56.5,
+    "mean_otif_orders_met": 0.0,
+    "mean_unit_days_late": 20.0,
+    "no_call_decisions": 0,
+    "off_decision_calls": 0,
+    "requests": 30,
+    "scored": 2
+   },
+   "mgr_s01": {
+    "completed": 2,
+    "episodes": 2,
+    "inr": 5.6171,
+    "invalid_actions": 0,
+    "manager_stops": {
+     "complete": 2
+    },
+    "mean_net_cost": 40.0,
+    "mean_otif_orders_met": 0.5,
+    "mean_unit_days_late": 12.0,
+    "no_call_decisions": 0,
+    "off_decision_calls": 0,
+    "requests": 31,
+    "scored": 2
+   },
+   "mgr_s01_plan": {
+    "completed": 2,
+    "episodes": 2,
+    "inr": 5.5905,
+    "invalid_actions": 1,
+    "manager_stops": {
+     "complete": 2
+    },
+    "mean_net_cost": 50.5,
+    "mean_otif_orders_met": 0.5,
+    "mean_unit_days_late": 30.0,
+    "no_call_decisions": 0,
+    "off_decision_calls": 0,
+    "requests": 32,
+    "scored": 2
+   },
+   "mgr_s01_skills": {
+    "completed": 2,
+    "episodes": 2,
+    "inr": 5.405,
+    "invalid_actions": 0,
+    "manager_stops": {
+     "complete": 2
+    },
+    "mean_net_cost": 40.0,
+    "mean_otif_orders_met": 0.5,
+    "mean_unit_days_late": 12.0,
+    "no_call_decisions": 0,
+    "off_decision_calls": 0,
+    "requests": 32,
+    "scored": 2
+   }
+  },
+  "nvidia/nemotron-3-ultra-550b-a55b:free": {
+   "bare": {
+    "completed": 6,
+    "episodes": 6,
+    "inr": 0.0,
+    "invalid_actions": 1,
+    "mean_net_cost": 39.6667,
+    "mean_otif_orders_met": 1.0,
+    "mean_unit_days_late": 8.6667,
+    "requests": 103,
+    "scored": 6
+   },
+   "mgr_neutral": {
+    "completed": 6,
+    "episodes": 6,
+    "inr": 0.0,
+    "invalid_actions": 0,
+    "manager_stops": {
+     "complete": 6
+    },
+    "mean_net_cost": 41.0,
+    "mean_otif_orders_met": 0.8333,
+    "mean_unit_days_late": 10.0,
+    "no_call_decisions": 0,
+    "off_decision_calls": 0,
+    "requests": 103,
+    "scored": 6
+   },
+   "mgr_s01": {
+    "completed": 6,
+    "episodes": 6,
+    "inr": 0.0,
+    "invalid_actions": 0,
+    "manager_stops": {
+     "complete": 6
+    },
+    "mean_net_cost": 42.8333,
+    "mean_otif_orders_met": 1.0,
+    "mean_unit_days_late": 10.0,
+    "no_call_decisions": 0,
+    "off_decision_calls": 0,
+    "requests": 110,
+    "scored": 6
+   },
+   "mgr_s01_plan": {
+    "completed": 6,
+    "episodes": 6,
+    "inr": 0.0,
+    "invalid_actions": 1,
+    "manager_stops": {
+     "complete": 6
+    },
+    "mean_net_cost": 40.0,
+    "mean_otif_orders_met": 0.8333,
+    "mean_unit_days_late": 11.3333,
+    "no_call_decisions": 0,
+    "off_decision_calls": 0,
+    "requests": 109,
+    "scored": 6
+   },
+   "mgr_s01_skills": {
+    "completed": 6,
+    "episodes": 6,
+    "inr": 0.0,
+    "invalid_actions": 0,
+    "manager_stops": {
+     "complete": 6
+    },
+    "mean_net_cost": 40.6667,
+    "mean_otif_orders_met": 0.8333,
+    "mean_unit_days_late": 11.3333,
+    "no_call_decisions": 0,
+    "off_decision_calls": 0,
+    "requests": 104,
+    "scored": 6
+   }
+  }
+ },
+ "plan_sha256": "b44b5f0f2d84bf97ab4e45e5f9342d7fc213a4c3e4e818ecb04d62ada0b29583",
+ "run_id": "f26a56d0a561",
+ "verdict": null
+}
