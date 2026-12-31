@@ -133,10 +133,6 @@ def main():
         print(' ', m, e)
 
 
-if __name__ == '__main__':
-    main()
-
-
 INTRO_PRICES_END_UTC = '2026-12-31T18:30:00+00:00'      # midnight in India on 2027-01-01 (Sarvam is an Indian company; its page says "through the end of 2026" without a zone)
 INTRO_MODELS = hb.INTRO_MODELS
 INTRO_OK_STATUS = ('same_prices_shown_after_the_end_date', 'repinned_to_published_2027_prices', 'no_2027_price_published_double_assumed')
@@ -185,3 +181,7 @@ def intro_prices_check(now, confirmation, plan=None):
 def plan_assumed_for_tests():
     """The plan's `assumed_prices` block, as the plan carries it (for tests that need the shim to count at the assumed prices)."""
     return {'prices': {k: list(v) for k, v in assumed_prices().items()}, 'sha256': hm.assumed_prices_hash(assumed_prices())}
+
+
+if __name__ == '__main__':
+    main()
