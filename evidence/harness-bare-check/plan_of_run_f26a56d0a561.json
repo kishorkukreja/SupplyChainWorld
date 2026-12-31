@@ -1,0 +1,550 @@
+{
+ "arm_order": [
+  "bare",
+  "mgr_neutral",
+  "mgr_s01",
+  "mgr_s01_plan",
+  "mgr_s01_skills"
+ ],
+ "arms": {
+  "bare": {
+   "config_sha256": "21c04af7095c274c45c60d2b0c1627639e7b7fb36635d686dcaee81dfab082a4",
+   "decisions": null,
+   "stage4": {},
+   "what": "Pi bare (the baseline, the same path as the earlier bare runs)"
+  },
+  "mgr_neutral": {
+   "config_sha256": "182e57c43d1a2176c8ddb031d01e4a2ade6536dff40552bf36dccbee5a50f8c0",
+   "decisions": "decisions_s01_neutral.json",
+   "stage4": {
+    "manager": "on"
+   },
+   "what": "manager with the control list: same cadence, generic wording, no facts, no skills"
+  },
+  "mgr_s01": {
+   "config_sha256": "accaa02a9510f2b9b55cdfae134fd6669a62fbc83b90cd81a847da71169891c4",
+   "decisions": "decisions_s01.json",
+   "stage4": {
+    "manager": "on"
+   },
+   "what": "manager with the S01 decision list"
+  },
+  "mgr_s01_plan": {
+   "config_sha256": "c9fb5ef70adc4e0909ded0b292071e13d382d1a3078f01b6697ee95f63bbc098",
+   "decisions": "decisions_s01.json",
+   "stage4": {
+    "manager": "on",
+    "plan": "start_only"
+   },
+   "what": "S01 list plus a start plan"
+  },
+  "mgr_s01_skills": {
+   "config_sha256": "2b68952768b963e04bfb3ab3a04a9935bb9de29d2717d258e19ad43e200ef678",
+   "decisions": "decisions_s01.json",
+   "stage4": {
+    "manager": "on",
+    "skills": "on"
+   },
+   "what": "S01 list plus the skill notes"
+  }
+ },
+ "bound": {
+  "pilot_files_sha256": {
+   "harness/pi/manager/decisions_s01.json": "e247b223884e935b7e73d3166c95c755713714b6645f338fda8b0d8173deca10",
+   "harness/pi/manager/decisions_s01_neutral.json": "dcf848446a63da13a32385d8546dd06bb62478e4deff91f4ffd2b9eb763aec75",
+   "harness/pi/manager/skills/delay-handling.md": "109a012d3f91fd9a95dd0b92f2275a4375f31f0fc07e87b87cc9c1703b98a204",
+   "harness/pi/manager/skills/penalty-rules.md": "ad2f3677a8525b2fcb126e955106ded4b6c7b7a68e267c8d637b4454f8b6de3d",
+   "harness/pi/manager/skills/production-method.md": "f2f66a6c89b3955e3366c2274c698b9f261100462551cabe8d53f57da9e9c3f3",
+   "harness/pi/manager/skills/recovery-method.md": "ba7dc11d6edff9f968f9c469374b7f7990a723c6d0b0506c57897c84361691b0",
+   "scripts/harness_pilot_episode.py": "92006183e2c72c378629851ef7187df273ce87c5ff5795f189cb025175083d09",
+   "scripts/harness_pilot_plan.py": "3996715587babc03f49993a341a30dcd19a7d57cdd9360c0a8717946b064de8b",
+   "scripts/harness_pilot_run.py": "2b68f2f98687536ca056a469f1c199ff2a1965194e8b219e22291b9b4bcd9dc5",
+   "src/supplychainworld/harness_context.py": "0e9428245b1792b17036e5b3d5d5c74228e1438736e54740499bdf8a92a02573",
+   "src/supplychainworld/harness_manager.py": "7c6fc9c729360955c3f17577c242971ca867c1bba50bff57e008f359097acb64",
+   "src/supplychainworld/harness_pilot.py": "d4a0614e25d5825c25c8944b7f5c2feed956740f46df5a0c8863aea5504073ae",
+   "src/supplychainworld/world_mcp_v7.py": "b0512cdb76e4d029e83e1017faa0dab96b00efa1fcd5c908d0d34de384235900"
+  },
+  "price_table_sha256": "322442b8ff3f8eb2e4808becdc1ab1f198c717aeea82d516ef0434500369e7ef",
+  "rule_files_sha256": {
+   "scripts/harness_bare_episode.py": "b82be18417d44e79a6705df575d312d91f0c30bd0a7d6a215b9e52c3545f2fd6",
+   "scripts/harness_bare_run.py": "25731b4939e3290fc680ceb5f036dc2bb459efb57751dcd3d2c0cea11f876c61",
+   "src/supplychainworld/eval19.py": "fb4a7a3b7dd439f241626dc4d6101bf2ee3d4442454a78f22d6759ddafda92dc",
+   "src/supplychainworld/harness_bare_check.py": "8fce5f34dae1cf5cc76c62773e3630c0daea7badd79318d399faa925a3c44f32",
+   "src/supplychainworld/harness_bare_gate.py": "a587d8692d91f5b71f3adcfa5698f6bf83ac8d7a2fafa37a7db1c503227c8fdf",
+   "src/supplychainworld/harness_bare_run.py": "540bd58e76a5ebdcddd72ab1fdb886bd51e0036360b3c260f41a0beb5075251f",
+   "src/supplychainworld/harness_config.py": "a6e39afb04ec777119409be30d06de9fe2d0873e9f0440109af189c403770028",
+   "src/supplychainworld/harness_live_transport.py": "e181bf62b676ac52f9ab78edfe2c4c168e27e3136ffff349323f6288858c579a",
+   "src/supplychainworld/harness_mcp.py": "da03a7f709fbbe8205ab7f286a0a08f9b054ef4f4b0df784fc3bdc728cc41ae8",
+   "src/supplychainworld/harness_model_shim.py": "632d9e3e405e95718fbbc6e7172c8fce5b169db02a0555a3240a3ae41a296818",
+   "src/supplychainworld/harness_pi_runner.py": "ebe0bd1adf656f522b4cdde7dec138a9cfb4aa3d98c8f187285812ac170c14b5",
+   "src/supplychainworld/harness_sarvam_total.py": "43f38f38b11344cde2740cc889ea661887080f7ac5628e01ebb3230b61aad21b",
+   "src/supplychainworld/llm_adapter.py": "16b25c81f87d581a70f41de2a26d31c4e8681cf7edf39e4a64f0322438e56002",
+   "src/supplychainworld/llm_adapter_v2.py": "dfd1395b86637da59ee86768e9153fa3922b00f2a882824096d7e1142eb998af",
+   "src/supplychainworld/sarvam_adapter.py": "c3e55f8b6bb9909c9885f579379a012175972014214964cb1d6a487aa8522f77",
+   "src/supplychainworld/sarvam_adapter_v2.py": "32c62801d1a8cd822469956b25b6cdd61b6dea7c6f47879570c400c3a5b32320"
+  }
+ },
+ "cells": {
+  "glm5.3-flash": {
+   "fixtures": [
+    "s07-sudden-5d",
+    "s07-multitier-cancel-10d"
+   ],
+   "repeats": 1
+  },
+  "nvidia/nemotron-3-ultra-550b-a55b:free": {
+   "fixtures": [
+    "s07-sudden-5d",
+    "s07-warned-delayed-10d",
+    "s07-multitier-cancel-10d"
+   ],
+   "repeats": 2
+  }
+ },
+ "comparisons": [
+  [
+   "mgr_neutral",
+   "bare",
+   "asking one thing at a time, with no domain wording"
+  ],
+  [
+   "mgr_s01",
+   "mgr_neutral",
+   "the domain wording of the list"
+  ],
+  [
+   "mgr_s01_plan",
+   "mgr_s01",
+   "the plan"
+  ],
+  [
+   "mgr_s01_skills",
+   "mgr_s01",
+   "the skills as written"
+  ]
+ ],
+ "estimate": {
+  "basis": "bare INR per episode measured in committed run 3ed5391d2b8b; the managed factor is an assumption",
+  "cost_factor_managed": 3.5,
+  "expected_sarvam_inr": 77.57,
+  "per_model": {
+   "glm5.3-flash": {
+    "episodes": 10,
+    "inr_full_set_est": 75.66,
+    "inr_probe_est": 1.91
+   },
+   "nvidia/nemotron-3-ultra-550b-a55b:free": {
+    "episodes": 30,
+    "inr_full_set_est": 0.0,
+    "inr_probe_est": 0.0
+   }
+  }
+ },
+ "inputs": {
+  "dry_run_sha256": "63ffb94a8e4a071f8c125683312ab655e35d0374a28cdea1fa737e2d35899390",
+  "eval19_5_reference_sha256": "28635ed864448a1a416df81b674742ab12921453c688313b9eaa92617e7ded7b"
+ },
+ "models": [
+  {
+   "id": "glm5.3-flash",
+   "label": "GLM 5.3 flash",
+   "provider": "sarvam"
+  },
+  {
+   "id": "nvidia/nemotron-3-ultra-550b-a55b:free",
+   "label": "Nemotron 3 Ultra",
+   "provider": "openrouter"
+  }
+ ],
+ "per_episode_request_cap": {
+  "bare": {
+   "s07-alt-cheaper-10d": 60,
+   "s07-multitier-cancel-10d": 60,
+   "s07-sudden-5d": 30,
+   "s07-warned-delayed-10d": 60,
+   "s07-warned-no-delay-10d": 60
+  },
+  "managed": {
+   "s07-alt-cheaper-10d": 166,
+   "s07-multitier-cancel-10d": 166,
+   "s07-sudden-5d": 86,
+   "s07-warned-delayed-10d": 166,
+   "s07-warned-no-delay-10d": 166
+  }
+ },
+ "plan_sha256": "b44b5f0f2d84bf97ab4e45e5f9342d7fc213a4c3e4e818ecb04d62ada0b29583",
+ "probe_fixture": "s07-sudden-5d",
+ "purpose": "Pilot of the stage 4 parts (manager, plan, skills) against Pi bare on S01, with a control list that keeps the manager cadence but drops our wording and hints. A screen for large effects, not a benchmark and not a verdict; no claim about model ability or training value.",
+ "queue": [
+  {
+   "arm": "bare",
+   "fixture_id": "s07-sudden-5d",
+   "kind": "probe",
+   "model": "glm5.3-flash",
+   "provider": "sarvam",
+   "repeat": 0
+  },
+  {
+   "arm": "bare",
+   "fixture_id": "s07-sudden-5d",
+   "kind": "episode",
+   "model": "glm5.3-flash",
+   "provider": "sarvam",
+   "repeat": 1
+  },
+  {
+   "arm": "mgr_neutral",
+   "fixture_id": "s07-sudden-5d",
+   "kind": "episode",
+   "model": "glm5.3-flash",
+   "provider": "sarvam",
+   "repeat": 1
+  },
+  {
+   "arm": "mgr_s01",
+   "fixture_id": "s07-sudden-5d",
+   "kind": "episode",
+   "model": "glm5.3-flash",
+   "provider": "sarvam",
+   "repeat": 1
+  },
+  {
+   "arm": "mgr_s01_plan",
+   "fixture_id": "s07-sudden-5d",
+   "kind": "episode",
+   "model": "glm5.3-flash",
+   "provider": "sarvam",
+   "repeat": 1
+  },
+  {
+   "arm": "mgr_s01_skills",
+   "fixture_id": "s07-sudden-5d",
+   "kind": "episode",
+   "model": "glm5.3-flash",
+   "provider": "sarvam",
+   "repeat": 1
+  },
+  {
+   "arm": "bare",
+   "fixture_id": "s07-multitier-cancel-10d",
+   "kind": "episode",
+   "model": "glm5.3-flash",
+   "provider": "sarvam",
+   "repeat": 1
+  },
+  {
+   "arm": "mgr_neutral",
+   "fixture_id": "s07-multitier-cancel-10d",
+   "kind": "episode",
+   "model": "glm5.3-flash",
+   "provider": "sarvam",
+   "repeat": 1
+  },
+  {
+   "arm": "mgr_s01",
+   "fixture_id": "s07-multitier-cancel-10d",
+   "kind": "episode",
+   "model": "glm5.3-flash",
+   "provider": "sarvam",
+   "repeat": 1
+  },
+  {
+   "arm": "mgr_s01_plan",
+   "fixture_id": "s07-multitier-cancel-10d",
+   "kind": "episode",
+   "model": "glm5.3-flash",
+   "provider": "sarvam",
+   "repeat": 1
+  },
+  {
+   "arm": "mgr_s01_skills",
+   "fixture_id": "s07-multitier-cancel-10d",
+   "kind": "episode",
+   "model": "glm5.3-flash",
+   "provider": "sarvam",
+   "repeat": 1
+  },
+  {
+   "arm": "bare",
+   "fixture_id": "s07-sudden-5d",
+   "kind": "probe",
+   "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+   "provider": "openrouter",
+   "repeat": 0
+  },
+  {
+   "arm": "bare",
+   "fixture_id": "s07-sudden-5d",
+   "kind": "episode",
+   "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+   "provider": "openrouter",
+   "repeat": 1
+  },
+  {
+   "arm": "mgr_neutral",
+   "fixture_id": "s07-sudden-5d",
+   "kind": "episode",
+   "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+   "provider": "openrouter",
+   "repeat": 1
+  },
+  {
+   "arm": "mgr_s01",
+   "fixture_id": "s07-sudden-5d",
+   "kind": "episode",
+   "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+   "provider": "openrouter",
+   "repeat": 1
+  },
+  {
+   "arm": "mgr_s01_plan",
+   "fixture_id": "s07-sudden-5d",
+   "kind": "episode",
+   "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+   "provider": "openrouter",
+   "repeat": 1
+  },
+  {
+   "arm": "mgr_s01_skills",
+   "fixture_id": "s07-sudden-5d",
+   "kind": "episode",
+   "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+   "provider": "openrouter",
+   "repeat": 1
+  },
+  {
+   "arm": "bare",
+   "fixture_id": "s07-warned-delayed-10d",
+   "kind": "episode",
+   "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+   "provider": "openrouter",
+   "repeat": 1
+  },
+  {
+   "arm": "mgr_neutral",
+   "fixture_id": "s07-warned-delayed-10d",
+   "kind": "episode",
+   "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+   "provider": "openrouter",
+   "repeat": 1
+  },
+  {
+   "arm": "mgr_s01",
+   "fixture_id": "s07-warned-delayed-10d",
+   "kind": "episode",
+   "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+   "provider": "openrouter",
+   "repeat": 1
+  },
+  {
+   "arm": "mgr_s01_plan",
+   "fixture_id": "s07-warned-delayed-10d",
+   "kind": "episode",
+   "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+   "provider": "openrouter",
+   "repeat": 1
+  },
+  {
+   "arm": "mgr_s01_skills",
+   "fixture_id": "s07-warned-delayed-10d",
+   "kind": "episode",
+   "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+   "provider": "openrouter",
+   "repeat": 1
+  },
+  {
+   "arm": "bare",
+   "fixture_id": "s07-multitier-cancel-10d",
+   "kind": "episode",
+   "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+   "provider": "openrouter",
+   "repeat": 1
+  },
+  {
+   "arm": "mgr_neutral",
+   "fixture_id": "s07-multitier-cancel-10d",
+   "kind": "episode",
+   "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+   "provider": "openrouter",
+   "repeat": 1
+  },
+  {
+   "arm": "mgr_s01",
+   "fixture_id": "s07-multitier-cancel-10d",
+   "kind": "episode",
+   "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+   "provider": "openrouter",
+   "repeat": 1
+  },
+  {
+   "arm": "mgr_s01_plan",
+   "fixture_id": "s07-multitier-cancel-10d",
+   "kind": "episode",
+   "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+   "provider": "openrouter",
+   "repeat": 1
+  },
+  {
+   "arm": "mgr_s01_skills",
+   "fixture_id": "s07-multitier-cancel-10d",
+   "kind": "episode",
+   "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+   "provider": "openrouter",
+   "repeat": 1
+  },
+  {
+   "arm": "bare",
+   "fixture_id": "s07-sudden-5d",
+   "kind": "episode",
+   "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+   "provider": "openrouter",
+   "repeat": 2
+  },
+  {
+   "arm": "mgr_neutral",
+   "fixture_id": "s07-sudden-5d",
+   "kind": "episode",
+   "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+   "provider": "openrouter",
+   "repeat": 2
+  },
+  {
+   "arm": "mgr_s01",
+   "fixture_id": "s07-sudden-5d",
+   "kind": "episode",
+   "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+   "provider": "openrouter",
+   "repeat": 2
+  },
+  {
+   "arm": "mgr_s01_plan",
+   "fixture_id": "s07-sudden-5d",
+   "kind": "episode",
+   "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+   "provider": "openrouter",
+   "repeat": 2
+  },
+  {
+   "arm": "mgr_s01_skills",
+   "fixture_id": "s07-sudden-5d",
+   "kind": "episode",
+   "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+   "provider": "openrouter",
+   "repeat": 2
+  },
+  {
+   "arm": "bare",
+   "fixture_id": "s07-warned-delayed-10d",
+   "kind": "episode",
+   "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+   "provider": "openrouter",
+   "repeat": 2
+  },
+  {
+   "arm": "mgr_neutral",
+   "fixture_id": "s07-warned-delayed-10d",
+   "kind": "episode",
+   "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+   "provider": "openrouter",
+   "repeat": 2
+  },
+  {
+   "arm": "mgr_s01",
+   "fixture_id": "s07-warned-delayed-10d",
+   "kind": "episode",
+   "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+   "provider": "openrouter",
+   "repeat": 2
+  },
+  {
+   "arm": "mgr_s01_plan",
+   "fixture_id": "s07-warned-delayed-10d",
+   "kind": "episode",
+   "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+   "provider": "openrouter",
+   "repeat": 2
+  },
+  {
+   "arm": "mgr_s01_skills",
+   "fixture_id": "s07-warned-delayed-10d",
+   "kind": "episode",
+   "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+   "provider": "openrouter",
+   "repeat": 2
+  },
+  {
+   "arm": "bare",
+   "fixture_id": "s07-multitier-cancel-10d",
+   "kind": "episode",
+   "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+   "provider": "openrouter",
+   "repeat": 2
+  },
+  {
+   "arm": "mgr_neutral",
+   "fixture_id": "s07-multitier-cancel-10d",
+   "kind": "episode",
+   "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+   "provider": "openrouter",
+   "repeat": 2
+  },
+  {
+   "arm": "mgr_s01",
+   "fixture_id": "s07-multitier-cancel-10d",
+   "kind": "episode",
+   "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+   "provider": "openrouter",
+   "repeat": 2
+  },
+  {
+   "arm": "mgr_s01_plan",
+   "fixture_id": "s07-multitier-cancel-10d",
+   "kind": "episode",
+   "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+   "provider": "openrouter",
+   "repeat": 2
+  },
+  {
+   "arm": "mgr_s01_skills",
+   "fixture_id": "s07-multitier-cancel-10d",
+   "kind": "episode",
+   "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+   "provider": "openrouter",
+   "repeat": 2
+  }
+ ],
+ "queue_length": 42,
+ "reporting": {
+  "kind": "descriptive",
+  "note": "per arm and model: completed episodes, invalid actions, mean net cost, unit-days late and OTIF orders met, plus the paired difference for each committed comparison. Too few cells for a test; differences are shown, not declared.",
+  "verdict": null
+ },
+ "review_status": "owner review only, not independent practitioner review; every business number is PROVISIONAL, needs practitioner value",
+ "schema": "harness-pilot-plan-1",
+ "spend": {
+  "allowance_inr": 9704.993953,
+  "currency": "INR",
+  "expected_sarvam_inr": 77.57,
+  "ledger_total_at_plan_inr": 295.006047,
+  "openrouter": "free-tier models only, USD 0 ceiling, through the existing adapter",
+  "rule": "the INR 10000 total across all runs, committed ledger config/sarvam_total_ledger.jsonl",
+  "run_cap": "no limit of the run's own (the owner removed run and episode limits on 2026-12-31): the run may spend until the committed ledger holds INR 10000, the total across all runs; allowance_inr is what was left of it when the plan was made. The run pauses if the first Sarvam model costs over 1.5 x its estimate."
+ },
+ "status": "PLAN. Commit this file on its own before any model call. Merging the plan does not start the run.",
+ "stops": {
+  "breaker": {
+   "consecutive_403": 2,
+   "consecutive_429": 6
+  },
+  "checkpoint": "after the first Sarvam model finishes, if its spend is above 1.5 x its estimate the run pauses and the owner decides",
+  "episode_stops": [
+   "provider_stopped",
+   "pi_error",
+   "no_world_record",
+   "not_sent"
+  ],
+  "harness_loss_limit": 3,
+  "integrity": "the first scored episode the checker finds infeasible, not replayable or leaking stops the whole run",
+  "provider_request_cap": 1500
+ }
+}

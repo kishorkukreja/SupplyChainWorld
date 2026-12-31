@@ -2,7 +2,7 @@
 
 Status: PLAN. No model has been called. Merging this plan does not authorize the run: that needs the owner's separate go, a re-read price table and the launch checks below. All business numbers are PROVISIONAL, needs practitioner value. Review so far is owner review only, not independent. Nothing here says anything about model ability, generalization or training value.
 
-plan_sha256: `279ca172bfd5ed4ec84a6e61e712c1e71c489d0e5d9a13cac49d05967d8796f7` (the hash of `evidence/harness-bare-check/plan.json`; the launch check compares them)
+plan_sha256: `6f078a4d5cd476f1189a105438a61155fcb8c549af945b0a2e7b23712b884899` (the hash of `evidence/harness-bare-check/plan.json`; the launch check compares them)
 
 ## What the run is for
 
