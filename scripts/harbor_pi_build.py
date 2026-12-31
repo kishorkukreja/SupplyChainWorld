@@ -23,17 +23,30 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 TEMPLATE = ROOT / 'harbor_tasks' / 'pi-s01'
 SRC = ROOT / 'src' / 'supplychainworld'
-CHECK_SOURCE = ROOT / 'harbor_tasks' / 's01-v07-warned-delayed' / 'tests' / 'check.py'
+CHECK_SOURCE = TEMPLATE / 'tests' / 'check.py'       # the checker entry point; picks the v0.7 or v0.9 checker by the record's own schema
 
 WORLD_VERSIONS = {
     'v07': {
-        'world_entry': 'world_mcp_checked',
+        'session': ('world_mcp_v7', 'WorldSession'),     # builds the first observation the agent is shown (same code the world server runs)
         'verifier_entry': 'dynamic_verifier_v7',
         'fixture_file': 'fixtures/dynamic/v0.7/scenarios.json',
-        'tool_set': None,        # None = the harness default (Pi bare), so the world serves the tool list the Pi config hash describes
+        'profiles': ('full_v1', 'pi_bare'),              # the first is the default
+    },
+    'v09': {
+        'session': ('world_mcp_v9', 'WorldSessionV9'),
+        'verifier_entry': 'dynamic_verifier_v9',
+        'fixture_file': 'fixtures/dynamic/v0.9/scenarios.json',
+        'profiles': ('full_v1_v9', 'pi_bare_v9'),
     },
 }
-AGENT_MODULES = ['harness_config', 'harness_mcp', 'harness_pi_runner']
+AGENT_ENTRY = 'harness_managed_episode'       # the agent side of an episode; its import closure holds no world code (a test checks)
+AGENT_LAZY = ['harness_domain', 'harness_hooks']       # imported inside a function by harness_config, so the import scan misses them; both are stdlib-only
+MAX_DECISIONS_PER_DAY = 12
+
+
+def case_alias(fixture_id):
+    """An opaque name for a case, for the agent side: the case names (sudden, warned-delayed, ...) describe the scenario."""
+    return 'case-' + hashlib.sha256(fixture_id.encode()).hexdigest()[:8]
 
 
 def closure(entry):
@@ -74,8 +87,19 @@ def fixtures(version):
     return json.loads((ROOT / WORLD_VERSIONS[version]['fixture_file']).read_text())['fixtures']
 
 
-def build_task(version, fixture, out, with_pi_modules=True):
+def build_task(version, fixture, out, with_pi_modules=True, profile=None):
+    sys.path.insert(0, str(ROOT / 'src'))
+    from supplychainworld import harness_profiles as hprof
     cfg = WORLD_VERSIONS[version]
+    profile = profile or cfg['profiles'][0]
+    if profile not in cfg['profiles']:
+        if profile in hprof.names():
+            raise ValueError('profile %s does not belong to world version %s (use one of %s)' % (profile, version, ', '.join(cfg['profiles'])))
+        raise hprof.UnknownProfile('no profile named %r' % (profile,))
+    server_args = hprof.world_server_args(profile, fixture['fixture_id'], '/opt/scw/out')
+    server_module = server_args[1].split('.', 1)[1]
+    alias = case_alias(fixture['fixture_id'])
+    agent_server_args = [alias if a == fixture['fixture_id'] else a for a in server_args]     # the agent folder never holds the case name
     task = Path(out) / ('pi-' + fixture['fixture_id'])
     if task.exists():
         shutil.rmtree(task)
@@ -88,26 +112,34 @@ def build_task(version, fixture, out, with_pi_modules=True):
     world = task / 'environment' / 'world'
     for name in ('entrypoint.sh', 'world_daemon.py'):
         _copy(TEMPLATE / 'world_overlay' / name, world / name)
-    for mod in closure(cfg['world_entry']):
+    for mod in closure(server_module):
         _copy(SRC / (mod + '.py'), world / 'src' / 'supplychainworld' / (mod + '.py'))
     _copy(SRC / '__init__.py', world / 'src' / 'supplychainworld' / '__init__.py')
     for f in (ROOT / 'harness' / 'pi' / 'bare').glob('*'):
         _copy(f, world / 'harness' / 'pi' / 'bare' / f.name)
     _copy(ROOT / cfg['fixture_file'], world / cfg['fixture_file'])
-    sys.path.insert(0, str(ROOT / 'src'))
-    from supplychainworld import harness_config as hc
-    tool_set = cfg['tool_set'] or hc.validate_switches(None)['tool_set']
-    (world / 'options.json').write_text(json.dumps({'fixture_id': fixture['fixture_id'], 'tool_set': tool_set,
-                                                    'hooks_before': False, 'retries': 1, 'domain_tools': False}, indent=1) + '\n')
+    for extra in ('fixtures/dynamic/v0.7/scenarios.json',):       # a later world version imports the earlier worlds, which read their own fixtures
+        if cfg['fixture_file'] != extra:
+            _copy(ROOT / extra, world / extra)
+    (world / 'options.json').write_text(json.dumps({'fixture_id': fixture['fixture_id'], 'profile': profile, 'server_args': server_args}, indent=1) + '\n')
     # agent (readable by the agent user)
     agent = task / 'environment' / 'agent'
-    for mod in AGENT_MODULES:
+    for mod in sorted(set(closure(AGENT_ENTRY)) | set(AGENT_LAZY)):
         _copy(SRC / (mod + '.py'), agent / 'src' / 'supplychainworld' / (mod + '.py'))
     _copy(SRC / '__init__.py', agent / 'src' / 'supplychainworld' / '__init__.py')
     for f in ('package.json', 'package-lock.json'):
         _copy(ROOT / 'harness' / 'pi' / f, agent / 'harness' / 'pi' / f)
     for f in (ROOT / 'harness' / 'pi' / 'bare').glob('*'):
         _copy(f, agent / 'harness' / 'pi' / 'bare' / f.name)
+    shutil.copytree(ROOT / 'harness' / 'pi' / 'manager', agent / 'harness' / 'pi' / 'manager')
+    import importlib
+    module, cls = cfg['session']
+    session = getattr(importlib.import_module('supplychainworld.' + module), cls)(fixture)
+    observation = session.initial_observation()
+    (agent / 'first_prompt.txt').write_text('The plant is open. First observation:\n' + json.dumps(observation))
+    (agent / 'builder_view.json').write_text(json.dumps(observation))
+    (agent / 'profile.json').write_text(json.dumps({'profile': profile, 'fixture_id': alias, 'server_args': agent_server_args,
+                                                     'max_decisions': MAX_DECISIONS_PER_DAY * fixture['horizon_days']}, indent=1) + '\n')
     for f in (TEMPLATE / 'agent_overlay').glob('*.*'):
         if f.is_file() and f.suffix in ('.py', '.sh'):
             _copy(f, agent / f.name)
@@ -120,7 +152,7 @@ def build_task(version, fixture, out, with_pi_modules=True):
     for mod in verifier_modules:
         _copy(SRC / (mod + '.py'), task / 'tests' / 'scw_verifier' / (mod + '.py'))
     (task / 'tests' / 'fixture.json').write_text(json.dumps(fixture, indent=1, sort_keys=True) + '\n')
-    (task / 'task.toml').write_text(TASK_TOML.format(fixture_id=fixture['fixture_id'], version=version))
+    (task / 'task.toml').write_text(TASK_TOML.format(fixture_id=fixture['fixture_id'], version=version, profile=profile))
     (task / 'instruction.md').write_text(INSTRUCTION)
     return task
 
@@ -138,6 +170,7 @@ keywords = ["supply-chain", "synthetic", "provisional", "pi"]
 scenario = "S01"
 world_version = "{version}"
 fixture_id = "{fixture_id}"
+profile = "{profile}"
 review = "none (owner review only, not independent)"
 
 [verifier]
@@ -151,7 +184,7 @@ command = "mkdir -p /logs/artifacts/world && cp /opt/scw/out/*.json* /logs/artif
 user = "root"
 
 [agent]
-timeout_sec = 900.0
+timeout_sec = 1500.0
 user = "agent"
 network_mode = "no-network"
 
@@ -170,6 +203,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument('--world-version', default='v07', choices=sorted(WORLD_VERSIONS))
     ap.add_argument('--fixture', action='append', help='fixture id (default: every fixture of the version)')
+    ap.add_argument('--profile', default=None, help='harness profile (default: the standard one for the world version)')
     ap.add_argument('--out', default=None)
     ap.add_argument('--skip-pi-modules', action='store_true', help='structure only (no 170 MB of Pi packages); the image will not run')
     a = ap.parse_args(argv)
@@ -179,7 +213,7 @@ def main(argv=None):
         print('no such fixture', file=sys.stderr)
         return 2
     for f in chosen:
-        print(build_task(a.world_version, f, out, not a.skip_pi_modules))
+        print(build_task(a.world_version, f, out, not a.skip_pi_modules, a.profile))
     return 0
 
 

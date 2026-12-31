@@ -18,6 +18,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'scripts'))
+import harbor_docker_up as dockerup  # noqa: E402
 import harbor_pi_build as build  # noqa: E402
 
 METRICS = ('net_cost', 'service_penalties', 'on_time_units', 'delivered_total', 'otif_orders_met')
@@ -63,8 +64,9 @@ def main(argv=None):
     ap.add_argument('--world-version', default='v07', choices=sorted(build.WORLD_VERSIONS))
     ap.add_argument('--out', default=None)
     ap.add_argument('--harbor', default=os.environ.get('SCW_HARBOR_BIN') or shutil.which('harbor'))
-    ap.add_argument('--standin', default='play', choices=('play', 'idle'))
+    ap.add_argument('--standin', default='play', choices=('play', 'idle', 'cover'))
     ap.add_argument('--fixture', action='append')
+    ap.add_argument('--profile', default=None, help='harness profile (default: the standard one)')
     a = ap.parse_args(argv)
     if not a.harbor:
         print('harbor command not found (pass --harbor or set SCW_HARBOR_BIN)', file=sys.stderr)
@@ -77,7 +79,8 @@ def main(argv=None):
     for fixture in build.fixtures(a.world_version):
         if a.fixture and fixture['fixture_id'] not in a.fixture:
             continue
-        task = build.build_task(a.world_version, fixture, out / 'tasks')
+        dockerup.ensure_docker()
+        task = build.build_task(a.world_version, fixture, out / 'tasks', True, a.profile)
         env = dict(os.environ, SCW_STANDIN=a.standin, SCW_REPO_ROOT=str(ROOT), SCW_SOCKET_DIR=str(sock),
                    PYTHONPATH=os.pathsep.join([str(task), str(ROOT / 'src')]))
         subprocess.run([a.harbor, 'run', '-p', str(task), '--agent', 'pi_harness_agent:PiHarnessAgent', '-o', str(out / 'jobs')],
