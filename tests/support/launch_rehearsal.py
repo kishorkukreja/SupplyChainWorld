@@ -233,7 +233,7 @@ def scenario_stress(base):
     log = Path(base) / 'stress.log'
     first_sarvam = next(m['id'] for m in plan['models'] if m['provider'] == 'sarvam')
     intellect = 'prime-intellect/intellect-4'
-    # the first Sarvam model costs about 2.2 x what it did in the clean run: over 1.5 x its estimate, under the INR 10 episode cap
+    # the first Sarvam model costs about 2.2 x what it did in the clean run: over 1.5 x its estimate, the INR 10 episode limit that existed when this was written is gone
     edge = Edge(mult_for=lambda model: 2.2 if first_sarvam in model else 1, fail_models=[intellect])
     ok = True
     with ProviderStandin(edge) as sv, ProviderStandin(edge) as orr:

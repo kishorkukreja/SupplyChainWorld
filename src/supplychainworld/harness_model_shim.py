@@ -35,6 +35,8 @@ from . import harness_sarvam_total as sat
 from . import sarvam_adapter_v2 as sa
 
 PROVIDERS = ('openrouter', 'sarvam')
+FINISH_REASONS = frozenset({'stop', 'length', 'tool_calls', 'function_call', 'content_filter', 'error'})   # the only finish reasons a diagnostic row may carry
+TOKEN_CLAMP = 10 ** 9
 MAX_REQUEST_BYTES = 2_000_000
 FORWARDED_FIELDS = ('messages', 'tools', 'tool_choice', 'temperature')
 PHASE = 'run'
@@ -215,10 +217,11 @@ class ModelShim:
         if error is not None:
             row['error'] = type(error).__name__ if not isinstance(error, str) else error[:60]
         if usage:
-            row.update({k: usage[k] for k in ('prompt_tokens', 'completion_tokens') if isinstance(usage.get(k), (int, float)) and not isinstance(usage.get(k), bool)})
+            row.update({k: min(max(usage[k], 0), TOKEN_CLAMP) for k in ('prompt_tokens', 'completion_tokens')
+                        if isinstance(usage.get(k), (int, float)) and not isinstance(usage.get(k), bool) and usage[k] == usage[k]})
         if isinstance(choice, dict):
             fr = choice.get('finish_reason')
-            row['finish_reason'] = fr if isinstance(fr, str) and len(fr) <= 30 else None
+            row['finish_reason'] = fr if fr in FINISH_REASONS else 'other'      # an allow-list: the value comes from the model and the row is committed
         if cut is not None:
             row['cut'] = bool(cut)
         if len(self.request_log) < 2000:

@@ -68,14 +68,15 @@ def keep_session_log(result, step, diag_dir, name):
     """Copy Pi's own session log for this episode to a private folder (git-ignored, never committed: it holds prompts and replies), so a failure
     can be read later. Never for the NVIDIA route: its trial terms bar distributing the models' output, so those logs are not kept at all. Best
     effort: a copy that fails changes nothing about the run."""
-    if not diag_dir or step['provider'] == 'nvidia':
-        return
+    if not diag_dir or step['provider'] == 'nvidia' or str(step.get('model', '')).startswith('nvidia/'):
+        return                       # the NVIDIA route, whichever way it is named (a model id of nvidia/... is never kept either)
     src = Path(result.get('sessions_dir') or '')
     try:
         if src.is_dir():
-            dest = Path(diag_dir) / ('%s-%s-%s-r%s' % (name, step['kind'], step['fixture_id'], step['repeat']))
-            shutil.copytree(src, dest, dirs_exist_ok=True)
-    except OSError:
+            slug = ''.join(c if c.isalnum() else '_' for c in str(step.get('model', 'model')))[:40]
+            dest = Path(diag_dir) / ('%s-%s-%s-%s-r%s-%d' % (name, slug, step['kind'], step['fixture_id'], step['repeat'], os.getpid()))
+            shutil.copytree(src, dest)       # a new folder every time, never merged into another episode's
+    except Exception:  # noqa: BLE001 - best effort: nothing here may change what the run does
         pass
 
 

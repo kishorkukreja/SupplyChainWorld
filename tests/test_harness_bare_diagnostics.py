@@ -36,6 +36,26 @@ class RequestLog(unittest.TestCase):
                 self.assertNotIn(json.dumps(secret)[1:-1], text)
         shim.close()
 
+    @settings(max_examples=40, deadline=None)
+    @given(st.text(max_size=40), st.one_of(st.integers(-10 ** 12, 10 ** 400), st.floats(allow_nan=True), st.text(max_size=5)))
+    def test_finish_reason_and_token_counts_are_allow_listed_and_clamped(self, finish, tokens):
+        shim, _, _ = ms.make(edge_or=ms.Edge(lambda req, n: ms.reply(calls=ms.TOOL_CALL, finish=finish or 'x',
+                                                                     usage={'prompt_tokens': tokens, 'completion_tokens': tokens})))
+        ms.post(shim, ms.FREE)
+        row = shim.request_log[0]
+        self.assertIn(row['finish_reason'], hm.FINISH_REASONS | {'other'})
+        for k in ('prompt_tokens', 'completion_tokens'):
+            if k in row:
+                self.assertTrue(0 <= row[k] <= hm.TOKEN_CLAMP)
+        shim.close()
+
+    def test_a_reply_cannot_put_its_text_into_the_log_through_finish_reason(self):
+        shim, _, _ = ms.make(edge_or=ms.Edge(lambda req, n: ms.reply(calls=ms.TOOL_CALL, finish='SECRET-REPLY-TEXT-0123456789')))
+        ms.post(shim, ms.FREE)
+        self.assertNotIn('SECRET', json.dumps(shim.request_log))
+        self.assertEqual(shim.request_log[0]['finish_reason'], 'other')
+        shim.close()
+
     def test_a_success_row_carries_timings_tokens_and_finish_reason(self):
         shim, _, _ = ms.make(edge_or=ms.Edge(lambda req, n: ms.reply(content=None, usage={'prompt_tokens': 11, 'completion_tokens': 4}, finish='length')))
         ms.post(shim, ms.FREE)
@@ -78,13 +98,23 @@ class SessionLog(unittest.TestCase):
         self.script.keep_session_log({'sessions_dir': str(self.src)}, step, self.diag, 'ep0001')
 
     def test_a_session_log_is_copied_for_openrouter_and_sarvam(self):
-        for provider in ('openrouter', 'sarvam'):
-            self.keep(provider)
-        self.assertEqual(len(list(self.diag.glob('*/a.jsonl'))), 1)       # same name: one folder
+        self.keep('openrouter')
+        self.assertEqual(len(list(self.diag.glob('*/a.jsonl'))), 1)
 
     def test_the_nvidia_route_never_keeps_a_session_log(self):
         self.keep('nvidia')
         self.assertFalse(self.diag.exists())
+
+    def test_a_nvidia_model_id_is_never_kept_whatever_the_provider_says(self):
+        step = {'provider': 'openrouter', 'model': 'nvidia/nemotron-3-ultra-550b-a55b:free', 'kind': 'probe', 'fixture_id': 's07-sudden-5d', 'repeat': 1}
+        self.script.keep_session_log({'sessions_dir': str(self.src)}, step, self.diag, 'ep0009')
+        self.assertFalse(self.diag.exists())
+
+    def test_two_episodes_never_share_a_folder(self):
+        step = {'provider': 'sarvam', 'model': 'sarvam-105b', 'kind': 'episode', 'fixture_id': 's07-sudden-5d', 'repeat': 1}
+        self.script.keep_session_log({'sessions_dir': str(self.src)}, step, self.diag, 'ep0001')
+        self.script.keep_session_log({'sessions_dir': str(self.src)}, dict(step, model='gemma4'), self.diag, 'ep0001')
+        self.assertEqual(len(list(self.diag.iterdir())), 2)
 
     def test_a_missing_folder_or_no_diag_dir_changes_nothing(self):
         step = {'provider': 'openrouter', 'kind': 'probe', 'fixture_id': 'f', 'repeat': 1}

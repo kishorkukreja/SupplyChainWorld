@@ -35,7 +35,7 @@ so the plan hash Kish approves covers it. It makes no model call itself and neve
    request count (`episode_request_cap`), and each call's worst-case price is reserved before it is sent, so what nobody counts
    is at most that count times the worst-case price of one call per displaced container, and the project cap of INR 10000 in the ledger still holds for what is pushed. That spend is
    not counted anywhere if its container cannot push, so the INR 10000 total is a limit on what is counted, and real spend can be above it by up to
-   INR 10 for each takeover or lost container. The ack for a checkpoint pause counts only for a run that is paused. It loads the pushed state and rows, skips steps that have a row and runs
+   one episode's request count times the worst-case price of one call (tens of INR; the INR 10 limit of an episode was removed on 2026-12-31) for each takeover or lost container. The ack for a checkpoint pause counts only for a run that is paused. It loads the pushed state and rows, skips steps that have a row and runs
    again a step that has none (its reserved spend is already in the ledger and counts). A paused run resumes only with `--ack-checkpoint`,
    the owner's decision. A stopped or finished run for this plan cannot be started again: that needs the owner and a new plan.
 7. **End:** it applies the comparison rule fixed in the plan to the rows and pushes `result.json`.
