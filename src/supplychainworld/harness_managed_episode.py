@@ -19,17 +19,22 @@ from . import harness_profiles as hprof
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def run_agent(profile, fixture_id, first_prompt, builder_view, *, base_url, token, model_id, workdir, world_dir, max_decisions, pi_timeout=300):
+def run_agent(profile, fixture_id, first_prompt, builder_view, *, base_url, token, model_id, workdir, world_dir, max_decisions, pi_timeout=300,
+              mcp_command=None, mcp_args=None, mcp_env=None):
     """Run Pi to the end of the episode. `builder_view` is the world's first observation (what the context builder is told first).
-    Returns (manager summary or None, stop reason or None)."""
+    Returns (manager summary or None, stop reason or None).
+    `mcp_command`, `mcp_args` and `mcp_env` replace the world server this function starts itself (the profile's own server, on the host).
+    A sealed container passes the command of a relay to a world server it cannot reach otherwise; all three default to the host path."""
     s4, base = hprof.stage4_for(profile)
     decisions = hprof.decisions_path_for(profile)
     managed, stop, summary = None, None, None
-    env = {'PYTHONPATH': str(ROOT / 'src')}
+    env = {'PYTHONPATH': str(ROOT / 'src')} if mcp_env is None else dict(mcp_env)
+    command = mcp_command or sys.executable
+    args = list(mcp_args) if mcp_args is not None else hprof.world_server_args(profile, fixture_id, world_dir)
     try:
-        with pr.PiRpcSession(base_url=base_url, model_id=model_id, workdir=str(Path(workdir) / 'w'), mcp_command=sys.executable, mcp_env=env,
+        with pr.PiRpcSession(base_url=base_url, model_id=model_id, workdir=str(Path(workdir) / 'w'), mcp_command=command, mcp_env=env,
                              timeout=pi_timeout, api_key=token, switches=base,
-                             mcp_args=hprof.world_server_args(profile, fixture_id, world_dir)) as s:
+                             mcp_args=args) as s:
             if s4['manager'] == 'off':
                 s.prompt(first_prompt)
             else:

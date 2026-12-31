@@ -1,45 +1,55 @@
 """Root-only world daemon for the Pi-in-Harbor task.
 
-Serves the existing `world_mcp_checked` MCP loop (the same code the host harness uses) on a unix socket, one shared session, so
-the world survives a Pi restart and a second connection sees the same episode. The hidden scenario and the world code never leave
-this root process. The world's own record (`episode.json`, plus the journal) is written to /opt/scw/out after every call.
-Also writes /run/scw/first_prompt.txt: the first observation, which is exactly what the agent may see.
+Runs the world server the profile asks for (the same module and arguments the host harness would start; they are baked into
+options.json by the build script) as one child process, and bridges the unix socket /run/scw/mcp.sock to its stdin and stdout.
+One child for the whole episode, so the world survives a Pi restart and a later connection sees the same episode. The hidden
+scenario and the world code never leave this root process. The world server writes its own record (`episode.json`, plus the
+journal) into /opt/scw/out after every call.
 """
 import json
 import os
 import socketserver
+import subprocess
 import sys
 import threading
-
-sys.path.insert(0, '/opt/scw/src')
-from supplychainworld import world_mcp_checked as wc  # noqa: E402
-from supplychainworld import world_mcp_v8 as v8  # noqa: E402
 
 OPTS = json.load(open('/opt/scw/options.json'))
 SOCK = '/run/scw/mcp.sock'
 LOCK = threading.Lock()
+CONN = {'w': None}
+PROC = None
 
 
-class Locked:
-    """The shared session behind a lock, so two connections can never interleave inside one call."""
-
-    def __init__(self, session):
-        self._s = session
-        self.domain_tools = session.domain_tools
-
-    def call(self, tool, arguments):
+def pump_child_output():
+    """Everything the world server prints goes to the connection that is open now (none open: dropped, the record is in out/)."""
+    for line in PROC.stdout:
         with LOCK:
-            return self._s.call(tool, arguments)
+            w = CONN['w']
+            if w is not None:
+                try:
+                    w.write(line)
+                    w.flush()
+                except (OSError, ValueError):
+                    CONN['w'] = None
 
 
 class Handler(socketserver.StreamRequestHandler):
     def handle(self):
         r = self.connection.makefile('r', encoding='utf-8', newline='\n')
         w = self.connection.makefile('w', encoding='utf-8', newline='\n')
+        with LOCK:
+            CONN['w'] = w
         try:
-            wc.serve(SESSION, OPTS['tool_set'], r, w)
+            for line in r:
+                with LOCK:
+                    PROC.stdin.write(line if line.endswith('\n') else line + '\n')
+                    PROC.stdin.flush()
         except (OSError, ValueError):
             pass
+        finally:
+            with LOCK:
+                if CONN['w'] is w:
+                    CONN['w'] = None
 
 
 class Server(socketserver.ThreadingUnixStreamServer):
@@ -47,13 +57,10 @@ class Server(socketserver.ThreadingUnixStreamServer):
 
 
 if __name__ == '__main__':
-    fixture = v8.fixture_by_id(OPTS['fixture_id'])
-    inner = wc.CheckedWorldSession(fixture, '/opt/scw/out', hooks_before=OPTS['hooks_before'], retries=OPTS['retries'],
-                                   domain_tools=OPTS['domain_tools'])
-    SESSION = Locked(inner)
-    with open('/run/scw/first_prompt.txt', 'w') as fh:
-        fh.write('The plant is open. First observation:\n' + json.dumps(inner.initial_observation()))
-    os.chmod('/run/scw/first_prompt.txt', 0o644)
+    env = dict(os.environ, PYTHONPATH='/opt/scw/src')
+    PROC = subprocess.Popen([sys.executable] + OPTS['server_args'], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True,
+                            encoding='utf-8', cwd='/opt/scw', env=env)
+    threading.Thread(target=pump_child_output, daemon=True).start()
     if os.path.exists(SOCK):
         os.unlink(SOCK)
     srv = Server(SOCK, Handler)
