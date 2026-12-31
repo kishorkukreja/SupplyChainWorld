@@ -8,6 +8,9 @@ Inside the container the driver runs Pi as the unprivileged `agent` user.
 This file ships only a STAND-IN model edge (a scripted mock behind the real shim). A live model needs Kish's go and a committed
 plan, and is not wired here. Pick the edge with SCW_STANDIN=play (default) or idle (does nothing; the run must then be rejected).
 Environment the host launcher sets: SCW_REPO_ROOT, SCW_SOCKET_DIR (the folder mounted into the container), SCW_PORT (default 18099).
+EXTERNAL SHIM: when SCW_SHIM_TOKEN is set the caller already runs the real model shim on 127.0.0.1:SCW_PORT (its own plan, ledger and
+accounting) and this agent only bridges the container to it. SCW_MODEL_ID names the model, SCW_TIMEOUT_SEC the episode limit (default 800).
+No stand-in is made and no accounting is written here; the caller's shim is the record.
 """
 import asyncio
 import json
@@ -32,11 +35,11 @@ MODEL = 'nvidia/nemotron-3-ultra-550b-a55b:free'      # a free OpenRouter id; th
 DEFAULT_PORT = 18099
 
 
-def driver_command(model, port, token):
+def driver_command(model, port, token, timeout=600):
     """The in-container driver command. `--token=VALUE` in one word: a urlsafe token can start with '-', and argparse would read
     `--token -abc` as a missing value (this failed one run in five)."""
-    return 'python3 /opt/agent/run_pi_episode.py --model-id=%s --port=%d --token=%s --timeout=600' % (
-        shlex.quote(model), port, shlex.quote(token))
+    return 'python3 /opt/agent/run_pi_episode.py --model-id=%s --port=%d --token=%s --timeout=%d' % (
+        shlex.quote(model), port, shlex.quote(token), timeout)
 
 
 def play_calls(horizon_days):
@@ -132,9 +135,19 @@ class PiHarnessAgent(BaseAgent):
         sockdir = os.environ['SCW_SOCKET_DIR']
         port = int(os.environ.get('SCW_PORT', DEFAULT_PORT))
         mode = os.environ.get('SCW_STANDIN', 'play')
+        if os.environ.get('SCW_SHIM_TOKEN'):
+            limit = int(os.environ.get('SCW_TIMEOUT_SEC', 800))
+            bridge = bridge_unix_to_tcp(os.path.join(sockdir, 'model.sock'), port)
+            try:
+                res = await environment.exec(driver_command(os.environ['SCW_MODEL_ID'], port, os.environ['SCW_SHIM_TOKEN'], limit), user='agent',
+                                             timeout_sec=limit + 60)
+            finally:
+                bridge.close()
+            (Path(self.logs_dir) / 'driver.txt').write_text((res.stdout or '') + '\n' + (res.stderr or ''))
+            return
         horizon = int(json.loads((Path(__file__).resolve().parent / 'tests' / 'fixture.json').read_text())['horizon_days'])
         calls = play_calls(horizon) if mode == 'play' else []
-        plan = hm.Plan([{'id': MODEL, 'provider': 'openrouter'}], cap_inr=1.0, max_requests=6 * horizon + 10, max_output_tokens=8192)
+        plan = hm.Plan([{'id': MODEL, 'provider': 'openrouter'}], cap_inr=1.0, max_requests=40 * horizon + 50, max_output_tokens=8192)
         with tempfile.TemporaryDirectory() as ledger:
             shim = hm.ModelShim(plan, {'openrouter': scripted_edge(calls)}, keys={'openrouter': 'mock-key-held-by-host'},
                                 min_interval=0, sleep=lambda s: None, ledger_dir=ledger)

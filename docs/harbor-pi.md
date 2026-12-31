@@ -45,13 +45,38 @@ agent was sealed (every hidden path refused and no outside route), and the shim'
 listed as "no verdict" and makes the exit code non-zero. The first full pass found a real bug: one run in about thirty failed because the
 random model token started with `-` and argparse read `--token -abc` as a missing value. The command now passes `--token=VALUE`, with a test.
 
+## Harness profiles in the container (full_v1 is the default)
+
+The build takes `--profile` (`pi_bare` or `full_v1`, default `full_v1`, from `harness_profiles`). The container runs the world server the
+profile asks for, with exactly the profile's arguments: the root daemon starts that server as one child process (for `full_v1` the hooks
+server with before, after, day-end and error hooks and the calculators; for `pi_bare` the plain v0.7 server) and bridges the socket to it.
+The agent side runs `harness_managed_episode.run_agent` (the manager, start plan and skill notes) with Pi's world connection pointed at the
+relay. The server's arguments ride after the relay path so Pi's own check that the config hash describes the server that was run still applies;
+the agent's copy names the case by an opaque alias (`case-xxxxxxxx`), because case names like "warned-delayed" describe the scenario.
+A test checks that the container's arguments equal the profile's and that the agent copy differs only by that alias.
+
+Results with the stand-in model, `evidence/harbor-pi-full-v1/` (PROVISIONAL numbers): all five cases run valid, sealed (no hidden path
+readable, no outside route), nothing refused by the shim; net cost and penalties equal the earlier bare runs, because the stand-in plays a fixed
+script and ignores observations. The idle stand-in is rejected (reward 0). **This shows the full harness runs sealed inside Harbor and is
+graded by the independent checker. It does not show the parts help:** the scripted model finishes the episode in its first turn, so the
+manager asked no decision questions in those runs; the manager and hooks are tested with real Pi in `test_harness_profiles.py`.
+
+## Entry point for the benchmark runner
+
+`scripts/harbor_pi_episode.py`: `run_episode(fixture_id, profile, model_id, port, token, out, timeout_sec=1200, world_version='v07')`.
+The caller owns the model route: it starts the real `ShimServer` on `127.0.0.1:port` with its own plan, ledger and request log and passes the
+shim token (the host agent then only bridges the container to that port: `SCW_SHIM_TOKEN`, `SCW_MODEL_ID`, `SCW_TIMEOUT_SEC`). It returns
+reward, completed, violations, the five metrics, `sealed`, `episode_json` (the world's own record, for replay) and `driver_stop`. No key or
+ledger is read or written by this code. A test runs it end to end with a caller-owned shim and a stand-in edge.
+
 ## World version v9
 
-The new S01 world and checker (`dynamic_v9`, `dynamic_verifier_v9`, `agent_runner_v9`, branch `claude/project-thread-1wqnri`) is not a row yet.
-A row needs a world MCP server for v9 (like `world_mcp_checked` for v0.7, which wraps the v0.7 runner and fixtures); that module does not
-exist on that branch, and it belongs with the world, not with the container. Once it exists, adding `v09` to `WORLD_VERSIONS` is one entry
-(world entry module, checker module, fixture file `fixtures/dynamic/v0.9/scenarios.json`).
+The v0.9 world server now exists (`world_mcp_v9`, PR 148), but `full_v1` is not wired to it yet (the manager thread is doing that). A row in
+`WORLD_VERSIONS` names the session class that builds the first observation, the checker module and the fixture file
+(`fixtures/dynamic/v0.9/scenarios.json`); the world server module comes from the profile, so nothing else in the container changes.
 
 ## Not done
 
-Pi bare only: the manager, planning, skills and the other harness parts are not in the container yet (waiting on which version to build on). No live model, no Gemma or NVIDIA route. No second world version. CI runs the structure, property and fuzz tests but skips the container test unless `harbor`, Docker and npm are present.
+No live model, no Gemma or NVIDIA route. No v0.9 row yet. The adviser model and what-if tools are not in `full_v1` yet; they arrive as profile
+changes, and the container picks them up because it builds from the profile (a new `harness_*.py` module is copied by import scan, a module
+imported only inside a function must be added to `AGENT_LAZY` in the build script). CI runs the structure, property and fuzz tests but skips the container tests unless `harbor`, Docker and npm are present.
