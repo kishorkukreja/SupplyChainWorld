@@ -1,0 +1,43 @@
+{
+ "checkpoint_done": true,
+ "epoch": 1,
+ "excluded": {
+  "gemma4": {
+   "reasons": [
+    "the shim refused a request"
+   ],
+   "verdict": "exclude"
+  }
+ },
+ "harness_losses": 0,
+ "model_start_spent": {
+  "deepseekv4.1-flash-1214": 261.310755,
+  "gemma4": 253.343153
+ },
+ "plan_sha256": "4c0df0ce107c5c73b222318624356e8187834f52553af80bcbbf550bac8ee154",
+ "provider_stops": {
+  "deepseekv4.1-flash-1214": 0
+ },
+ "result": {
+  "excluded": {
+   "gemma4": {
+    "reasons": [
+     "the shim refused a request"
+    ],
+    "verdict": "exclude"
+   }
+  },
+  "models": [
+   "deepseekv4.1-flash-1214"
+  ],
+  "not_tested": [],
+  "reasons": [
+   "only 0 comparable (model, fixture) cells; at least 24 are needed"
+  ],
+  "spent_inr_this_run": 41.6629,
+  "verdict": "incomplete"
+ },
+ "run_id": "2a117dd1ddcb",
+ "status": "finished",
+ "translated_models": []
+}

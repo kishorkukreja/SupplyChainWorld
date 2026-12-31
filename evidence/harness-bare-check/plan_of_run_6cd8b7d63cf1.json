@@ -1,0 +1,423 @@
+{
+ "bound": {
+  "price_table_sha256": "cf15c1a9b7b769840e4c8ef316941fb2f190ce332cd54c9fd53bd421a4676d32",
+  "rule_files_sha256": {
+   "scripts/harness_bare_episode.py": "3e772095ec9e2a741bf07be55b295f77c547fe77772f910f38058ae86cfbcef2",
+   "scripts/harness_bare_run.py": "a883c222251c9bf5dd7feeaca06640770be33dbe0d7bfbcae3de4e020a29522c",
+   "src/supplychainworld/eval19.py": "fb4a7a3b7dd439f241626dc4d6101bf2ee3d4442454a78f22d6759ddafda92dc",
+   "src/supplychainworld/harness_bare_check.py": "4667a3fd5bddf933ca966facfaa10b8ff9fd0a9c515f68a2dfb1fca502944474",
+   "src/supplychainworld/harness_bare_gate.py": "c675cce24851ee798831b5231438bec83f843f1469603138da624006770507e0",
+   "src/supplychainworld/harness_bare_run.py": "da3286e9124431486a76cb2edff418793a49e66fbaaaeb1d8820a804b58d20c9",
+   "src/supplychainworld/harness_config.py": "a6e39afb04ec777119409be30d06de9fe2d0873e9f0440109af189c403770028",
+   "src/supplychainworld/harness_live_transport.py": "e181bf62b676ac52f9ab78edfe2c4c168e27e3136ffff349323f6288858c579a",
+   "src/supplychainworld/harness_mcp.py": "da03a7f709fbbe8205ab7f286a0a08f9b054ef4f4b0df784fc3bdc728cc41ae8",
+   "src/supplychainworld/harness_model_shim.py": "d424eced7fbced8f06aa19b5fa530c370f602694bff6198a2ae4253bc5a93047",
+   "src/supplychainworld/harness_pi_runner.py": "ebe0bd1adf656f522b4cdde7dec138a9cfb4aa3d98c8f187285812ac170c14b5",
+   "src/supplychainworld/harness_sarvam_total.py": "f813a306a55236172cf3ec4dc07f8a2d30faf9da59d111f9459984be172bde3b",
+   "src/supplychainworld/llm_adapter.py": "16b25c81f87d581a70f41de2a26d31c4e8681cf7edf39e4a64f0322438e56002",
+   "src/supplychainworld/llm_adapter_v2.py": "dfd1395b86637da59ee86768e9153fa3922b00f2a882824096d7e1142eb998af",
+   "src/supplychainworld/sarvam_adapter.py": "c3e55f8b6bb9909c9885f579379a012175972014214964cb1d6a487aa8522f77"
+  }
+ },
+ "estimate": {
+  "cells": [
+   {
+    "calls": 10,
+    "completion_tokens_est": 10477,
+    "fixture_id": "s07-sudden-5d",
+    "inr_pi_est": 0.0,
+    "inr_ref": null,
+    "model": "prime-intellect/intellect-4:free",
+    "prompt_tokens_pi_est": 82103,
+    "prompt_tokens_ref": 90699,
+    "reference": "none: calls and tokens borrowed from the other free models (estimate)"
+   },
+   {
+    "calls": 16,
+    "completion_tokens_est": 10871,
+    "fixture_id": "s07-warned-delayed-10d",
+    "inr_pi_est": 0.0,
+    "inr_ref": null,
+    "model": "prime-intellect/intellect-4:free",
+    "prompt_tokens_pi_est": 142087,
+    "prompt_tokens_ref": 144638,
+    "reference": "none: calls and tokens borrowed from the other free models (estimate)"
+   },
+   {
+    "calls": 15,
+    "completion_tokens_est": 12207,
+    "fixture_id": "s07-warned-no-delay-10d",
+    "inr_pi_est": 0.0,
+    "inr_ref": null,
+    "model": "prime-intellect/intellect-4:free",
+    "prompt_tokens_pi_est": 131171,
+    "prompt_tokens_ref": 128351,
+    "reference": "none: calls and tokens borrowed from the other free models (estimate)"
+   },
+   {
+    "calls": 18,
+    "completion_tokens_est": 25060,
+    "fixture_id": "s07-multitier-cancel-10d",
+    "inr_pi_est": 0.0,
+    "inr_ref": null,
+    "model": "prime-intellect/intellect-4:free",
+    "prompt_tokens_pi_est": 167626,
+    "prompt_tokens_ref": 161175,
+    "reference": "none: calls and tokens borrowed from the other free models (estimate)"
+   },
+   {
+    "calls": 18,
+    "completion_tokens_est": 20711,
+    "fixture_id": "s07-alt-cheaper-10d",
+    "inr_pi_est": 0.0,
+    "inr_ref": null,
+    "model": "prime-intellect/intellect-4:free",
+    "prompt_tokens_pi_est": 163618,
+    "prompt_tokens_ref": 151541,
+    "reference": "none: calls and tokens borrowed from the other free models (estimate)"
+   },
+   {
+    "calls": 10,
+    "completion_tokens_est": 10477,
+    "fixture_id": "s07-sudden-5d",
+    "inr_pi_est": 0.0,
+    "inr_ref": null,
+    "model": "recursive/flint-v1.1:free",
+    "prompt_tokens_pi_est": 82108,
+    "prompt_tokens_ref": 90699,
+    "reference": "none: calls and tokens borrowed from the other free models (estimate)"
+   },
+   {
+    "calls": 16,
+    "completion_tokens_est": 10871,
+    "fixture_id": "s07-warned-delayed-10d",
+    "inr_pi_est": 0.0,
+    "inr_ref": null,
+    "model": "recursive/flint-v1.1:free",
+    "prompt_tokens_pi_est": 142099,
+    "prompt_tokens_ref": 144638,
+    "reference": "none: calls and tokens borrowed from the other free models (estimate)"
+   },
+   {
+    "calls": 15,
+    "completion_tokens_est": 12207,
+    "fixture_id": "s07-warned-no-delay-10d",
+    "inr_pi_est": 0.0,
+    "inr_ref": null,
+    "model": "recursive/flint-v1.1:free",
+    "prompt_tokens_pi_est": 131182,
+    "prompt_tokens_ref": 128351,
+    "reference": "none: calls and tokens borrowed from the other free models (estimate)"
+   },
+   {
+    "calls": 18,
+    "completion_tokens_est": 25060,
+    "fixture_id": "s07-multitier-cancel-10d",
+    "inr_pi_est": 0.0,
+    "inr_ref": null,
+    "model": "recursive/flint-v1.1:free",
+    "prompt_tokens_pi_est": 167643,
+    "prompt_tokens_ref": 161175,
+    "reference": "none: calls and tokens borrowed from the other free models (estimate)"
+   },
+   {
+    "calls": 18,
+    "completion_tokens_est": 20711,
+    "fixture_id": "s07-alt-cheaper-10d",
+    "inr_pi_est": 0.0,
+    "inr_ref": null,
+    "model": "recursive/flint-v1.1:free",
+    "prompt_tokens_pi_est": 163634,
+    "prompt_tokens_ref": 151541,
+    "reference": "none: calls and tokens borrowed from the other free models (estimate)"
+   }
+  ],
+  "estimated": "bytes per token (one first request per model and fixture against eval19-5 first-call tokens), the call count of a Pi run (taken to equal eval19-5 for the same model and fixture), the growth of later requests (from a scripted policy, not a model)",
+  "eval19_5_measured_sarvam_inr_for_its_60_episodes": 69.8,
+  "expected_sarvam_inr_probes_plus_full": 0,
+  "measured": "request bytes per step through real Pi and the real shim (dry run); calls, completion tokens and first-call prompt tokens per model and fixture from eval19-5; the price table is the pinned one (PROVISIONAL, re-read before the run)",
+  "not_known": "whether Pi bare makes the same number of calls as the eval19-5 loop; this run is what finds out. Reasoning tokens are billed as output on Sarvam and are inside the eval19-5 completion counts",
+  "per_model": {
+   "prime-intellect/intellect-4:free": {
+    "bytes_per_token_est": 4.311,
+    "calls_full_set_est": 154,
+    "inr_full_set_est": 0.0,
+    "inr_probe_est": 0.0,
+    "prompt_tokens_pi_over_reference": 1.015,
+    "provider": "openrouter"
+   },
+   "recursive/flint-v1.1:free": {
+    "bytes_per_token_est": 4.309,
+    "calls_full_set_est": 154,
+    "inr_full_set_est": 0.0,
+    "inr_probe_est": 0.0,
+    "prompt_tokens_pi_over_reference": 1.015,
+    "provider": "openrouter"
+   }
+  }
+ },
+ "fixtures": [
+  "s07-sudden-5d",
+  "s07-warned-delayed-10d",
+  "s07-warned-no-delay-10d",
+  "s07-multitier-cancel-10d",
+  "s07-alt-cheaper-10d"
+ ],
+ "follow_up": {
+  "of_plan_sha256": "1f797458e1dab035c6828c141a083d1cc516b28817a7e655ff86d047a02ddd08",
+  "of_run": "3ed5391d2b8b",
+  "why": "the first run did not test these models: Intellect 4 was rate-limited (HTTP 429), Flint v1.0 was gone from the free list (HTTP 404); Flint v1.1 is used by its exact id. Neither has eval19-5 rows, so this run is a first look at two new models and cannot lift the first run's comparable cells; the first run's verdict stays `incomplete`."
+ },
+ "inputs": {
+  "dry_run_sha256": "63ffb94a8e4a071f8c125683312ab655e35d0374a28cdea1fa737e2d35899390",
+  "eval19_5_reference_sha256": "28635ed864448a1a416df81b674742ab12921453c688313b9eaa92617e7ded7b"
+ },
+ "limits_of_two_repeats": {
+  "cells_with_a_scored_reference_episode": 0,
+  "compared_models": [],
+  "not_compared": [
+   "prime-intellect/intellect-4:free",
+   "recursive/flint-v1.1:free"
+  ],
+  "reading": "No model of this plan has eval19-5 rows (they are new models), so nothing is compared with the old harness and the rule cannot give a verdict other than `incomplete`. The records are a first look: integrity (checker, replay, leaks) and what each model did with Pi bare."
+ },
+ "models": [
+  {
+   "id": "prime-intellect/intellect-4:free",
+   "label": "Intellect 4",
+   "provider": "openrouter"
+  },
+  {
+   "id": "recursive/flint-v1.1:free",
+   "label": "Flint v1.1",
+   "provider": "openrouter"
+  }
+ ],
+ "per_episode_request_cap": {
+  "s07-alt-cheaper-10d": 60,
+  "s07-multitier-cancel-10d": 60,
+  "s07-sudden-5d": 30,
+  "s07-warned-delayed-10d": 60,
+  "s07-warned-no-delay-10d": 60
+ },
+ "plan_sha256": "39e1b99155ac9f39330bea5ef324c58791a42c136cfed21b791e8e04443df054",
+ "probe_fixture": "s07-sudden-5d",
+ "purpose": "Check that stock Pi bare behaves, on the same world, checker, fixtures and models, close enough to the eval19-5 loop (v0.7) to serve as the baseline arm. A screen for breakage and large differences. Not a benchmark; no claim about model ability, generalization or training value.",
+ "queue": [
+  {
+   "fixture_id": "s07-sudden-5d",
+   "kind": "probe",
+   "model": "prime-intellect/intellect-4:free",
+   "provider": "openrouter",
+   "repeat": 0
+  },
+  {
+   "fixture_id": "s07-sudden-5d",
+   "kind": "episode",
+   "model": "prime-intellect/intellect-4:free",
+   "provider": "openrouter",
+   "repeat": 1
+  },
+  {
+   "fixture_id": "s07-warned-delayed-10d",
+   "kind": "episode",
+   "model": "prime-intellect/intellect-4:free",
+   "provider": "openrouter",
+   "repeat": 1
+  },
+  {
+   "fixture_id": "s07-warned-no-delay-10d",
+   "kind": "episode",
+   "model": "prime-intellect/intellect-4:free",
+   "provider": "openrouter",
+   "repeat": 1
+  },
+  {
+   "fixture_id": "s07-multitier-cancel-10d",
+   "kind": "episode",
+   "model": "prime-intellect/intellect-4:free",
+   "provider": "openrouter",
+   "repeat": 1
+  },
+  {
+   "fixture_id": "s07-alt-cheaper-10d",
+   "kind": "episode",
+   "model": "prime-intellect/intellect-4:free",
+   "provider": "openrouter",
+   "repeat": 1
+  },
+  {
+   "fixture_id": "s07-sudden-5d",
+   "kind": "episode",
+   "model": "prime-intellect/intellect-4:free",
+   "provider": "openrouter",
+   "repeat": 2
+  },
+  {
+   "fixture_id": "s07-warned-delayed-10d",
+   "kind": "episode",
+   "model": "prime-intellect/intellect-4:free",
+   "provider": "openrouter",
+   "repeat": 2
+  },
+  {
+   "fixture_id": "s07-warned-no-delay-10d",
+   "kind": "episode",
+   "model": "prime-intellect/intellect-4:free",
+   "provider": "openrouter",
+   "repeat": 2
+  },
+  {
+   "fixture_id": "s07-multitier-cancel-10d",
+   "kind": "episode",
+   "model": "prime-intellect/intellect-4:free",
+   "provider": "openrouter",
+   "repeat": 2
+  },
+  {
+   "fixture_id": "s07-alt-cheaper-10d",
+   "kind": "episode",
+   "model": "prime-intellect/intellect-4:free",
+   "provider": "openrouter",
+   "repeat": 2
+  },
+  {
+   "fixture_id": "s07-sudden-5d",
+   "kind": "probe",
+   "model": "recursive/flint-v1.1:free",
+   "provider": "openrouter",
+   "repeat": 0
+  },
+  {
+   "fixture_id": "s07-sudden-5d",
+   "kind": "episode",
+   "model": "recursive/flint-v1.1:free",
+   "provider": "openrouter",
+   "repeat": 1
+  },
+  {
+   "fixture_id": "s07-warned-delayed-10d",
+   "kind": "episode",
+   "model": "recursive/flint-v1.1:free",
+   "provider": "openrouter",
+   "repeat": 1
+  },
+  {
+   "fixture_id": "s07-warned-no-delay-10d",
+   "kind": "episode",
+   "model": "recursive/flint-v1.1:free",
+   "provider": "openrouter",
+   "repeat": 1
+  },
+  {
+   "fixture_id": "s07-multitier-cancel-10d",
+   "kind": "episode",
+   "model": "recursive/flint-v1.1:free",
+   "provider": "openrouter",
+   "repeat": 1
+  },
+  {
+   "fixture_id": "s07-alt-cheaper-10d",
+   "kind": "episode",
+   "model": "recursive/flint-v1.1:free",
+   "provider": "openrouter",
+   "repeat": 1
+  },
+  {
+   "fixture_id": "s07-sudden-5d",
+   "kind": "episode",
+   "model": "recursive/flint-v1.1:free",
+   "provider": "openrouter",
+   "repeat": 2
+  },
+  {
+   "fixture_id": "s07-warned-delayed-10d",
+   "kind": "episode",
+   "model": "recursive/flint-v1.1:free",
+   "provider": "openrouter",
+   "repeat": 2
+  },
+  {
+   "fixture_id": "s07-warned-no-delay-10d",
+   "kind": "episode",
+   "model": "recursive/flint-v1.1:free",
+   "provider": "openrouter",
+   "repeat": 2
+  },
+  {
+   "fixture_id": "s07-multitier-cancel-10d",
+   "kind": "episode",
+   "model": "recursive/flint-v1.1:free",
+   "provider": "openrouter",
+   "repeat": 2
+  },
+  {
+   "fixture_id": "s07-alt-cheaper-10d",
+   "kind": "episode",
+   "model": "recursive/flint-v1.1:free",
+   "provider": "openrouter",
+   "repeat": 2
+  }
+ ],
+ "queue_length": 22,
+ "repeats": 2,
+ "review_status": "owner review only, not independent practitioner review; every business number is PROVISIONAL, needs practitioner value",
+ "rule": {
+  "alpha": 0.1,
+  "also_screened": [
+   "invalid_actions",
+   "completed episodes (one-sided Fisher)"
+  ],
+  "exact_limit": 16,
+  "min_cells": 24,
+  "paired_metrics": [
+   [
+    "net_cost",
+    "lower"
+   ],
+   [
+    "unit_days_late",
+    "lower"
+   ],
+   [
+    "otif_orders_met",
+    "higher"
+   ]
+  ],
+  "resamples": 20000,
+  "seed": 20261229,
+  "verdicts": [
+   "invalid",
+   "incomplete",
+   "flagged",
+   "consistent"
+  ]
+ },
+ "schema": "harness-bare-check-plan-1",
+ "spend": {
+  "allowance_inr": 9746.656847,
+  "currency": "INR",
+  "expected_sarvam_inr": 0,
+  "ledger_total_at_plan_inr": 253.343153,
+  "openrouter": "free-tier models only, USD 0 ceiling, through the existing adapter",
+  "rule": "the INR 10000 total across all runs, committed ledger config/sarvam_total_ledger.jsonl",
+  "run_cap": "no limit of the run's own (the owner removed the INR 200 limit on 2026-12-30): the run may spend until the committed ledger holds INR 10000, the total across all runs; allowance_inr is what was left of it when the plan was made, and the start is the recorded ledger_total_at_plan_inr, so a crash and restart forgive nothing. One Sarvam episode never spends more than EPISODE_CAP_INR, and the run pauses if the first Sarvam model costs over 1.5 x its estimate"
+ },
+ "status": "PLAN. Commit this file on its own before any model call. A plan committed after a call is not a pre-registration. Merging the plan does not authorize the run: that needs the owner's separate go.",
+ "stops": {
+  "breaker": {
+   "consecutive_403": 2,
+   "consecutive_429": 6
+  },
+  "checkpoint": "after the first Sarvam model finishes its probe and 10 episodes, if its spend is above 1.5 x its estimate the run pauses and the owner decides",
+  "episode_stops": [
+   "provider_stopped",
+   "pi_error",
+   "no_world_record",
+   "not_sent"
+  ],
+  "harness_loss_limit": 3,
+  "integrity": "the first scored episode the checker finds infeasible, not replayable or leaking stops the whole run",
+  "provider_request_cap": 1500
+ }
+}

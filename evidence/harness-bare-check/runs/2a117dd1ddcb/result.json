@@ -1,0 +1,58 @@
+{
+ "cells": 0,
+ "compared_models": [],
+ "episodes_pi": 10,
+ "harness_lost": 0,
+ "models": [
+  "deepseekv4.1-flash-1214"
+ ],
+ "not_compared": {
+  "deepseekv4.1-flash-1214": {
+   "completed": 9,
+   "episodes": 10
+  }
+ },
+ "plan_sha256": "4c0df0ce107c5c73b222318624356e8187834f52553af80bcbbf550bac8ee154",
+ "provider_lost": 0,
+ "reasons": [
+  "only 0 comparable (model, fixture) cells; at least 24 are needed"
+ ],
+ "run_id": "2a117dd1ddcb",
+ "tests": {
+  "completed": {
+   "pi": [
+    0,
+    0
+   ],
+   "reference": [
+    0,
+    0
+   ]
+  },
+  "invalid_actions": {
+   "better_is": "lower",
+   "cells": 0,
+   "mean_relative_difference": 0.0,
+   "p_two_sided": 1.0
+  },
+  "net_cost": {
+   "better_is": "lower",
+   "cells": 0,
+   "mean_relative_difference": 0.0,
+   "p_two_sided": 1.0
+  },
+  "otif_orders_met": {
+   "better_is": "higher",
+   "cells": 0,
+   "mean_relative_difference": 0.0,
+   "p_two_sided": 1.0
+  },
+  "unit_days_late": {
+   "better_is": "lower",
+   "cells": 0,
+   "mean_relative_difference": 0.0,
+   "p_two_sided": 1.0
+  }
+ },
+ "verdict": "incomplete"
+}

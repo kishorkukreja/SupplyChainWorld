@@ -24,7 +24,7 @@ import subprocess
 from contextlib import contextmanager
 from pathlib import Path
 
-from . import sarvam_adapter as sa
+from . import sarvam_adapter_v2 as sa
 
 ROOT = Path(__file__).resolve().parents[2]
 TOTAL_CAP_INR = sa.CAP_INR                      # 10000, across all runs

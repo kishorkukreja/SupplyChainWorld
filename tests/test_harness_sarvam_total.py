@@ -18,7 +18,7 @@ from hypothesis import given, settings, strategies as st
 import support  # noqa: F401
 from supplychainworld import harness_model_shim as hm
 from supplychainworld import harness_sarvam_total as sat
-from supplychainworld import sarvam_adapter as sa
+from supplychainworld import sarvam_adapter_v2 as sa
 from test_harness_model_shim import Edge, SARVAM, make, post
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -411,7 +411,7 @@ class WhoMayTouchSarvamSpend(unittest.TestCase):
     """The old run scripts are frozen and keep their own per-run ledgers (they cannot be edited, so they cannot be stopped from
     here). This pin means no NEW code can start spending outside the project ledger without this test being changed."""
     FROZEN_OLD = {'eval19_v3_run.py', 'eval19_v5.py', 'eval19_v5_run.py', 'llm_adapter_v2.py', 'sarvam_adapter.py'}
-    ALLOWED_NEW = {'harness_model_shim.py', 'harness_sarvam_total.py'}
+    ALLOWED_NEW = {'harness_model_shim.py', 'harness_sarvam_total.py', 'sarvam_adapter_v2.py'}
 
     def test_only_listed_modules_name_the_spend_classes(self):
         found = set()
