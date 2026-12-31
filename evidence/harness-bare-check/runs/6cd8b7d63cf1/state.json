@@ -1,7 +1,17 @@
 {
  "checkpoint_done": false,
  "epoch": 1,
- "excluded": {},
+ "excluded": {
+  "prime-intellect/intellect-4:free": {
+   "reasons": [
+    "the provider rate-limited the model (HTTP 429); its tool calling was not tested",
+    "the probe episode did not reach the end of its horizon",
+    "fewer than 3 accepted actions",
+    "checker or replay not clean"
+   ],
+   "verdict": "not_tested"
+  }
+ },
  "harness_losses": 0,
  "model_start_spent": {
   "prime-intellect/intellect-4:free": 253.343153
