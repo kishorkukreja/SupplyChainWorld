@@ -63,7 +63,7 @@ def main(argv=None):
     ap.add_argument('--world-version', default='v07', choices=sorted(build.WORLD_VERSIONS))
     ap.add_argument('--out', default=None)
     ap.add_argument('--harbor', default=os.environ.get('SCW_HARBOR_BIN') or shutil.which('harbor'))
-    ap.add_argument('--standin', default='play', choices=('play', 'idle'))
+    ap.add_argument('--standin', default='play', choices=('play', 'idle', 'cover'))
     ap.add_argument('--fixture', action='append')
     ap.add_argument('--profile', default=None, help='harness profile (default: the standard one)')
     a = ap.parse_args(argv)

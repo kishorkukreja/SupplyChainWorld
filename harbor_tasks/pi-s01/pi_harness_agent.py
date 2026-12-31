@@ -6,7 +6,7 @@ a folder the container mounts. The container has no network at all; its only way
 Inside the container the driver runs Pi as the unprivileged `agent` user.
 
 This file ships only a STAND-IN model edge (a scripted mock behind the real shim). A live model needs Kish's go and a committed
-plan, and is not wired here. Pick the edge with SCW_STANDIN=play (default) or idle (does nothing; the run must then be rejected).
+plan, and is not wired here. Pick the edge with SCW_STANDIN=play (default), idle (does nothing; the run must then be rejected) or cover (many turns, sets off every harness part, see harbor_pi_coverage.py).
 Environment the host launcher sets: SCW_REPO_ROOT, SCW_SOCKET_DIR (the folder mounted into the container), SCW_PORT (default 18099).
 EXTERNAL SHIM: when SCW_SHIM_TOKEN is set the caller already runs the real model shim on 127.0.0.1:SCW_PORT (its own plan, ledger and
 accounting) and this agent only bridges the container to it. SCW_MODEL_ID names the model, SCW_TIMEOUT_SEC the episode limit (default 800).
@@ -72,6 +72,80 @@ def scripted_edge(calls):
         body = {'id': 'x', 'model': 'upstream', 'choices': [{'index': 0, 'message': msg, 'finish_reason': finish}], 'usage': usage}
         return 200, {}, json.dumps(body).encode()
     return edge
+
+
+DECISION_SCRIPTS = {
+    # decision id -> the calls the covering stand-in makes in that decision's turn, in order. A call the world or a hook refuses is legal and recorded.
+    'check_delay': [('read_state', {}), ('calc_lateness_cost', {'order_id': 'O1', 'days_late': 2})],
+    'recovery_purchase': [('read_recovery_offers', {}), ('calc_recovery_cost', {'choice': 'expedite', 'quantity': 4}),
+                          ('commit_recovery', {'choice': 'expedite', 'quantity': 999}),          # above the offer's unit limit: the before-hook blocks it
+                          ('commit_recovery', {'choice': 'expedite', 'quantity': 4, 'action_id': 'cover-lot'})],
+    'production_release': [('release_production', {'quantity': 999}),                             # above capacity: the before-hook blocks it
+                           ('release_production', {'quantity': 4})],
+    'advance': [('advance_day', {})],
+}
+PLAN_TEXT = 'Plan: watch the supplier signals and the lot arrival day, buy recovery only if the earliest order is at risk, release production each day material allows, protect the earliest order.'
+
+
+def _text_of(message):
+    c = message.get('content')
+    if isinstance(c, list):
+        return ' '.join(part.get('text', '') for part in c if isinstance(part, dict))
+    return c if isinstance(c, str) else ''
+
+
+def coverage_edge(seen):
+    """A scripted stand-in that takes MANY turns and reacts to what the harness sends: it answers the plan request in prose, and on each manager
+    decision makes that decision's calls (calculators, a call the before-hook must block, the real purchase and release) and says "done".
+    `seen` collects counts only (never message text): which markers the harness put in prompts, and how each tool call was answered."""
+    state = {'queue': [], 'pending': {}, 'n': 0}
+    for k in ('requests', 'skills_blocks', 'plan_blocks', 'plan_requests', 'first_prompts'):
+        seen[k] = 0
+    seen['decisions'], seen['tool_results'] = {}, {}
+
+    def edge(request):
+        state['n'] += 1
+        seen['requests'] += 1
+        body = json.loads(request['body'])
+        last = (body.get('messages') or [{}])[-1]
+        text = _text_of(last)
+        if last.get('role') == 'tool':
+            name = state['pending'].pop(last.get('tool_call_id'), None)
+            if name is not None:
+                r = seen['tool_results'].setdefault(name, {'answered': 0, 'refused': 0})
+                r['answered'] += 1
+                low = text.lower()
+                r['refused'] += 1 if ('"accepted": false' in low or '"accepted":false' in low or 'blocked' in low or 'error' in low) else 0
+        else:
+            state['queue'] = []
+            if 'Notes on method' in text:
+                seen['skills_blocks'] += 1
+            if 'Your plan (written on day' in text:
+                seen['plan_blocks'] += 1
+            if text.startswith('Before the first action, write a short plan') or text.startswith('It is day') and 'Rewrite your plan' in text:
+                seen['plan_requests'] += 1
+                return _reply({'role': 'assistant', 'content': PLAN_TEXT}, 'stop', request)
+            if text.startswith('Decision "'):
+                did = text.split('"', 2)[1]
+                seen['decisions'][did] = seen['decisions'].get(did, 0) + 1
+                state['queue'] = list(DECISION_SCRIPTS.get(did, []))
+            elif 'First observation' in text:
+                seen['first_prompts'] += 1
+        if state['queue']:
+            name, args = state['queue'].pop(0)
+            cid = 'k%d' % state['n']
+            state['pending'][cid] = name
+            msg = {'role': 'assistant', 'content': None, 'tool_calls': [
+                {'id': cid, 'type': 'function', 'function': {'name': 'mcp__world__' + name, 'arguments': json.dumps(args)}}]}
+            return _reply(msg, 'tool_calls', request)
+        return _reply({'role': 'assistant', 'content': 'done'}, 'stop', request)
+    return edge
+
+
+def _reply(msg, finish, request):
+    usage = {'prompt_tokens': max(1, len(request['body']) // 4), 'completion_tokens': 50}
+    body = {'id': 'x', 'model': 'upstream', 'choices': [{'index': 0, 'message': msg, 'finish_reason': finish}], 'usage': usage}
+    return 200, {}, json.dumps(body).encode()
 
 
 def bridge_unix_to_tcp(sock_path, port):
@@ -147,9 +221,11 @@ class PiHarnessAgent(BaseAgent):
             return
         horizon = int(json.loads((Path(__file__).resolve().parent / 'tests' / 'fixture.json').read_text())['horizon_days'])
         calls = play_calls(horizon) if mode == 'play' else []
+        seen = {}
+        edge = coverage_edge(seen) if mode == 'cover' else scripted_edge(calls)
         plan = hm.Plan([{'id': MODEL, 'provider': 'openrouter'}], cap_inr=1.0, max_requests=40 * horizon + 50, max_output_tokens=8192)
         with tempfile.TemporaryDirectory() as ledger:
-            shim = hm.ModelShim(plan, {'openrouter': scripted_edge(calls)}, keys={'openrouter': 'mock-key-held-by-host'},
+            shim = hm.ModelShim(plan, {'openrouter': edge}, keys={'openrouter': 'mock-key-held-by-host'},
                                 min_interval=0, sleep=lambda s: None, ledger_dir=ledger)
             try:
                 with hm.ShimServer(shim, port=port) as srv:
@@ -160,5 +236,7 @@ class PiHarnessAgent(BaseAgent):
                         bridge.close()
                 (Path(self.logs_dir) / 'driver.txt').write_text((res.stdout or '') + '\n' + (res.stderr or ''))
                 (Path(self.logs_dir) / 'shim_accounting.json').write_text(json.dumps(shim.accounting(), default=str))
+                if seen:
+                    (Path(self.logs_dir) / 'prompts_seen.json').write_text(json.dumps(seen, sort_keys=True))
             finally:
                 shim.close()

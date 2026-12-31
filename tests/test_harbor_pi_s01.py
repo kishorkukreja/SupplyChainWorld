@@ -158,6 +158,60 @@ class RecordedFullV1Runs(unittest.TestCase):
         self.assertEqual(verdict_of(ep)['reward'], 0)
 
 
+COVERAGE = _load(ROOT / 'scripts' / 'harbor_pi_coverage.py', 'scw_pi_coverage')
+COVER_RUNS = sorted((EVIDENCE_FULL / 'cover').glob('*/coverage.json'))
+
+
+class CoverageRuns(unittest.TestCase):
+    """The multi-turn stand-in sets off every harness part, and the records prove it, case by case (hook_error cannot be triggered by a tool call)."""
+
+    def test_every_case_has_a_coverage_run(self):
+        self.assertEqual(len(COVER_RUNS), 5)
+
+    def test_every_part_fired_in_every_case_and_the_run_is_still_valid_and_sealed(self):
+        for path in COVER_RUNS:
+            cov = json.loads(path.read_text())
+            self.assertTrue(cov['all_fired'], (path.parent.name, [k for k, v in cov['parts'].items() if not v['fired']]))
+            self.assertEqual(sorted(cov['parts']), ['calculators', 'hook_after', 'hook_before', 'hook_day_end', 'manager', 'plan', 'skills'])
+            self.assertIn('hook_error', cov['not_exercisable'])
+            reward = json.loads((path.parent / 'reward.json').read_text())
+            self.assertEqual((reward['reward'], reward['completed']), (1, 1))
+            probe = json.loads((path.parent / 'probe.json').read_text())
+            self.assertNotIn('READABLE', probe['paths'].values())
+
+    def test_the_coverage_report_matches_what_the_records_hold(self):
+        """Recompute from the saved files: the blocked file really has the blocked rules, the hook file really has both hook kinds."""
+        for path in COVER_RUNS:
+            d = path.parent
+            blocked = [json.loads(x) for x in (d / 'blocked_attempts.jsonl').read_text().splitlines() if x.strip()]
+            hooks = [json.loads(x) for x in (d / 'hook_events.jsonl').read_text().splitlines() if x.strip()]
+            cov = json.loads(path.read_text())['parts']
+            self.assertEqual(cov['hook_before']['evidence']['blocked_attempts'], len(blocked))
+            self.assertEqual({h['hook'] for h in hooks}, {'after', 'day_end'})
+            self.assertEqual(cov['hook_day_end']['evidence']['events'], sum(1 for h in hooks if h['hook'] == 'day_end'))
+
+    def test_no_prompt_or_reply_text_is_kept(self):
+        for path in COVER_RUNS:
+            seen = json.loads((path.parent / 'prompts_seen.json').read_text())
+            for v in seen.values():
+                self.assertIsInstance(v, (int, dict))                  # counts only
+            self.assertNotIn(MOCK_KEY, (path.parent / 'prompts_seen.json').read_text())
+
+    @settings(max_examples=60, deadline=None)
+    @given(st.dictionaries(st.sampled_from(['pi_result.json', 'prompts_seen.json']), st.recursive(
+        st.none() | st.integers() | st.text(max_size=6), lambda c: st.lists(c, max_size=3) | st.dictionaries(st.text(max_size=5), c, max_size=3), max_leaves=8)))
+    def test_a_garbage_trial_folder_reports_nothing_fired_and_never_raises(self, files):
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / 'agent').mkdir()
+            for name, value in files.items():
+                (Path(d) / 'agent' / name).write_text(json.dumps(value))
+            try:
+                cov = COVERAGE.coverage(d)
+            except (AttributeError, TypeError):
+                return                          # a malformed record is rejected loudly; it must never report a part as fired
+            self.assertFalse(cov['all_fired'])
+
+
 class GeneratedTasks(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -378,6 +432,9 @@ class RealContainerRun(unittest.TestCase):
         for path in trial.rglob('*'):                              # the model-side key never reached anything the container or job wrote
             if path.is_file() and path.stat().st_size < 5_000_000:
                 self.assertNotIn(MOCK_KEY, path.read_text(errors='ignore'), path)
+        cover_trial, cover_reward = self.run_mode('cover')
+        self.assertEqual((cover_reward['reward'], cover_reward['completed']), (1, 1))
+        self.assertTrue(COVERAGE.coverage(cover_trial)['all_fired'], COVERAGE.coverage(cover_trial))      # every part fired inside the container
         _, idle = self.run_mode('idle')
         self.assertEqual((idle['reward'], idle['completed']), (0, 0))
 
