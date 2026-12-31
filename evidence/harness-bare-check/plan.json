@@ -1,22 +1,23 @@
 {
  "bound": {
-  "price_table_sha256": "cf15c1a9b7b769840e4c8ef316941fb2f190ce332cd54c9fd53bd421a4676d32",
+  "price_table_sha256": "322442b8ff3f8eb2e4808becdc1ab1f198c717aeea82d516ef0434500369e7ef",
   "rule_files_sha256": {
    "scripts/harness_bare_episode.py": "3e772095ec9e2a741bf07be55b295f77c547fe77772f910f38058ae86cfbcef2",
    "scripts/harness_bare_run.py": "a883c222251c9bf5dd7feeaca06640770be33dbe0d7bfbcae3de4e020a29522c",
    "src/supplychainworld/eval19.py": "fb4a7a3b7dd439f241626dc4d6101bf2ee3d4442454a78f22d6759ddafda92dc",
-   "src/supplychainworld/harness_bare_check.py": "4667a3fd5bddf933ca966facfaa10b8ff9fd0a9c515f68a2dfb1fca502944474",
-   "src/supplychainworld/harness_bare_gate.py": "c675cce24851ee798831b5231438bec83f843f1469603138da624006770507e0",
+   "src/supplychainworld/harness_bare_check.py": "4b7c87c897c11397f7d07630266a21db2637cdffbefe095ca4046210769a33b2",
+   "src/supplychainworld/harness_bare_gate.py": "a587d8692d91f5b71f3adcfa5698f6bf83ac8d7a2fafa37a7db1c503227c8fdf",
    "src/supplychainworld/harness_bare_run.py": "da3286e9124431486a76cb2edff418793a49e66fbaaaeb1d8820a804b58d20c9",
    "src/supplychainworld/harness_config.py": "a6e39afb04ec777119409be30d06de9fe2d0873e9f0440109af189c403770028",
    "src/supplychainworld/harness_live_transport.py": "e181bf62b676ac52f9ab78edfe2c4c168e27e3136ffff349323f6288858c579a",
    "src/supplychainworld/harness_mcp.py": "da03a7f709fbbe8205ab7f286a0a08f9b054ef4f4b0df784fc3bdc728cc41ae8",
-   "src/supplychainworld/harness_model_shim.py": "d424eced7fbced8f06aa19b5fa530c370f602694bff6198a2ae4253bc5a93047",
+   "src/supplychainworld/harness_model_shim.py": "b2fcf74e3b17acc22a7b3a6886506c50128a73b9fd04e0294ac90d31b5fff9b2",
    "src/supplychainworld/harness_pi_runner.py": "ebe0bd1adf656f522b4cdde7dec138a9cfb4aa3d98c8f187285812ac170c14b5",
-   "src/supplychainworld/harness_sarvam_total.py": "f813a306a55236172cf3ec4dc07f8a2d30faf9da59d111f9459984be172bde3b",
+   "src/supplychainworld/harness_sarvam_total.py": "43f38f38b11344cde2740cc889ea661887080f7ac5628e01ebb3230b61aad21b",
    "src/supplychainworld/llm_adapter.py": "16b25c81f87d581a70f41de2a26d31c4e8681cf7edf39e4a64f0322438e56002",
    "src/supplychainworld/llm_adapter_v2.py": "dfd1395b86637da59ee86768e9153fa3922b00f2a882824096d7e1142eb998af",
-   "src/supplychainworld/sarvam_adapter.py": "c3e55f8b6bb9909c9885f579379a012175972014214964cb1d6a487aa8522f77"
+   "src/supplychainworld/sarvam_adapter.py": "c3e55f8b6bb9909c9885f579379a012175972014214964cb1d6a487aa8522f77",
+   "src/supplychainworld/sarvam_adapter_v2.py": "32c62801d1a8cd822469956b25b6cdd61b6dea7c6f47879570c400c3a5b32320"
   }
  },
  "estimate": {
@@ -503,7 +504,7 @@
   "s07-warned-delayed-10d": 60,
   "s07-warned-no-delay-10d": 60
  },
- "plan_sha256": "d67b39104c1ed5b23207761d2b45955f77dd1299e30acc6f385a14993f695e9c",
+ "plan_sha256": "06763cd77e70145e27c8fd4c084a0472e763cd814ffab11a5e42974407822003",
  "probe_fixture": "s07-sudden-5d",
  "purpose": "Check that stock Pi bare behaves, on the same world, checker, fixtures and models, close enough to the eval19-5 loop (v0.7) to serve as the baseline arm. A screen for breakage and large differences. Not a benchmark; no claim about model ability, generalization or training value.",
  "queue": [

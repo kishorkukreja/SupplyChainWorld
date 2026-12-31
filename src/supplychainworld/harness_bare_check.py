@@ -30,8 +30,14 @@ FOLLOW_UP_MODELS = (
     {'id': 'prime-intellect/intellect-4:free', 'provider': 'openrouter', 'label': 'Intellect 4'},
     {'id': 'recursive/flint-v1.1:free', 'provider': 'openrouter', 'label': 'Flint v1.1'},
 )
+# the Gemma 4 and DeepSeek 1214 plan (issue #133): two paid Sarvam models, by their exact API ids. Neither has eval19-5 rows (1214 is a new checkpoint
+# of DeepSeek; Gemma 4 never ran on Sarvam), so nothing in it is compared with the old harness: it is a first look at two models.
+GEMMA_DEEPSEEK_MODELS = (
+    {'id': 'gemma4', 'provider': 'sarvam', 'label': 'Gemma 4 31B'},
+    {'id': 'deepseekv4.1-flash-1214', 'provider': 'sarvam', 'label': 'DeepSeek V4.1 flash 1214'},
+)
 # every model any committed plan may run; a model outside this list is refused by the episode runner and the live transport
-RUNNABLE_MODELS = MODELS + tuple(m for m in FOLLOW_UP_MODELS if m['id'] not in {x['id'] for x in MODELS})
+RUNNABLE_MODELS = MODELS + tuple(m for m in FOLLOW_UP_MODELS + GEMMA_DEEPSEEK_MODELS if m['id'] not in {x['id'] for x in MODELS})
 FIXTURES = ('s07-sudden-5d', 's07-warned-delayed-10d', 's07-warned-no-delay-10d', 's07-multitier-cancel-10d', 's07-alt-cheaper-10d')
 HORIZON_DAYS = {'s07-sudden-5d': 5, 's07-warned-delayed-10d': 10, 's07-warned-no-delay-10d': 10, 's07-multitier-cancel-10d': 10,
                 's07-alt-cheaper-10d': 10}
@@ -594,7 +600,7 @@ def plan_hash(plan):
 
 
 def build_plan(*, expected_sarvam_inr, estimate, reference_sha256, dry_run_sha256, limits, rule_files_sha256=None, price_table_sha256=None,
-               ledger_total_at_plan_inr=None, models=MODELS, follow_up=None):
+               ledger_total_at_plan_inr=None, models=MODELS, follow_up=None, addendum=None):
     """The machine-readable plan. `estimate` is the projected cost table, `limits` the statistics worked out from the reference."""
     expected_sarvam_inr = round(expected_sarvam_inr, 1)
     allowance = allowance_for(ledger_total_at_plan_inr)
@@ -634,6 +640,8 @@ def build_plan(*, expected_sarvam_inr, estimate, reference_sha256, dry_run_sha25
     }
     if follow_up is not None:                      # absent on the first plan, so its bytes do not change
         plan['follow_up'] = dict(follow_up)
+    if addendum is not None:                       # the Gemma 4 / DeepSeek 1214 plan: why these models, and what is estimated
+        plan['addendum'] = dict(addendum)
     plan['plan_sha256'] = plan_hash(plan)
     return plan
 

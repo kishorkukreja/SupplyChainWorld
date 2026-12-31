@@ -14,7 +14,7 @@ from hypothesis import given, settings, strategies as st
 import support  # noqa: F401
 from supplychainworld import harness_model_shim as hm
 from supplychainworld import llm_adapter_v2 as lv2
-from supplychainworld import sarvam_adapter as sa
+from supplychainworld import sarvam_adapter_v2 as sa
 
 SRC = Path(__file__).resolve().parents[1] / 'src' / 'supplychainworld' / 'harness_model_shim.py'
 SARVAM = sorted(sa.PRICES_INR_PER_M)

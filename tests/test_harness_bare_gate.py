@@ -105,7 +105,7 @@ class BoundHashes(unittest.TestCase):
             self.assertFalse(gate.bound_ok(bad))
 
     def test_a_changed_price_table_fails_the_check(self):
-        from supplychainworld import harness_sarvam_total as sat, sarvam_adapter as sa
+        from supplychainworld import harness_sarvam_total as sat, sarvam_adapter_v2 as sa
         key = sorted(sa.PRICES_INR_PER_M)[0]
         with mock.patch.dict(sa.PRICES_INR_PER_M, {key: tuple(x + 1 for x in sa.PRICES_INR_PER_M[key])}):
             self.assertNotEqual(sat.price_table_hash(), PLAN['bound']['price_table_sha256'])
@@ -130,7 +130,7 @@ class ThePlanIsTheOneOnMain(unittest.TestCase):
         self.assertEqual(real, PLAN_TEXT)
 
     def test_the_files_that_enforce_the_money_and_key_rules_are_bound(self):
-        for f in ('sarvam_adapter.py', 'llm_adapter.py', 'eval19.py', 'harness_pi_runner.py', 'harness_config.py', 'harness_model_shim.py',
+        for f in ('sarvam_adapter.py', 'sarvam_adapter_v2.py', 'llm_adapter.py', 'eval19.py', 'harness_pi_runner.py', 'harness_config.py', 'harness_model_shim.py',
                   'harness_live_transport.py', 'harness_bare_gate.py', 'harness_sarvam_total.py'):
             self.assertIn('src/supplychainworld/' + f, gate.BOUND_FILES)
 
@@ -145,7 +145,7 @@ class ThePlanIsTheOneOnMain(unittest.TestCase):
 
 class PriceTableHash(unittest.TestCase):
     def test_the_hash_is_stable_and_changes_with_any_price_or_the_tax_factor(self):
-        from supplychainworld import harness_sarvam_total as sat, sarvam_adapter as sa
+        from supplychainworld import harness_sarvam_total as sat, sarvam_adapter_v2 as sa
         h = sat.price_table_hash()
         self.assertEqual(h, sat.price_table_hash())
         self.assertRegex(h, r'^[0-9a-f]{64}$')

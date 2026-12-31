@@ -24,14 +24,15 @@ ROOT = Path(__file__).resolve().parents[2]
 CHECK = ROOT / 'evidence' / 'harness-bare-check'
 PLAN, DOC = CHECK / 'plan.json', ROOT / 'docs' / 'harness-bare-check-plan.md'
 # the plans a run may be started from, by file name, with the document that quotes each plan's hash. Anything else is refused.
-PLAN_FILES = {'plan.json': 'harness-bare-check-plan.md', 'plan_followup_1.json': 'harness-bare-followup-1-plan.md'}
+PLAN_FILES = {'plan.json': 'harness-bare-check-plan.md', 'plan_followup_1.json': 'harness-bare-followup-1-plan.md',
+              'plan_gemma_deepseek_1.json': 'harness-bare-gemma-deepseek-1-plan.md'}
 PLAN_ENV = 'SCW_BARE_PLAN'
 CONFIRMATION, GO = CHECK / 'price_table_confirmation.json', CHECK / 'owner_go.json'
 KEY_NAMES = ('SARVAM_API_KEY', 'OPENROUTER_API_KEY')
 # the code that judges, spends and starts the run: the plan records their hashes and the launch check recomputes them
 BOUND_FILES = ('src/supplychainworld/harness_bare_check.py', 'src/supplychainworld/harness_bare_gate.py',
                'src/supplychainworld/harness_sarvam_total.py', 'src/supplychainworld/harness_model_shim.py',
-               'src/supplychainworld/sarvam_adapter.py', 'src/supplychainworld/llm_adapter.py', 'src/supplychainworld/eval19.py',
+               'src/supplychainworld/sarvam_adapter.py', 'src/supplychainworld/sarvam_adapter_v2.py', 'src/supplychainworld/llm_adapter.py', 'src/supplychainworld/eval19.py',
                'src/supplychainworld/harness_pi_runner.py', 'src/supplychainworld/harness_config.py', 'src/supplychainworld/harness_mcp.py',
                'src/supplychainworld/harness_live_transport.py', 'scripts/harness_bare_episode.py',
                'src/supplychainworld/harness_bare_run.py', 'scripts/harness_bare_run.py', 'src/supplychainworld/llm_adapter_v2.py')
