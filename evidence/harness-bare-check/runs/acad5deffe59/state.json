@@ -5,7 +5,8 @@
  "excluded": {},
  "harness_losses": 0,
  "model_start_spent": {
-  "nvidia/nemotron-3-ultra-550b-a55b:free": 321.887545
+  "nvidia/nemotron-3-ultra-550b-a55b:free": 321.887545,
+  "qwen/qwen4-35b-a3b": 321.887545
  },
  "plan_sha256": "daf12d167143dd5f577c752f4afd7344c80984e8d915150d3e27cdd0a50bf125",
  "provider_stops": {
