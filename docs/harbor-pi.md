@@ -104,8 +104,9 @@ builder writes `options.json` with `advisor: true`; the agent step writes the sh
 reads it when the first connection arrives and gives it to its child server only. The agent user cannot read it. `--advisor-model` replaces the profile's
 advisor model for a rehearsal.
 
-Finding: `glm5.3` is not in the Sarvam price table, so the shim refuses a plan that lists it. The rehearsal used `glm5.3-flash`. The paid run needs a price
-entry for `glm5.3` first. Stand-in rehearsals use a throwaway Sarvam ledger and never touch `config/sarvam_total_ledger.jsonl`.
+The advisor is `glm5.3`, priced from the separate advisor table (PR 157). The stand-in plan lists it as `{'id': 'glm5.3', 'provider': 'sarvam', 'role': 'advisor'}`
+with the table's hash, behind a throwaway Sarvam ledger, so the committed project ledger is never touched. The first rehearsal showed one trap: with a
+run allowance of INR 1 the shim refuses the advisor call (402) because its worst-case price passes the allowance; the stand-in uses INR 100 of a throwaway ledger.
 
 Recorded: `evidence/harbor-pi-full-v3-v9/cover/` (five cases, every part fired incl. advisor and what-if, checker reward 1, sealed). Not exercised: the error hook.
 This shows the parts work inside the container, not that they help a model.

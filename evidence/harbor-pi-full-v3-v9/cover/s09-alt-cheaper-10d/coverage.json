@@ -59,7 +59,7 @@
    "evidence": {
     "answers_recorded": 1,
     "model": [
-     "glm5.3-flash"
+     "glm5.3"
     ],
     "advisor_requests_at_shim": 1
    }

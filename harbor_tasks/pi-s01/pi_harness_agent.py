@@ -272,8 +272,10 @@ class PiHarnessAgent(BaseAgent):
             def edge(request, _inner=inner):
                 time.sleep(4)
                 return _inner(request)
-        models = [{'id': MODEL, 'provider': 'openrouter'}] + ([{'id': advisor_model, 'provider': 'sarvam'}] if advisor_model else [])
-        plan = hm.Plan(models, cap_inr=1.0, max_requests=40 * horizon + 50, max_output_tokens=8192)
+        models = [{'id': MODEL, 'provider': 'openrouter'}] + ([{'id': advisor_model, 'provider': 'sarvam', 'role': 'advisor'}] if advisor_model else [])
+        from supplychainworld import sarvam_prices_advisor as sap       # the advisor is priced from its own table; the plan states the table's hash
+        plan = hm.Plan(models, cap_inr=100.0, max_requests=40 * horizon + 50, max_output_tokens=8192,
+                       advisor_price_sha256=sap.price_table_hash() if advisor_model else None)
         transports = {'openrouter': edge, 'sarvam': advisor_edge(seen, advisor_model)} if advisor_model else {'openrouter': edge}
         if advisor_model:
             # A STAND-IN advisor behind the real Sarvam wrapper: it must never touch the committed project ledger, so the throwaway ledger of the
@@ -296,6 +298,8 @@ class PiHarnessAgent(BaseAgent):
                         bridge.close()
                 (Path(self.logs_dir) / 'driver.txt').write_text((res.stdout or '') + '\n' + (res.stderr or ''))
                 (Path(self.logs_dir) / 'shim_accounting.json').write_text(json.dumps(shim.accounting(), default=str))
+                (Path(self.logs_dir) / 'guard_flags.json').write_text(json.dumps({'flags': {p: g.leak_flags for p, g in shim.guards.items()},
+                                                                                   'sarvam_rows': [r for r in shim.request_log if r.get('provider') == 'sarvam']}, default=str))      # which private marker, if any, stopped a request; no text
                 if seen:
                     (Path(self.logs_dir) / 'prompts_seen.json').write_text(json.dumps(seen, sort_keys=True))
             finally:
