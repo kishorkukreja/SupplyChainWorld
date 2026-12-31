@@ -92,6 +92,9 @@ def load_decisions(path=None):
         tools = d.get('allowed_tools')
         if not isinstance(tools, list) or not tools or any(t not in WORLD_TOOLS for t in tools):
             raise ManagerError('decision %s allowed_tools must be world tools' % d['id'])
+        for opt in ('label', 'tools_shown'):
+            if opt in d and (not isinstance(d[opt], str) or not d[opt]):
+                raise ManagerError('decision %s: %s must be a non-empty string' % (d['id'], opt))
         if not isinstance(d.get('skills', []), list):
             raise ManagerError('decision %s skills must be a list' % d['id'])
     if data['decisions'][-1]['id'] != 'advance' or data['decisions'][-1]['allowed_tools'] != ['advance_day']:
@@ -285,10 +288,10 @@ def decision_prompt(decision, view, *, plan=None, skills=None, builder=None):
     names = [n for n in decision.get('skills') or [] if skills and n in skills]
     skill_text = TEMPLATES['skill_block'].format(text='\n\n'.join(skills[n]['body'] for n in names)) if names else ''
     clock = view.get('clock') or {}
-    text = TEMPLATES['decision'].format(id=decision['id'], day=clock.get('current_day'), horizon=clock.get('horizon_days'),
+    text = TEMPLATES['decision'].format(id=decision.get('label', decision['id']), day=clock.get('current_day'), horizon=clock.get('horizon_days'),
                                         question=decision['question'], plan=plan_text, skills=skill_text,
                                         facts=canonical(_slice(view, decision.get('slice') or [])),
-                                        tools=', '.join(decision['allowed_tools']))
+                                        tools=decision.get('tools_shown') or ', '.join(decision['allowed_tools']))
     return builder._finish('decision', view.get('step', 0), text) if builder is not None else text
 
 
@@ -337,7 +340,7 @@ class ManagedEpisode:
     """Drive one episode with the manager. `session` is anything with `prompt(text) -> events` (a `PiRpcSession`, or a fake in tests).
     `builder` is a `harness_context.ContextBuilder` that holds the state record. The world's own record stays the evidence."""
 
-    def __init__(self, session, builder, switches, *, decisions_path=None, skills_dir=None, log_path=None, max_decisions=None, horizon=None):
+    def __init__(self, session, builder, switches, *, decisions_path=None, skills_dir=None, log_path=None, max_decisions=None, horizon=None, first_prompt=None):
         self.s4, self.base = validate_stage4(switches)
         if self.s4['manager'] != 'on':
             raise ManagerError('ManagedEpisode needs manager=on')
@@ -352,6 +355,7 @@ class ManagedEpisode:
         self.max_decisions = max_decisions
         self.stop = None
         self.horizon = horizon
+        self.first_prompt = first_prompt            # optional first message (same text as the bare arm sends); scanned like every prompt
 
     def _write(self, rec):
         self.log.append(rec)
@@ -406,7 +410,8 @@ class ManagedEpisode:
         """Run until the episode is complete or something stops it. Returns a summary dict; `stop` says why."""
         if not self.builder.record.started:
             raise ManagerError('the builder must have seen the first observation before the episode starts')
-        self._feed(self.session.prompt(self.builder.first_prompt()))
+        first = self.builder.first_prompt() if self.first_prompt is None else self.builder._finish('first', 0, self.first_prompt)
+        self._feed(self.session.prompt(first))
         n = 0
         while self.stop is None:
             view = self._view()

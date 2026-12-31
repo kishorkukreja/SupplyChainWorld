@@ -65,3 +65,15 @@ A control decision list, `decisions_s01_neutral.json`: same decisions, same due 
 | manager, S01 list, skills | S01 list | the skills (method advice) |
 
 Skills have no neutral twin: a same-length placebo text would be a guess at what "neutral" means. The skills arm is therefore reported as "skills as written", never as "skills in general".
+
+## The pilot (driver built, plan not yet hashed)
+
+Five arms (`harness_pilot.ARMS`): Pi bare, manager with the neutral control list, manager with the S01 list, plus the plan, plus the skills. Two models: glm5.3-flash (Sarvam, 2 fixtures, 1 repeat) and nemotron-3-ultra (free, 3 fixtures, 2 repeats). Expected Sarvam spend about INR 78. The run has no limit of its own (the owner removed run limits); the INR 10000 total stays. The managed cost factor (3.5 times a bare episode) is an assumption; the existing checkpoint pauses the run if the Sarvam model costs over 1.5 times its estimate.
+
+`harness_pilot.PilotRun` reuses the committed driver `harness_bare_run.Run` (claim, push after every episode, resume, probe, integrity and breaker stops) and adds the arm to every step and row, a check before every episode that the pilot files are unchanged, and a descriptive result in place of the bare-check verdict. The bare arm runs the unchanged `harness_bare_episode.run_episode`, so it is the same path as the earlier bare runs. A managed arm sends the same first message as the bare arm.
+
+Reported per arm and model: completed episodes, invalid actions, mean net cost, unit-days late and OTIF orders met, and the paired difference for each committed comparison. No verdict, no test: two to six cells per arm cannot support one.
+
+A finding from building it: the control list first still named the domain through the decision name and the tool names in the prompt. It now shows "step 1..4" and "the world tools" (the last step still names advance_day, as the system prompt does), and a test checks the control prompts for domain words.
+
+To launch: the plan is committed on its own (after the stop-reasons PR lands, so its hash is set once), it is added to the launch gate's list of plans, the owner's go file names its hash, and `scripts/harness_pilot_run.py` starts it. This change does not do those steps.

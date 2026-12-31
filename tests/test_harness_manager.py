@@ -60,12 +60,15 @@ class FakeSession:
 
     def prompt(self, text):
         self.prompts.append(text)
-        m = re.match(r'Decision "(\w+)"', text)
+        m = re.match(r'Decision "([\w ]+)"', text)
         if not m:
             if text.startswith('Before the first action') or text.startswith('It is day'):
                 return say(self.plan_text)
             return say('ok')
-        calls = self.policy(m.group(1), self.world)
+        did = m.group(1)
+        if did.startswith('step '):                                   # the neutral control shows step numbers, in list order
+            did = ('check_delay', 'recovery_purchase', 'production_release', 'advance')[int(did[5:]) - 1]
+        calls = self.policy(did, self.world)
         return toolcall_events(self.world, calls) + say('done')
 
 
@@ -159,9 +162,19 @@ class DataFiles(unittest.TestCase):
         ctrl = hmg.load_decisions(hmg.MANAGER_DIR / 'decisions_s01_neutral.json')['decisions']
         self.assertEqual([(d['id'], d['due'], d['allowed_tools']) for d in real], [(d['id'], d['due'], d['allowed_tools']) for d in ctrl])
         self.assertTrue(all(d['skills'] == [] and d['slice'] == ['clock'] for d in ctrl))
+        # the model sees a step number and no tool names (both would name the domain), except that the last step closes the day
+        self.assertTrue(all(d['label'].startswith('step ') for d in ctrl))
+        self.assertTrue(all(d.get('tools_shown') == 'the world tools' for d in ctrl if d['id'] != 'advance'))
         domain = ('order', 'penalty', 'recovery', 'supplier', 'delay', 'expedite', 'alternate', 'production', 'due')
         self.assertFalse(any(w in d['question'].lower() for d in ctrl for w in domain if d['id'] != 'advance'))
         self.assertNotEqual(hc.config_hash(hmg.build_stage4_config(ON, hmg.MANAGER_DIR / 'decisions_s01_neutral.json')), hc.config_hash(hmg.build_stage4_config(ON)))
+
+    def test_a_label_and_tools_shown_replace_the_id_and_tool_names_in_the_prompt(self):
+        d = {'id': 'recovery_purchase', 'label': 'step 2', 'tools_shown': 'the world tools', 'question': 'Act.', 'slice': ['clock'],
+             'allowed_tools': ['commit_recovery']}
+        text = hmg.decision_prompt(d, {'clock': {'current_day': 1, 'horizon_days': 5}})
+        self.assertIn('Decision "step 2"', text)
+        self.assertNotIn('recovery', text)
 
     def test_the_neutral_control_runs_a_whole_episode(self):
         for fid in FIXTURE_IDS:

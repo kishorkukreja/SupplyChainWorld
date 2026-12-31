@@ -1,7 +1,7 @@
 {
  "schema": "harness-decisions-1",
  "family": "supplier_delay",
- "status": "CONTROL for the S01 decision list: same decisions, same due rules, same allowed tools, but generic questions, no facts slice and no skills. It separates the effect of asking one thing at a time (cadence) from the effect of the domain wording. PROVISIONAL, owner review only.",
+ "status": "CONTROL for the S01 decision list: same decisions, same due rules, same allowed tools, but generic questions, no facts slice and no skills. It separates the effect of asking one thing at a time (cadence) from the effect of the domain wording. PROVISIONAL, owner review only. The model sees a step number in place of the decision name and no tool names, because both would name the domain.",
  "decisions": [
   {
    "id": "check_delay",
@@ -22,7 +22,9 @@
    "allowed_tools": [
     "read_state"
    ],
-   "skills": []
+   "skills": [],
+   "label": "step 1",
+   "tools_shown": "the world tools"
   },
   {
    "id": "recovery_purchase",
@@ -53,7 +55,9 @@
     "commit_recovery",
     "read_state"
    ],
-   "skills": []
+   "skills": [],
+   "label": "step 2",
+   "tools_shown": "the world tools"
   },
   {
    "id": "production_release",
@@ -80,7 +84,9 @@
     "release_production",
     "read_state"
    ],
-   "skills": []
+   "skills": [],
+   "label": "step 3",
+   "tools_shown": "the world tools"
   },
   {
    "id": "advance",
@@ -94,7 +100,8 @@
    "allowed_tools": [
     "advance_day"
    ],
-   "skills": []
+   "skills": [],
+   "label": "step 4"
   }
  ]
 }
