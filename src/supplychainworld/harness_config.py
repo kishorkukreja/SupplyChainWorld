@@ -31,7 +31,7 @@ NOT_BUILT_YET = 'this switch setting is not built yet; only the default (off) is
 # name -> (default, other settings named in the design doc 9.1). All names are working labels.
 SWITCHES = {
     'loop_mode': ('single_json', ('multi_json', 'code')),
-    'tool_set': ('v0.7', ('v0.8', 'v0.8_described')),
+    'tool_set': ('v0.7', ('v0.8', 'v0.8_described', 'v0.9')),
     'output_shaping': ('v0.7', ('trimmed',)),
     'context_package': ('v0.7_prompt', ('v0.8_package',)),
     'state_record': ('off', ('on',)),
@@ -57,7 +57,7 @@ SWITCHES = {
 
 
 # Non-default settings that are built and runnable. Everything else still raises NotBuiltYet.
-BUILT = {('tool_set', 'v0.8'), ('tool_set', 'v0.8_described'), ('extra_mcp_servers', 'on'), ('state_record', 'on'),
+BUILT = {('tool_set', 'v0.8'), ('tool_set', 'v0.8_described'), ('tool_set', 'v0.9'), ('extra_mcp_servers', 'on'), ('state_record', 'on'),
          ('context_package', 'v0.8_package'), ('output_shaping', 'trimmed'),
          ('hooks_before', 'on'), ('repair_retries', '0'), ('repair_retries', '1'), ('repair_retries', '2'), ('domain_tools', 'calculators'),
          ('hooks_after', 'on'), ('hooks_day_end', 'on'), ('hooks_error', 'on'), ('permissions', 'read_commit'), ('permissions', 'read_only')}
@@ -126,7 +126,8 @@ def canonical(obj):
 # tool_set -> (prompt file, tool file). v0.8_described (issue #113) keeps the v0.8 prompt and has reviewed tool text.
 TOOL_FILES = {'v0.7': ('system_prompt.txt', 'world_tools.json'),
               'v0.8': ('system_prompt_v8.txt', 'world_tools_v8.json'),
-              'v0.8_described': ('system_prompt_v8.txt', 'world_tools_v8d.json')}
+              'v0.8_described': ('system_prompt_v8.txt', 'world_tools_v8d.json'),
+              'v0.9': ('system_prompt_v9.txt', 'world_tools_v9.json')}      # S01 v0.9 world: advance_day takes days
 
 
 def load_bare_inputs(tool_set='v0.7'):
@@ -226,13 +227,17 @@ def check_server_args(switches, mcp_args):
 
     def value(flag, default):
         return args[args.index(flag) + 1] if flag in args and args.index(flag) + 1 < len(args) else default
-    if value('--tool-set', 'v0.8' if any(a in ('supplychainworld.world_mcp_v8', WORLD_SERVER_MODULE, CHECKED_SERVER_MODULE, HOOKED_SERVER_MODULE) for a in args) else 'v0.7') != sw['tool_set']:
+    default_tool_set = 'v0.9' if any(a in V9_SERVER_MODULES for a in args) else 'v0.8' if any(a in ('supplychainworld.world_mcp_v8', WORLD_SERVER_MODULE, CHECKED_SERVER_MODULE, HOOKED_SERVER_MODULE) for a in args) else 'v0.7'
+    if value('--tool-set', default_tool_set) != sw['tool_set']:
         raise ValueError('the world server tool set differs from the tool_set switch')
     if value('--output-shaping', 'v0.7') != sw['output_shaping'] or (sw['output_shaping'] != 'v0.7' and not shaped):
         raise ValueError('the world server output shaping differs from the output_shaping switch')
 
 
 CHECKED_SERVER_MODULE = 'supplychainworld.world_mcp_checked'
+V9_SERVER_MODULE = 'supplychainworld.world_mcp_v9'               # S01 v0.9 world, plain (tool_set v0.9, no stage 3 or hooks switch)
+HOOKED_V9_SERVER_MODULE = 'supplychainworld.world_mcp_hooked_v9'   # S01 v0.9 world with the stage 3 and hooks switches
+V9_SERVER_MODULES = (V9_SERVER_MODULE, HOOKED_V9_SERVER_MODULE)
 
 
 def checked_server_args(switches, fixture_id, out_dir):
@@ -258,7 +263,7 @@ def hooked_server_args(switches, fixture_id, out_dir):
     """The arguments of the hooks server (issue #76): the stage 3 arguments plus the permission mode and the three hooks."""
     sw = validate_switches(switches)
     args = checked_server_args(sw, fixture_id, out_dir)
-    args[1] = HOOKED_SERVER_MODULE
+    args[1] = HOOKED_V9_SERVER_MODULE if sw['tool_set'] == 'v0.9' else HOOKED_SERVER_MODULE
     return args + ['--granted', sw['permissions']] + [x for n in HOOKED_SWITCHES for x in ('--' + n.replace('_', '-'), sw[n])]
 
 
@@ -269,7 +274,9 @@ def check_checked_server_args(switches, mcp_args):
     import argparse
     sw = validate_switches(switches)
     args = list(mcp_args or [])
-    module = HOOKED_SERVER_MODULE if HOOKED_SERVER_MODULE in args else CHECKED_SERVER_MODULE if CHECKED_SERVER_MODULE in args else None
+    module = next((m for m in (HOOKED_V9_SERVER_MODULE, HOOKED_SERVER_MODULE) if m in args), CHECKED_SERVER_MODULE if CHECKED_SERVER_MODULE in args else None)
+    if (module == HOOKED_V9_SERVER_MODULE) != (sw['tool_set'] == 'v0.9') and module is not None:
+        raise ValueError('the world server version differs from the tool_set switch')
     if module is None:
         if sw['hooks_before'] != 'off' or sw['domain_tools'] != 'off' or hooked_needed(sw):
             raise ValueError('a stage 3 switch is on but the world server is not the stage 3 server')
@@ -284,7 +291,7 @@ def check_checked_server_args(switches, mcp_args):
     ap.add_argument('--hooks-before', default='off')
     ap.add_argument('--retries', default='1')
     ap.add_argument('--domain-tools', default='off')
-    if module == HOOKED_SERVER_MODULE:
+    if module in (HOOKED_SERVER_MODULE, HOOKED_V9_SERVER_MODULE):
         ap.add_argument('--granted', default='all')
         for n in HOOKED_SWITCHES:
             ap.add_argument('--' + n.replace('_', '-'), default='off')
@@ -295,7 +302,7 @@ def check_checked_server_args(switches, mcp_args):
     retries = sw['repair_retries'] if sw['repair_retries'] != 'off' else '1'
     pairs = [('--hooks-before', got.hooks_before, sw['hooks_before']), ('--domain-tools', got.domain_tools, sw['domain_tools']),
              ('--retries', got.retries, retries)]
-    if module == HOOKED_SERVER_MODULE:
+    if module in (HOOKED_SERVER_MODULE, HOOKED_V9_SERVER_MODULE):
         pairs += [('--granted', got.granted, sw['permissions'])]
         pairs += [('--' + n.replace('_', '-'), getattr(got, n), sw[n]) for n in HOOKED_SWITCHES]
     for flag, have, wanted in pairs:
