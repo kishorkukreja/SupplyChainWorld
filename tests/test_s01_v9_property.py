@@ -152,8 +152,8 @@ class DaysArgument(unittest.TestCase):
         before = deepcopy(runner._world.snapshot())
         rec = runner.attempt({'tool': 'advance_day', 'arguments': {'days': bad}})
         if bad == 10 ** 30:                                     # a huge whole number is fine: it stops at the end
-            self.assertTrue(rec['accepted'])
-            self.assertEqual(runner._world.snapshot()['phase'], 'complete')
+            self.assertTrue(rec['accepted'])                    # it stops at the end or at the next new alert item
+            self.assertGreaterEqual(rec['result']['days_advanced'], 1)
             return
         self.assertFalse(rec['accepted'])
         self.assertEqual(rec['reason'], 'days must be a whole number above zero')
