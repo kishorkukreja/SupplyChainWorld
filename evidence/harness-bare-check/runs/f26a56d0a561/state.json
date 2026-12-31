@@ -3,7 +3,9 @@
  "epoch": 1,
  "excluded": {},
  "harness_losses": 0,
- "model_start_spent": {},
+ "model_start_spent": {
+  "glm5.3-flash": 295.006047
+ },
  "plan_sha256": "b44b5f0f2d84bf97ab4e45e5f9342d7fc213a4c3e4e818ecb04d62ada0b29583",
  "provider_stops": {},
  "run_id": "f26a56d0a561",
