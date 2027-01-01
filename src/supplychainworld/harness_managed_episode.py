@@ -17,12 +17,15 @@ from . import harness_pi_runner as pr
 from . import harness_profiles as hprof
 
 ROOT = Path(__file__).resolve().parents[2]
+OUTPUT_TOKENS = hmg.STEPWISE_MAX_TOKENS     # what Pi may ask for per reply in a benchmark run, for every profile (issue #171; it was 4096)
 
 
 def run_agent(profile, fixture_id, first_prompt, builder_view, *, base_url, token, model_id, workdir, world_dir, max_decisions, pi_timeout=300,
-              mcp_command=None, mcp_args=None, mcp_env=None, advisor_model=None):
+              mcp_command=None, mcp_args=None, mcp_env=None, advisor_model=None, max_tokens=4096):
     """Run Pi to the end of the episode. `builder_view` is the world's first observation (what the context builder is told first).
     Returns (manager summary or None, stop reason or None).
+    Every prompt ends at once when the world reports the episode complete (`stop_when`), for both profiles, so Pi sends no request after the game.
+    `max_tokens` is what Pi may ask for per reply (4096 before issue #171); a stepwise profile adds the pacing suffix to the system prompt.
     `mcp_command`, `mcp_args` and `mcp_env` replace the world server this function starts itself (the profile's own server, on the host).
     A sealed container passes the command of a relay to a world server it cannot reach otherwise; all three default to the host path."""
     s4, base = hprof.stage4_for(profile)
@@ -36,7 +39,9 @@ def run_agent(profile, fixture_id, first_prompt, builder_view, *, base_url, toke
     try:
         with pr.PiRpcSession(base_url=base_url, model_id=model_id, workdir=str(Path(workdir) / 'w'), mcp_command=command, mcp_env=env,
                              timeout=pi_timeout, api_key=token, switches=base,
-                             mcp_args=args) as s:
+                             mcp_args=args, max_tokens=max_tokens,
+                             system_suffix=hmg.STEPWISE_TEMPLATES['system_suffix'] if s4.get('stepwise') == 'on' else '',
+                             stop_when=hmg.episode_complete) as s:
             if s4['manager'] == 'off':
                 s.prompt(first_prompt)
             else:

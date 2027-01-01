@@ -9,6 +9,12 @@ Three switches, all off by default, built beside `harness_config` (which is boun
 * `skills` = off | on (needs the manager). Skill files carry method and rules, never a fixture answer. Pi's own skill loader reads
   them with a file tool, and Pi bare has no file tool, so the manager puts the skills a decision lists into that decision's prompt.
 
+A fourth switch, `stepwise` = off | on (needs the manager), changes how the episode is paced (issue #171). Off, the model gets the whole game
+in its first message and the manager only speaks when the model stops early, so in the 2026-12-31 benchmark the plan was written at the end of
+the game in 56 of 60 episodes. On, the first message is the plan request (or the first decision when the plan is off), the system prompt gets a
+short suffix that says the model is asked ONE decision at a time, and there is no whole-game first message: the manager, the plan and the advice
+can act before each day is played. The switch is in the stage 4 section of the configuration hash only while it is on, so every earlier hash is unchanged.
+
 Nothing here imports the world or the simulator. The state it reads is `harness_context.StateRecord`, rebuilt only from what the
 model was shown. Every prompt is scanned for hidden keys and the fixture name before it is sent (`harness_context.scan_package`).
 A decision's tool list is a request, not a lock: a call outside it is counted and reported (`off_decision_calls`), not blocked.
@@ -29,9 +35,13 @@ SKILLS_DIR = MANAGER_DIR / 'skills'
 DEFAULT_DECISIONS = MANAGER_DIR / 'decisions_s01.json'
 DECISIONS_SCHEMA = 'harness-decisions-1'
 STAGE4_SCHEMA = 'harness-config-stage4-1'
-STAGE4_SWITCHES = ('manager', 'plan', 'skills')
+STAGE4_SWITCHES = ('manager', 'plan', 'skills', 'stepwise')
+STEPWISE_SCHEMA = 'harness-stepwise-1'
+STEPWISE_MAX_TOKENS = 16384              # what Pi may ask for per reply in a stepwise run (it was 4096; three episodes were cut mid-reply)
 TOOL_PREFIX = 'mcp__%s__' % hc.MCP_SERVER_NAME
 WORLD_TOOLS = tuple(hc.V07_REFERENCE['tools'])
+# tools a decision may also allow: the calculators, the what-if projection and the adviser (harness_whatif, harness_advisor); a request, never a lock
+EXTRA_TOOLS = ('calc_recovery_cost', 'calc_lateness_cost', 'calc_inventory', 'calc_moving_average', 'calc_whatif', 'ask_advisor')
 PLAN_MAX_CHARS = 1200
 PLAN_EVERY_DAYS = 7
 MAX_ASKS_PER_DECISION_DAY = 3             # the same decision on the same day, when nothing changed (a model that does not act)
@@ -54,6 +64,19 @@ TEMPLATES = {
     'skill_block': 'Notes on method (rules and method only):\n{text}\n',
 }
 PLAN_WORDS = 120
+
+# Used only when stepwise=on. The suffix is appended to the system prompt; the system prompt's own text says 'keep acting until the episode
+# phase is complete' and 'do not reply in prose', which is what made a model play the whole game inside the first message.
+STEPWISE_TEMPLATES = {
+    'system_suffix': '\n\nHOW THIS RUN IS PACED. It replaces the lines above about replying in prose, about calling exactly one tool per reply and about '
+                     'acting until the episode is complete. You are asked ONE decision at a time, in a message that names the decision, the tools you may '
+                     'use for it and the facts it needs. Do only what that decision asks. You may call more than one tool while you decide. When the decision '
+                     'is finished, reply with the single word: done. That reply is expected. Call advance_day only when the decision asks you to close the '
+                     'day; do not play ahead. Everything else above (the rules, how the plant is shown, what is refused) applies unchanged.',
+    'opening': '{first}\n\nYou will be asked for one decision at a time, starting now.\n\n',
+    'plan_from_opening': 'Before the first action, write a short plan in plain prose, at most {words} words, from the observation above. Name what you will '
+                         'watch and what you will protect. Do not call a tool for this message; this message is the exception to the rule about replying in prose.',
+}
 
 
 class ManagerError(ValueError):
@@ -90,8 +113,8 @@ def load_decisions(path=None):
             if not isinstance(p, str) or p.split('.')[0] not in VISIBLE_ROOTS:
                 raise ManagerError('decision %s slice path %r is not in the agent-visible view' % (d['id'], p))
         tools = d.get('allowed_tools')
-        if not isinstance(tools, list) or not tools or any(t not in WORLD_TOOLS for t in tools):
-            raise ManagerError('decision %s allowed_tools must be world tools' % d['id'])
+        if not isinstance(tools, list) or not tools or any(t not in WORLD_TOOLS + EXTRA_TOOLS for t in tools):
+            raise ManagerError('decision %s allowed_tools must be world tools or a calculator or the adviser' % d['id'])
         for opt in ('label', 'tools_shown'):
             if opt in d and (not isinstance(d[opt], str) or not d[opt]):
                 raise ManagerError('decision %s: %s must be a non-empty string' % (d['id'], opt))
@@ -158,9 +181,16 @@ def validate_stage4(switches):
     """Return (stage4 settings, base switches). The base switches go to harness_config unchanged and get the stage 4 names reset to off."""
     sw = dict(switches or {})
     s4 = {'manager': sw.pop('manager', 'off'), 'plan': sw.pop('plan', 'off'), 'skills': sw.pop('skills', 'off')}
+    stepwise = sw.pop('stepwise', 'off')
+    if stepwise not in ('off', 'on'):
+        raise ValueError('switch %r has no setting %r' % ('stepwise', stepwise))
     for name, ok in (('manager', ('off', 'on')), ('plan', ('off', 'start_only', 'start_plus_weekly')), ('skills', ('off', 'on'))):
         if s4[name] not in ok:
             raise ValueError('switch %r has no setting %r' % (name, s4[name]))
+    if stepwise == 'on':
+        if s4['manager'] != 'on':
+            raise hc.NotBuiltYet('stepwise runs inside the manager: it needs manager=on')
+        s4['stepwise'] = 'on'               # the key is there only while it is on, so every earlier configuration hash is unchanged
     if s4['manager'] == 'off' and (s4['plan'] != 'off' or s4['skills'] != 'off'):
         raise hc.NotBuiltYet('plan and skills run inside the manager in stage 4; they are not built without manager=on')
     base = hc.validate_switches(sw)
@@ -176,6 +206,9 @@ def build_stage4_config(switches, decisions_path=None, skills_dir=None, *, lockf
     config = hc.build_config(base, lockfile=lockfile)
     if s4 == {'manager': 'off', 'plan': 'off', 'skills': 'off'}:
         return config
+    step = {}
+    if s4.get('stepwise') == 'on':
+        step = {'schema': STEPWISE_SCHEMA, 'templates_sha256': sha256_text(canonical(STEPWISE_TEMPLATES)), 'pi_max_tokens': STEPWISE_MAX_TOKENS}
     skills = load_skills(skills_dir) if s4['skills'] == 'on' else {}
     config = dict(config, arm='pi_custom')
     config['stage4'] = {'schema': STAGE4_SCHEMA, 'switches': s4,
@@ -184,6 +217,8 @@ def build_stage4_config(switches, decisions_path=None, skills_dir=None, *, lockf
                         'templates_sha256': sha256_text(canonical(TEMPLATES)),
                         'limits': {'plan_max_chars': PLAN_MAX_CHARS, 'plan_words': PLAN_WORDS, 'plan_every_days': PLAN_EVERY_DAYS,
                                    'max_asks_per_decision_day': MAX_ASKS_PER_DECISION_DAY}}
+    if step:
+        config['stage4']['stepwise'] = step
     return config
 
 
@@ -327,6 +362,15 @@ def assistant_text(events):
     return last
 
 
+_COMPLETE = re.compile(r'"phase":\s*"complete"')
+
+
+def episode_complete(events):
+    """True once a tool result in these events shows the world's clock in phase complete: the game is over, no later call can change anything,
+    so the prompt can end. Reads only what the model was shown."""
+    return any(_COMPLETE.search(t) for t in reply_texts(events))
+
+
 def called_tools(events):
     names = []
     for e in events:
@@ -356,6 +400,8 @@ class ManagedEpisode:
         self.stop = None
         self.horizon = horizon
         self.first_prompt = first_prompt            # optional first message (same text as the bare arm sends); scanned like every prompt
+        self.stepwise = self.s4.get('stepwise') == 'on'
+        self._opening = None                        # stepwise: the first observation, put in front of the first message of the episode
 
     def _write(self, rec):
         self.log.append(rec)
@@ -377,10 +423,21 @@ class ManagedEpisode:
     def _view(self):
         return self.builder.record.full()
 
+    def _take_opening(self, text):
+        """Stepwise: the first message of the episode carries the first observation; later messages are sent as they are."""
+        if self._opening is None:
+            return text
+        text, self._opening = STEPWISE_TEMPLATES['opening'].format(first=self._opening) + text, None
+        return text
+
     def _write_plan(self, view):
         replan = self.plan is not None
-        prompt = plan_prompt(view, self.plan, self.builder)
-        events = self.session.prompt(prompt)
+        if self._opening is not None and self.plan is None:
+            # the first plan: the observation is in this same message, so the state is not sent twice
+            prompt = self.builder._finish('plan', 0, STEPWISE_TEMPLATES['plan_from_opening'].format(words=PLAN_WORDS))
+        else:
+            prompt = plan_prompt(view, self.plan, self.builder)
+        events = self.session.prompt(self._take_opening(prompt))
         tools = called_tools(events)
         self._feed(events)
         text = _clean_plan(assistant_text(events))
@@ -411,7 +468,10 @@ class ManagedEpisode:
         if not self.builder.record.started:
             raise ManagerError('the builder must have seen the first observation before the episode starts')
         first = self.builder.first_prompt() if self.first_prompt is None else self.builder._finish('first', 0, self.first_prompt)
-        self._feed(self.session.prompt(first))
+        if self.stepwise:
+            self._opening = first           # no whole-game first message: the plan (or the first decision) is the first thing the model is asked
+        else:
+            self._feed(self.session.prompt(first))
         n = 0
         while self.stop is None:
             view = self._view()
@@ -434,7 +494,7 @@ class ManagedEpisode:
                 break
             prompt = decision_prompt(d, view, plan=self.plan, skills=self.skills, builder=self.builder)
             step_before = self.builder.record.step
-            events = self.session.prompt(prompt)
+            events = self.session.prompt(self._take_opening(prompt))
             tools = called_tools(events)
             ok = self._feed(events)
             allowed = set(d['allowed_tools']) | {'read_state'}
@@ -452,7 +512,7 @@ class ManagedEpisode:
         by = {}
         for r in decisions:
             by[r['decision']] = by.get(r['decision'], 0) + 1
-        return {'stop': self.stop, 'decisions_asked': len(decisions), 'asked_by_decision': by,
+        return {'stop': self.stop, 'stepwise': self.stepwise, 'decisions_asked': len(decisions), 'asked_by_decision': by,
                 'off_decision_calls': sum(len(r['off_decision_calls']) for r in decisions),
                 'no_call_decisions': sum(1 for r in decisions if not r['tool_calls']),
                 'plans': self.plans, 'plan_hash': sha256_text(self.plan[1]) if self.plan else None}

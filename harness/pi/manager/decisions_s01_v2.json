@@ -1,0 +1,136 @@
+{
+ "schema": "harness-decisions-1",
+ "family": "supplier_delay",
+ "status": "PROVISIONAL: written by Claude from the S01 rules text, owner review only (Kish), not reviewed by a practitioner. The list is data, fixed per scenario family; it is not model output. Which decisions it asks, and when, is a supply chain judgment made by this file's author. Version 2 (issue #171) beside version 1: the questions name the calculators, the what-if projection and the adviser, and allow them, so the parts the full harness carries are offered where a decision can use them.",
+ "decisions": [
+  {
+   "id": "check_delay",
+   "question": "Look at the supplier signals and notices and the lots on order. Say in a sentence or two whether the primary lot will reach the plant in time for the earliest order, and whether you need recovery. You may call read_state if you need the complete view. The calculator calc_lateness_cost prices one more late day for each open order.",
+   "due": {
+    "any": [
+     {
+      "fact": "first_day"
+     },
+     {
+      "fact": "new_information"
+     }
+    ]
+   },
+   "slice": [
+    "clock",
+    "state.signals",
+    "state.notices",
+    "state.lots",
+    "state.orders",
+    "state.component_on_hand"
+   ],
+   "allowed_tools": [
+    "read_state",
+    "calc_lateness_cost"
+   ],
+   "skills": [
+    "delay-handling"
+   ]
+  },
+  {
+   "id": "recovery_purchase",
+   "question": "Decide whether to buy a recovery lot today (expedite or alternate), and how many units. Buying nothing is a valid answer. A purchase cannot be undone. Before you buy you may price a lot with calc_recovery_cost, project the coming days with calc_whatif, and, if you are unsure, ask the adviser once with ask_advisor (it answers in text only and you decide).",
+   "due": {
+    "all": [
+     {
+      "fact": "alert_visible"
+     },
+     {
+      "fact": "offer_open_today"
+     },
+     {
+      "path": "rules.recovery_offers.budget_remaining",
+      "op": ">",
+      "value": 0
+     },
+     {
+      "fact": "open_demand_unmet"
+     }
+    ]
+   },
+   "slice": [
+    "clock",
+    "state.signals",
+    "state.notices",
+    "state.lots",
+    "state.orders",
+    "state.component_on_hand",
+    "state.finished_on_hand",
+    "state.open_demand",
+    "state.incremental_spend",
+    "rules.capacity",
+    "rules.recovery_offers",
+    "rules.orders",
+    "lateness_cost"
+   ],
+   "allowed_tools": [
+    "read_recovery_offers",
+    "commit_recovery",
+    "read_state",
+    "calc_recovery_cost",
+    "calc_whatif",
+    "ask_advisor"
+   ],
+   "skills": [
+    "delay-handling",
+    "penalty-rules",
+    "recovery-method"
+   ]
+  },
+  {
+   "id": "production_release",
+   "question": "Decide how many units to release into production today. Releasing nothing is a valid answer. calc_inventory shows what you can build from what is on hand.",
+   "due": {
+    "all": [
+     {
+      "path": "state.component_on_hand",
+      "op": ">",
+      "value": 0
+     },
+     {
+      "fact": "open_demand_unmet"
+     },
+     {
+      "fact": "no_release_today"
+     }
+    ]
+   },
+   "slice": [
+    "clock",
+    "state.component_on_hand",
+    "state.finished_on_hand",
+    "state.open_demand",
+    "state.orders",
+    "state.lots",
+    "rules.capacity"
+   ],
+   "allowed_tools": [
+    "release_production",
+    "read_state",
+    "calc_inventory"
+   ],
+   "skills": [
+    "production-method"
+   ]
+  },
+  {
+   "id": "advance",
+   "question": "Close the day.",
+   "due": {
+    "fact": "always"
+   },
+   "slice": [
+    "clock"
+   ],
+   "allowed_tools": [
+    "advance_day"
+   ],
+   "skills": []
+  }
+ ]
+}

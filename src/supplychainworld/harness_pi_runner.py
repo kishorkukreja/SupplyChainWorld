@@ -33,13 +33,13 @@ def node_version():
     return subprocess.run(['node', '--version'], capture_output=True, text=True, check=True).stdout.strip()
 
 
-def write_agent_dir(agent_dir, *, base_url, model_id, mcp_command, mcp_args, mcp_env=None, api_key=DUMMY_KEY, extra_mcp=None):
+def write_agent_dir(agent_dir, *, base_url, model_id, mcp_command, mcp_args, mcp_env=None, api_key=DUMMY_KEY, extra_mcp=None, max_tokens=4096):
     """Create the files Pi reads from its agent directory. Returns nothing; all content is derived from the config."""
     agent_dir = Path(agent_dir)
     agent_dir.mkdir(parents=True, exist_ok=True)
     models = {'providers': {PROVIDER: {'baseUrl': base_url, 'api': 'openai-completions', 'apiKey': api_key,
                                        'models': [{'id': model_id, 'name': model_id, 'reasoning': False,
-                                                   'input': ['text'], 'contextWindow': 128000, 'maxTokens': 4096,
+                                                   'input': ['text'], 'contextWindow': 128000, 'maxTokens': max_tokens,
                                                    'cost': {'input': 0, 'output': 0, 'cacheRead': 0, 'cacheWrite': 0}}]}}}
     settings = dict(hc.BARE_SETTINGS, defaultProvider=PROVIDER, defaultModel=model_id)
     servers = harness_mcp.mcp_json_servers(mcp_command, mcp_args, mcp_env, extra_mcp, hc.bare_mcp_entry())
@@ -66,7 +66,7 @@ class PiRpcSession:
 
     def __init__(self, *, base_url, model_id, workdir=None, mcp_command=None, mcp_args=(), mcp_env=None,
                  session_dir=None, resume=False, switches=None, timeout=60, extra_env=None,
-                 api_key=DUMMY_KEY, extra_mcp=None, guard=None):
+                 api_key=DUMMY_KEY, extra_mcp=None, guard=None, system_suffix='', max_tokens=4096, stop_when=None):
         hc.validate_switches(switches)
         hc.check_server_args(switches, mcp_args)
         hc.check_checked_server_args(switches, mcp_args)
@@ -83,9 +83,12 @@ class PiRpcSession:
         self.cwd.mkdir(parents=True, exist_ok=True)
         self.session_dir.mkdir(parents=True, exist_ok=True)
         write_agent_dir(self.agent_dir, base_url=base_url, model_id=model_id,
-                        mcp_command=mcp_command or sys.executable, mcp_args=mcp_args, mcp_env=mcp_env, api_key=api_key, extra_mcp=extra_mcp)
+                        mcp_command=mcp_command or sys.executable, mcp_args=mcp_args, mcp_env=mcp_env, api_key=api_key, extra_mcp=extra_mcp, max_tokens=max_tokens)
         prompt, _ = hc.load_bare_inputs(hc.validate_switches(switches)['tool_set'])
-        self.system_prompt = prompt
+        self.system_prompt = prompt + (system_suffix or '')    # the suffix is part of a profile's configuration hash (harness_manager.STEPWISE_TEMPLATES)
+        self.max_tokens = max_tokens
+        self.stop_when = stop_when          # optional: called with the events of the running prompt; True ends the prompt at once (the world says the game is over)
+        self.stopped_early = []             # one reason per prompt that was ended by stop_when
         self.resume = resume
         self.extra_env = dict(extra_env or {})
         self.events, self._pending, self._proc = [], {}, None
@@ -199,7 +202,20 @@ class PiRpcSession:
         data = self.command({'type': 'prompt', 'message': message})
         if (data or {}).get('disposition') == 'handled':
             return self.events[start:]
-        self._wait(lambda: any(e.get('type') == 'agent_settled' for e in self.events[start:]), 'agent_settled')
+        stopped = []
+
+        def finished():
+            ev = self.events[start:]
+            if any(e.get('type') == 'agent_settled' for e in ev):
+                return True
+            if self.stop_when is not None and self.stop_when(ev):
+                stopped.append(True)
+                return True
+            return False
+        self._wait(finished, 'agent_settled')
+        if stopped and not any(e.get('type') == 'agent_settled' for e in self.events[start:]):
+            self.command({'type': 'abort'})         # Pi answers once the session is idle: no more requests are sent for this prompt
+            self.stopped_early.append('the world reported the episode complete')
         return self.events[start:]
 
     # ---- the harness's own record of a session (not the evidence: the world's record is)

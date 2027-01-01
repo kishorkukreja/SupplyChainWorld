@@ -36,11 +36,12 @@ WORLD_VERSIONS = {
         'session': ('world_mcp_v9', 'WorldSessionV9'),
         'verifier_entry': 'dynamic_verifier_v9',
         'fixture_file': 'fixtures/dynamic/v0.9/scenarios.json',
-        'profiles': ('full_v3_v9', 'full_v2_v9', 'full_v2_stuck_v9', 'full_v1_v9', 'pi_bare_v9'),    # the first that exists is the default
+        'profiles': ('full_v3_v9', 'full_v4_v9', 'full_v2_v9', 'full_v2_stuck_v9', 'full_v1_v9', 'pi_bare_v9'),    # the first that exists is the default
     },
 }
 AGENT_ENTRY = 'harness_managed_episode'       # the agent side of an episode; its import closure holds no world code (a test checks)
 MAX_DECISIONS_PER_DAY = 12
+PI_MAX_TOKENS = 16384                        # what Pi may ask for per reply; equals harness_managed_episode.OUTPUT_TOKENS (a test pins it)
 
 
 def lazy_imports(mods):
@@ -162,7 +163,8 @@ def build_task(version, fixture, out, with_pi_modules=True, profile=None, adviso
     (agent / 'first_prompt.txt').write_text('The plant is open. First observation:\n' + json.dumps(observation))
     (agent / 'builder_view.json').write_text(json.dumps(observation))
     (agent / 'profile.json').write_text(json.dumps({'profile': profile, 'fixture_id': alias, 'server_args': agent_server_args,
-                                                     'max_decisions': MAX_DECISIONS_PER_DAY * fixture['horizon_days']}, indent=1) + '\n')
+                                                     'max_decisions': MAX_DECISIONS_PER_DAY * fixture['horizon_days'],
+                                                     'max_tokens': PI_MAX_TOKENS}, indent=1) + '\n')
     for f in (TEMPLATE / 'agent_overlay').glob('*.*'):
         if f.is_file() and f.suffix in ('.py', '.sh'):
             _copy(f, agent / f.name)
