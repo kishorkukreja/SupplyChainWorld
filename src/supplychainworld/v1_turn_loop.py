@@ -1,7 +1,7 @@
 """The manager loop of the next harness version (spec docs/harness-next-version-spec.md, 4.3, 4.4 and 4.9). Plain code, no model call.
 
 One day is a run of turns. A turn is one prompt to the model with a menu of legal move kinds; the model may answer with ONE `propose_move`;
-the manager parses it (`harness_moves`), runs the fixed checks (`harness_precheck`), and only then plays it on the world through its own
+the manager parses it (`v1_moves`), runs the fixed checks (`harness_precheck`), and only then plays it on the world through its own
 connection. The model holds no tool that changes the world, so this loop is the only way the world moves.
 
 * A bad proposal is: unparsable, outside the menu, blocked by a check, refused by the world, no proposal, a cut reply, or a request cap hit.
@@ -19,7 +19,7 @@ import json
 from dataclasses import dataclass, field
 
 from . import harness_manager as hmg
-from . import harness_moves as mv
+from . import v1_moves as mv
 from . import harness_precheck as hp
 
 BAD_PER_DAY = 3                 # starting values, PROVISIONAL; reset from the small test before a plan is frozen
@@ -76,7 +76,7 @@ def turn_prompt(decision, view, menu, notes):
 
 
 class TurnLoop:
-    """Runs one episode. `decisions` is `harness_manager.load_decisions(...)`; `log` is a `harness_livelog.LogWriter`."""
+    """Runs one episode. `decisions` is `harness_manager.load_decisions(...)`; `log` is a `v1_livelog.LogWriter`."""
 
     def __init__(self, model, world, decisions, log, *, bad_per_day=BAD_PER_DAY, skip_info_decisions=True, on_check_fault=None):
         self.model, self.world, self.log = model, world, log
