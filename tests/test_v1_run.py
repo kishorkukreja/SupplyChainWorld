@@ -256,6 +256,8 @@ class TheCommittedTrialPlan(unittest.TestCase):
         import v1_plan_build
         import v1_run as script
         self.build, self.script = v1_plan_build, script
+        saved = dict(gate.PLAN_FILES)            # the gate's list is process-wide: leave it as found, whatever this test registers
+        self.addCleanup(lambda: (gate.PLAN_FILES.clear(), gate.PLAN_FILES.update(saved)))
 
     def committed(self):
         return sorted(gate.CHECK.glob('plan_v1_*.json'))
@@ -273,9 +275,14 @@ class TheCommittedTrialPlan(unittest.TestCase):
         plan = json.loads(self.committed()[-1].read_text())
         self.assertTrue(vp.bound_ok(plan), 'a v1 file changed after the newest plan was written: write the next plan with scripts/v1_plan_build.py and commit it alone')
 
-    def test_the_launch_script_knows_both_plans_refuses_standins_without_the_test_flag_and_adds_the_v1_file_check(self):
+    def test_registering_adds_only_plans_that_exist_so_no_other_test_meets_a_missing_file(self):
         self.script.register_plans()
-        self.assertIn('plan_v1_trial_1.json', gate.PLAN_FILES)
+        for name in gate.PLAN_FILES:
+            self.assertTrue((gate.CHECK / name).is_file(), name)
+
+    def test_the_launch_script_knows_the_committed_plans_refuses_standins_without_the_test_flag_and_adds_the_v1_file_check(self):
+        self.script.register_plans()
+        self.assertIn('plan_v1_trial_2.json', gate.PLAN_FILES)
         self.assertEqual(self.script.main(['--standin-urls', '{}'], env={}), 2)
         names = [c['name'] for c in self.script.v1_gate({}, PLAN)]
         self.assertIn('v1 files unchanged', names)

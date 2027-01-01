@@ -81,7 +81,7 @@
    "scripts/v1_harbor_episode.py": "19be5b868c7b72a469bee4f003daf958f45c27247d8c359b095cbd34c98d4d42",
    "scripts/v1_plan_build.py": "3d8613c2718a4851e9d3af6127c554cec29c53e450c6330b9ec6c423c9f19f07",
    "scripts/v1_rehearsal.py": "0ecaf47367ab48a8ce11b9c770b0fc9551822e3c71962a91f5a4ffe4497b3a68",
-   "scripts/v1_run.py": "3d6a113e755e3ea9986183bf1e32ddb6ab78f4b8c05f5254fd8c49788791c40a",
+   "scripts/v1_run.py": "c5e0f533d3b861fa9009b1938960e1e5e43d71f7f75b4692fdaab97652ad5e4c",
    "src/supplychainworld/pi_proposer_session.py": "6031289afbda3037b40b960ee2b7ffb0f7c14289445191ad2323cdd6d7e043e2",
    "src/supplychainworld/v1_analysis.py": "8378998f4623d5e8bce521700ccee1ae167c4195c0fd8d795f815c3bb31c2151",
    "src/supplychainworld/v1_cases.py": "af79835dc733e62c69e43e12d7d6268da499d84a76e06ba8f1787c73e91a3373",
@@ -151,7 +151,7 @@
    "s09-warned-delayed-10d": 60
   }
  },
- "plan_sha256": "a874729c07e71bea99599fd39c56355cd8e230e332196aaf33437f2cdd0be2db",
+ "plan_sha256": "28491f01e5dac94d992cdec16d1b1d8dea598451fd78ca0a18734498d121e28e",
  "probe_fixture": "s09-warned-delayed-10d",
  "purpose": "Measure the cost, requests and input size of each arm (descriptive only, no verdict). No claim about model ability or training value.",
  "queue": [
