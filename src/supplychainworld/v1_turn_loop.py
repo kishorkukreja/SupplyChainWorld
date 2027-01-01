@@ -78,15 +78,17 @@ def turn_prompt(decision, view, menu, notes):
 class TurnLoop:
     """Runs one episode. `decisions` is `harness_manager.load_decisions(...)`; `log` is a `v1_livelog.LogWriter`."""
 
-    def __init__(self, model, world, decisions, log, *, bad_per_day=BAD_PER_DAY, skip_info_decisions=True, on_check_fault=None):
-        self.model, self.world, self.log = model, world, log
+    def __init__(self, model, world, decisions, log, *, bad_per_day=BAD_PER_DAY, skip_info_decisions=True, on_check_fault=None, ledger=None):
+        self.model, self.world, self.log, self.ledger = model, world, log, ledger
+        self._turn_before, self._turn_move, self._turn_args, self._turn_reason = None, None, {}, ''
+        self._cached, self._dirty = None, True
         self.manager = hmg.Manager(decisions)
         self.decisions = {d['id']: d for d in decisions['decisions']}
         self.bad_per_day, self.skip_info = bad_per_day, skip_info_decisions
         self.on_check_fault = on_check_fault
         self.day = None
         self.bad_today = self.requests_today = self.turns_today = 0
-        self.stats = {'days': 0, 'turns': 0, 'plays': 0, 'bad': {}, 'fallback_days': [], 'model_requests': 0, 'check_faults': 0, 'blocked': 0}
+        self.stats = {'days': 0, 'turns': 0, 'plays': 0, 'bad': {}, 'fallback_days': [], 'model_requests': 0, 'check_faults': 0, 'blocked': 0, 'world_reads': 0}
         self.stop = None
 
     # ---- bookkeeping
@@ -94,7 +96,41 @@ class TurnLoop:
         self.day, self.bad_today, self.requests_today, self.turns_today = day, 0, 0, 0
         self.stats['days'] += 1
 
+    # ---- reading the world. The world accepts 12 calls a day other than advance_day, reads included (`attempt_limit`), so every manager read
+    # takes a call from the moves the model may make. The manager therefore reads once at the start and once after each accepted play, and the
+    # model's own reads are served from this copy (`read`), never from the world.
+    def _view(self):
+        if self._dirty or self._cached is None:
+            self._cached, self._dirty = self.world.view(), False
+            self.stats['world_reads'] += 1
+        return self._cached
+
+    def read(self, tool, arguments=None):
+        """What the model's read tools answer: the manager's copy of what the world shows, in the world's reply shape."""
+        view = self._view()
+        if tool == 'read_state':
+            return {'accepted': True, 'data': view}
+        if tool == 'read_recovery_offers':
+            return {'accepted': True, 'data': (view.get('rules') or {}).get('recovery_offers')}
+        if tool == 'read_scorecard':
+            return self.world.play('read_scorecard', {}) if _clock(view).get('phase') != 'action' else {'accepted': False, 'reason': 'the scorecard is available when the episode is complete'}
+        return {'accepted': False, 'reason': 'not a read tool'}
+
+    # ---- the run ledger (spec 4.13): written by this code from visible views only
+    def _ledger_start(self, view, prompt):
+        if self.ledger is not None and self.ledger.seq == 0:
+            goal = {'horizon_days': _clock(view).get('horizon_days'), 'rules': view.get('rules'), 'lateness_cost': view.get('lateness_cost')}
+            self.ledger.goal(goal, prompt)
+            self.ledger.start(view)
+
+    def _ledger_turn(self, turn, outcome, reason='', block=None, fallback=None):
+        if self.ledger is not None and self._turn_before is not None:
+            self.ledger.transition(day=self.day, turn=turn, move=self._turn_move, before=self._turn_before, after=self._view(), outcome=outcome, move_args=self._turn_args,
+                                   world_reason=reason, block=block, fallback=fallback, model_reason=self._turn_reason)
+
     def _bad(self, code, detail, turn):
+        outcome = {mv.BLOCKED: 'blocked', WORLD_REFUSED: 'refused'}.get(code, 'bad_proposal')
+        self._ledger_turn(turn, outcome, detail, block={'rule': code, 'reason': _note(detail)} if outcome == 'blocked' else None)
         self.bad_today += 1
         self.stats['bad'][code] = self.stats['bad'].get(code, 0) + 1
         self.log.emit('bad_proposal', self.day, turn, {'code': code, 'detail': _note(detail), 'bad_today': self.bad_today})
@@ -105,6 +141,8 @@ class TurnLoop:
         aid = args['action_id']
         self.log.emit('play_intent', self.day, turn, {'tool': tool, 'arguments': {k: v for k, v in args.items() if k != 'action_id'}}, action_id=aid)
         reply = self.world.play(tool, args)
+        if isinstance(reply, dict) and reply.get('accepted') is True:
+            self._dirty = True          # the state changed: the next read refreshes the copy
         accepted = isinstance(reply, dict) and reply.get('accepted') is True
         reason = '' if accepted else _note((reply or {}).get('reason', '') if isinstance(reply, dict) else 'no answer')
         self.log.emit('play_result', self.day, turn, {'accepted': accepted, 'reason': reason}, action_id=aid)
@@ -122,6 +160,8 @@ class TurnLoop:
             self.stats['turns'] += 1
             self.log.emit('turn_start', self.day, turn, {'decision': d['id'], 'menu': sorted(menu)})
             request = TurnRequest(self.day, turn, d['id'], menu, turn_prompt(d, view, menu, notes), view)
+            self._ledger_start(view, request.prompt)
+            self._turn_before, self._turn_move, self._turn_args, self._turn_reason = view, None, {}, ''
             reply = self.model.ask(request)
             self.requests_today += reply.requests
             self.stats['model_requests'] += reply.requests
@@ -136,6 +176,7 @@ class TurnLoop:
             if isinstance(parsed, mv.BadProposal):
                 notes = [self._bad(parsed.code, parsed.detail, turn)]
                 continue
+            self._turn_move, self._turn_args, self._turn_reason = parsed.move.kind, _move_args(parsed.move), parsed.reason
             bad = mv.in_menu(parsed.move, menu)
             self.log.emit('proposal', self.day, turn, {'move': parsed.move.kind, 'arguments': _move_args(parsed.move),
                                                        'reason_model_written': parsed.reason})
@@ -144,9 +185,10 @@ class TurnLoop:
                 continue
             move = parsed.move
             if move.kind == 'pass':
+                self._ledger_turn(turn, 'pass')
                 return False
             tool, args = mv.to_world_call(move, 'v1-d%s-t%d' % (self.day, turn))
-            view = self.world.view()
+            view = self._view()
             block = hp.check_action(view, tool, args, self._fault)
             self.log.emit('check_result', self.day, turn, {'passed': block is None})
             if block is not None:
@@ -157,9 +199,10 @@ class TurnLoop:
             result = self._play(tool, args, turn)
             if not (isinstance(result, dict) and result.get('accepted') is True):
                 notes = [self._bad(WORLD_REFUSED, 'the world refused: %s' % _note((result or {}).get('reason', '') if isinstance(result, dict) else ''), turn)]
-                view = self.world.view()
+                view = self._view()
                 continue
-            view = self.world.view()
+            view = self._view()
+            self._ledger_turn(turn, 'played')
             if move.kind == 'end_day':
                 return True
             if move.kind == 'buy' and (buys := buys + 1) < MAX_BUYS_PER_DECISION:
@@ -180,8 +223,12 @@ class TurnLoop:
         self.stats['turns'] += 1
         self.stats['fallback_days'].append(self.day)
         self.log.emit('fallback', self.day, turn, {'why': why, 'bad_today': self.bad_today})
+        before = self._view()
+        self._ledger_start(before, '')
+        self._turn_before, self._turn_move, self._turn_args, self._turn_reason = before, 'end_day', {}, ''
         tool, args = mv.to_world_call(mv.EndDay(), 'v1-d%s-fb' % self.day)
         self._play(tool, args, turn)
+        self._ledger_turn(turn, 'fallback', fallback={'why': why})
 
     # ---- the episode
     def run(self):
@@ -190,7 +237,7 @@ class TurnLoop:
         guard = 0
         while True:
             guard += 1
-            view = self.world.view()
+            view = self._view()
             if _clock(view).get('phase') != 'action':
                 self.stop = 'complete'
                 break
@@ -213,7 +260,7 @@ class TurnLoop:
                     self.manager.note_decision_done(d, view)
                     continue
                 closed = self._decide(d, view)
-                view = self.world.view()
+                view = self._view()
                 self.manager.note_decision_done(d, view)
                 if _clock(view).get('phase') != 'action':
                     closed = True
@@ -221,6 +268,8 @@ class TurnLoop:
                 self._fallback('bad proposals' if self.bad_today >= self.bad_per_day else 'no legal move closed the day')
             self.log.emit('day_end', self.day, self.turns_today, {'bad_today': self.bad_today, 'requests_today': self.requests_today})
         self.log.emit('stop', self.day, self.turns_today, {'why': self.stop})
+        if self.ledger is not None:
+            self.ledger.end(self.stop)
         return self.summary()
 
     def summary(self):
