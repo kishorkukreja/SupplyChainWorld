@@ -32,6 +32,7 @@
  "started": {
   "deepseekv4.1-flash-1214|s09-alt-cheaper-10d|1|episode|full_v3": 1,
   "deepseekv4.1-flash-1214|s09-alt-cheaper-10d|1|episode|pi_bare": 1,
+  "deepseekv4.1-flash-1214|s09-alt-cheaper-10d|2|episode|full_v3": 1,
   "deepseekv4.1-flash-1214|s09-multitier-cancel-10d|1|episode|full_v3": 1,
   "deepseekv4.1-flash-1214|s09-multitier-cancel-10d|1|episode|pi_bare": 1,
   "deepseekv4.1-flash-1214|s09-multitier-cancel-10d|2|episode|full_v3": 1,
