@@ -242,3 +242,26 @@ class Fuzz(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class WorldCallBudget(unittest.TestCase):
+    """The world accepts 12 calls a day other than advance_day, reads included. The manager must not spend the model's moves on its own reads."""
+
+    def test_reads_are_one_per_play_plus_one_per_day_and_no_attempt_limit_is_hit(self):
+        for fixture in ('s09-sudden-5d', 's09-warned-delayed-10d', 's09-multitier-cancel-10d'):
+            summary, port, sink, out = run(Policy(), fixture)
+            self.assertLessEqual(summary['world_reads'], summary['plays'] + 1, fixture)
+            self.assertNotIn('attempt_limit', json.dumps(sink.lines), fixture)
+            self.assertIsInstance(graded(out, fixture), dict)
+
+    def test_the_model_reads_come_from_the_copy(self):
+        session, port, out = world()
+        calls = []
+        orig = port.play
+        port.play = lambda tool, args: calls.append(tool) or orig(tool, args)
+        loop = tl.TurnLoop(Policy(), port, DECISIONS, ll.LogWriter(ll.MemorySink()))
+        for _ in range(30):
+            self.assertTrue(loop.read('read_state')['accepted'])
+            loop.read('read_recovery_offers')
+        self.assertEqual(calls, [])
+        self.assertEqual(loop.stats['world_reads'], 1)

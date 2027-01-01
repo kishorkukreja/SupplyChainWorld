@@ -60,10 +60,15 @@ def drive(policy, fixture='s09-sudden-5d'):
     session = w9.WorldSessionV9(w9.fixture_by_id(fixture), out)
     port = CountingPort(session)
     inbox, sink = wp.Inbox(), ll.MemorySink()
-    with hs.StandinServer(policy=policy) as srv, wp.BridgeServer(port, inbox, uuid.uuid4().hex) as bridge:
+    holder = {}
+
+    class Reader:       # the model's reads come from the manager's copy, never from the world (the world counts every call against the day's limit)
+        def play(self, tool, args):
+            return holder['loop'].read(tool, args)
+    with hs.StandinServer(policy=policy) as srv, wp.BridgeServer(Reader(), inbox, uuid.uuid4().hex) as bridge:
         with ps.ProposerPiSession(base_url=srv.base_url, model_id=hs.MODEL_ID, bridge_addr=bridge.address, bridge_token=bridge.token,
                                   workdir=tempfile.mkdtemp(prefix='scw-prop-pi-'), timeout=120) as pi:
-            loop = tl.TurnLoop(ps.PiModelPort(pi, inbox), port, DECISIONS, ll.LogWriter(sink))
+            loop = holder['loop'] = tl.TurnLoop(ps.PiModelPort(pi, inbox), port, DECISIONS, ll.LogWriter(sink))
             summary = loop.run()
             config_tools = {t['name'] for t in pi.config['tools']}
         session._write_episode()
