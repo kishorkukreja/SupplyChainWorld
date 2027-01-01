@@ -20,6 +20,7 @@ import uuid
 from pathlib import Path
 
 from . import episode_grade as eg
+from . import harness_bare_check as bc
 from . import harness_manager as hmg
 from . import pi_proposer_session as ps
 from . import v1_ledger as lg
@@ -49,8 +50,14 @@ class _Reader:
         return self.loop.read(tool, args)
 
 
-def run_episode(fixture_id, profile, *, base_url, model_id, out_dir=None, advisor=None, pi_timeout=120):
+def request_cap(fixture_id):
+    """One per-episode request cap for every arm: the basic arm's (6 a day times the game's days, as in harness_bare_check), so limits cannot differ between arms."""
+    return bc.REQUESTS_PER_DAY * w9.fixture_by_id(fixture_id)['horizon_days']
+
+
+def run_episode(fixture_id, profile, *, base_url, model_id, out_dir=None, advisor=None, pi_timeout=120, max_requests='default'):
     """Runs one episode and returns its summary dict (also written to `out_dir/v1/summary.json`)."""
+    max_requests = request_cap(fixture_id) if max_requests == 'default' else max_requests
     if profile not in PROFILES:
         raise ValueError('unknown profile %r' % (profile,))
     opts = PROFILES[profile]
@@ -70,9 +77,9 @@ def run_episode(fixture_id, profile, *, base_url, model_id, out_dir=None, adviso
     ledger = lg.LedgerWriter(ledger_sink)
     with wp.BridgeServer(reader, inbox, uuid.uuid4().hex) as bridge:
         with ps.ProposerPiSession(base_url=base_url, model_id=model_id, bridge_addr=bridge.address, bridge_token=bridge.token,
-                                  workdir=str(vdir / 'pi'), session_dir=str(vdir / 'pi_sessions'), timeout=pi_timeout) as pi:
+                                  workdir=str(vdir / 'pi'), session_dir=str(vdir / 'pi_sessions'), timeout=pi_timeout, max_tokens=hmg.STEPWISE_MAX_TOKENS) as pi:
             loop = tl.TurnLoop(ps.PiModelPort(pi, inbox), port, hmg.load_decisions(DECISIONS), log, ledger=ledger,
-                               plan_gate=opts['plan_gate'], advisor=advisor if opts['advisor'] else None, preview=opts['preview'],
+                               plan_gate=opts['plan_gate'], advisor=advisor if opts['advisor'] else None, preview=opts['preview'], max_requests=max_requests,
                                skills=hmg.load_skills() if opts['skills'] else None, calculators=opts['calculators'])
             reader.loop = loop
             stats = loop.run()
