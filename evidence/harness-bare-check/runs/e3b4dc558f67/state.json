@@ -16,7 +16,8 @@
  "started": {
   "nvidia/nemotron-3-ultra-550b-a55b:free|s09-sudden-5d|0|probe|pi_bare": 1,
   "nvidia/nemotron-3-ultra-550b-a55b:free|s09-sudden-5d|1|episode|full_v3": 1,
-  "nvidia/nemotron-3-ultra-550b-a55b:free|s09-sudden-5d|1|episode|pi_bare": 1
+  "nvidia/nemotron-3-ultra-550b-a55b:free|s09-sudden-5d|1|episode|pi_bare": 1,
+  "nvidia/nemotron-3-ultra-550b-a55b:free|s09-warned-delayed-10d|1|episode|pi_bare": 1
  },
  "status": "active",
  "translated_models": []
