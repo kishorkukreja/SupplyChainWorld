@@ -17,6 +17,7 @@ from pathlib import Path
 import support  # noqa: F401
 from supplychainworld import episode_grade as eg
 from supplychainworld import harness_standin as hs
+from supplychainworld import v1_cases as vcases
 from supplychainworld import v1_container as vc
 from supplychainworld import v1_livelog as ll
 from supplychainworld import v1_ledger as lg
@@ -35,11 +36,11 @@ FIXTURE = 's09-warned-delayed-10d'
 class FakeDaemon:
     """What the root world daemon does, in a temp folder: one world server child for the whole episode, lines bridged to a unix socket."""
 
-    def __init__(self, fixture_id, world_dir):
+    def __init__(self, fixture_id, world_dir, module='supplychainworld.world_mcp_v9'):
         self.dir = tempfile.mkdtemp(prefix='scw-d-')
         self.path = os.path.join(self.dir, 'mcp.sock')
         env = dict(os.environ, PYTHONPATH=str(ROOT / 'src'))
-        self.proc = subprocess.Popen([sys.executable, '-m', 'supplychainworld.world_mcp_v9', '--fixture', fixture_id, '--dir', str(world_dir)],
+        self.proc = subprocess.Popen([sys.executable, '-m', module, '--fixture', fixture_id, '--dir', str(world_dir)],
                                      stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, encoding='utf-8', env=env)
         self.lock, self.conn_w = threading.Lock(), [None]
         self.srv = socket.socket(socket.AF_UNIX)
@@ -95,10 +96,11 @@ def advice_or_reading(req):
 
 
 def play(profile, fixture=FIXTURE, policy=reading_policy, max_requests=None, advisor_model=None):
+    module = 'supplychainworld.world_mcp_v9x' if fixture == 's09-alt-cheaper-winnable-10d' else 'supplychainworld.world_mcp_v9'
     world = Path(tempfile.mkdtemp(prefix='scw-w-'))
     logs = Path(tempfile.mkdtemp(prefix='scw-l-'))
     work = Path(tempfile.mkdtemp(prefix='scw-k-'))
-    daemon = FakeDaemon(fixture, world)
+    daemon = FakeDaemon(fixture, world, module)
     try:
         with hs.StandinServer(policy=policy) as srv:
             spec = {'profile': profile, 'fixture_id': 'case-alias', 'max_requests': max_requests, 'advisor_model': advisor_model}
@@ -169,6 +171,14 @@ class InsideTheContainerShape(unittest.TestCase):
         self.assertEqual(s['live_log_problems'] + s['ledger_problems'] + s['audit_problems'], [])
         self.assertEqual(sum(1 for r in requests if not r['body'].get('tools')), s['stats']['advisor_calls'])      # each adviser call is one tool-less request on the model route
 
+    def test_the_replacement_case_plays_to_the_end_and_grades_through_the_wider_lookup(self):
+        self.addCleanup(vcases.uninstall)
+        vcases.install()
+        s, world, logs, work, requests = play('planned_v9', fixture='s09-alt-cheaper-winnable-10d')
+        self.assertEqual(s['stats']['stop'], 'complete')
+        grade = eg.grade_episode('s09-alt-cheaper-winnable-10d', world / 'episode.json')
+        self.assertTrue(grade['completed'])
+
     def test_a_profile_that_needs_an_adviser_refuses_without_one(self):
         with self.assertRaises(ValueError):
             play('full_v5_v9', advisor_model=None)
@@ -182,7 +192,7 @@ class TheTask(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.out = Path(tempfile.mkdtemp(prefix='scw-t-'))
-        fixture = next(f for f in build.fixtures('v09') if f['fixture_id'] == FIXTURE)
+        fixture = vcases.fixture_by_id(FIXTURE)
         cls.task = v1b.build_v1_task(fixture, cls.out, 'full_v5_v9', 'glm5.3', with_pi_modules=False)
 
     @classmethod
@@ -210,8 +220,18 @@ class TheTask(unittest.TestCase):
             if p.is_file() and p.suffix in ('.py', '.json', '.txt'):
                 self.assertNotIn(FIXTURE, p.read_text(errors='replace'), str(p))
 
+    def test_the_replacement_case_and_the_basic_arm_build_with_the_wider_server(self):
+        out = Path(tempfile.mkdtemp(prefix='scw-t2-'))
+        for profile in ('pi_bare_v9', 'onestep_v9'):
+            task = v1b.build_v1_task(vcases.fixture_by_id('s09-alt-cheaper-winnable-10d'), out / profile, profile, with_pi_modules=False)
+            opts = json.loads((task / 'environment' / 'world' / 'options.json').read_text())
+            self.assertEqual(opts['server_args'][:2], ['-m', 'supplychainworld.world_mcp_v9x'])
+            self.assertTrue((task / 'environment' / 'world' / 'fixtures' / 'dynamic' / 'v0.9-replacement' / 'cases.json').exists())
+            self.assertEqual((task / 'environment' / 'agent' / 'run_v1_episode.py').exists(), profile != 'pi_bare_v9')
+        shutil.rmtree(out, ignore_errors=True)
+
     def test_a_bad_profile_or_adviser_is_refused_before_a_task_is_built(self):
-        fixture = next(f for f in build.fixtures('v09') if f['fixture_id'] == FIXTURE)
+        fixture = vcases.fixture_by_id(FIXTURE)
         for profile, adv in (('nope_v9', None), ('full_v5_v9', None), ('planned_v9', 'glm5.3')):
             with self.assertRaises(ValueError):
                 v1b.build_v1_task(fixture, self.out / 'x', profile, adv, with_pi_modules=False)

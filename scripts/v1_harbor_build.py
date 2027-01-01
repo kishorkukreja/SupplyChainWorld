@@ -20,17 +20,36 @@ OLD_COMMAND = 'run_pi_episode.py'
 NEW_COMMAND = 'run_v1_episode.py'
 
 
+def _wider_cases(task, fixture):
+    """A replacement case is not in the v0.9 file the old world server reads: serve it with the v9x server (same server, wider lookup) and ship its fixture file."""
+    from supplychainworld import v1_cases as vcases
+    if fixture['fixture_id'] not in vcases.extra_ids():
+        return
+    world = task / 'environment' / 'world'
+    for mod in sorted(set(build.closure('world_mcp_v9x')) | {'v1_cases'}):
+        if not (world / 'src' / 'supplychainworld' / (mod + '.py')).exists():
+            build._copy(build.SRC / (mod + '.py'), world / 'src' / 'supplychainworld' / (mod + '.py'))
+    build._copy(ROOT / vcases.EXTRA_FILE, world / vcases.EXTRA_FILE)
+    opts = json.loads((world / 'options.json').read_text())
+    opts['server_args'] = ['-m', 'supplychainworld.world_mcp_v9x'] + opts['server_args'][2:]
+    (world / 'options.json').write_text(json.dumps(opts, indent=1) + '\n')
+
+
 def build_v1_task(fixture, out, profile, advisor_model=None, with_pi_modules=True):
     sys.path.insert(0, str(ROOT / 'src'))
     from supplychainworld import v1_episode as ep
     from supplychainworld import v1_play as vp
-    if profile not in vp.PROFILES:
+    basic = profile == WORLD_PROFILE          # the basic arm: the old agent side unchanged, only the case lookup is wider
+    if not basic and profile not in vp.PROFILES:
         raise ValueError('unknown v1 profile %r (one of %s)' % (profile, ', '.join(sorted(vp.PROFILES))))
-    if vp.PROFILES[profile]['advisor'] and not advisor_model:
+    if not basic and vp.PROFILES[profile]['advisor'] and not advisor_model:
         raise ValueError('the profile %s needs an adviser model' % profile)
-    if advisor_model and not vp.PROFILES[profile]['advisor']:
+    if advisor_model and (basic or not vp.PROFILES[profile]['advisor']):
         raise ValueError('the profile %s takes no adviser' % profile)
     task = build.build_task('v09', fixture, out, with_pi_modules, WORLD_PROFILE, None)
+    _wider_cases(task, fixture)
+    if basic:
+        return task
     agent = task / 'environment' / 'agent'
     for mod in sorted(build.lazy_imports(set(build.closure(ENTRY)))):
         build._copy(build.SRC / (mod + '.py'), agent / 'src' / 'supplychainworld' / (mod + '.py'))
@@ -54,7 +73,9 @@ def main(argv=None):
     ap.add_argument('--advisor-model')
     ap.add_argument('--out', required=True)
     a = ap.parse_args(argv)
-    fixture = next(f for f in build.fixtures('v09') if f['fixture_id'] == a.fixture)
+    from supplychainworld import v1_cases as vcases
+    sys.path.insert(0, str(ROOT / 'src'))
+    fixture = vcases.fixture_by_id(a.fixture)
     print(build_v1_task(fixture, a.out, a.profile, a.advisor_model))
 
 

@@ -22,6 +22,7 @@ from . import episode_grade as eg
 from . import harness_bare_check as bc
 from . import v1_ledger as lg
 from . import v1_livelog as ll
+from . import v1_cases as vc
 from . import v1_play as vp
 from . import v1_turn_loop as tl
 from . import world_mcp_v9 as w9
@@ -31,11 +32,12 @@ play_game = vp.play_game
 
 def request_cap(fixture_id):
     """One per-episode request cap for every arm: the basic arm's (6 a day times the game's days, as in harness_bare_check), so limits cannot differ between arms."""
-    return bc.REQUESTS_PER_DAY * w9.fixture_by_id(fixture_id)['horizon_days']
+    return bc.REQUESTS_PER_DAY * vc.fixture_by_id(fixture_id)['horizon_days']
 
 
 
 def run_episode(fixture_id, profile, *, base_url, model_id, out_dir=None, advisor=None, pi_timeout=120, max_requests='default', api_key=None):
+    vc.install()      # the grader and the world look cases up through world_mcp_v9; this makes them see the replacement case too
     """Runs one episode and returns its summary dict (also written to `out_dir/v1/summary.json`)."""
     max_requests = request_cap(fixture_id) if max_requests == 'default' else max_requests
     if profile not in vp.PROFILES:
@@ -48,7 +50,7 @@ def run_episode(fixture_id, profile, *, base_url, model_id, out_dir=None, adviso
     out = Path(out_dir or tempfile.mkdtemp(prefix='scw-v1-'))
     vdir = out / 'v1'
     vdir.mkdir(parents=True, exist_ok=True)
-    fixture = w9.fixture_by_id(fixture_id)
+    fixture = vc.fixture_by_id(fixture_id)
     session = w9.WorldSessionV9(fixture, str(out))
     stats, record, log_sink, ledger_sink = vp.play_game(profile, tl.SessionPort(session), base_url=base_url, model_id=model_id, vdir=vdir, advisor=advisor,
                                                       pi_timeout=pi_timeout, max_requests=max_requests, api_key=api_key)

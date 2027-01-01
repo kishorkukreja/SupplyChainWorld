@@ -3,7 +3,7 @@
 
 The v1 twin of `harbor_pi_episode.run_episode` (which is left as it is): the same caller-owned shim, the same unix-socket bridge, the same collection
 of the verdict and the world's record, but the task comes from `v1_harbor_build.build_v1_task`. The basic arm (profile pi_bare_v9) is not a v1 profile:
-it is delegated to the old function unchanged, so all three arms run through the same container, daemon, relay and checker."""
+it is built by the same builder with the old agent side unchanged, so all three arms run through the same container, daemon, relay and checker."""
 import json
 import os
 import shutil
@@ -25,14 +25,13 @@ from supplychainworld import v1_play as vp  # noqa: E402
 
 
 def run_episode(fixture_id, profile, model_id, port, token, out=None, timeout_sec=1200, world_version='v09', harbor=None, advisor_model=None):
-    if profile not in vp.PROFILES:
-        return old.run_episode(fixture_id, profile, model_id, port, token, out, timeout_sec, world_version, harbor, advisor_model)
+    if profile not in vp.PROFILES and profile != v1b.WORLD_PROFILE:
+        raise ValueError('unknown profile %r' % (profile,))
     harbor = harbor or os.environ.get('SCW_HARBOR_BIN') or shutil.which('harbor')
     if not harbor:
         raise RuntimeError('harbor command not found (set SCW_HARBOR_BIN)')
-    fixture = next((f for f in build.fixtures('v09') if f['fixture_id'] == fixture_id), None)
-    if fixture is None:
-        raise ValueError('no such fixture: %s' % fixture_id)
+    from supplychainworld import v1_cases as vcases
+    fixture = vcases.fixture_by_id(fixture_id)
     out = Path(out or tempfile.mkdtemp(prefix='scw-v1-harbor-'))
     sock = out / 'sock'
     sock.mkdir(parents=True, exist_ok=True)

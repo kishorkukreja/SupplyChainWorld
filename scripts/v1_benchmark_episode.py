@@ -27,6 +27,7 @@ from supplychainworld import harness_managed_episode as hme  # noqa: E402
 from supplychainworld import harness_model_shim as hm  # noqa: E402
 from supplychainworld import harness_sarvam_total as sat  # noqa: E402
 from supplychainworld import sarvam_prices_advisor as sap  # noqa: E402
+from supplychainworld import v1_cases as vcases  # noqa: E402
 from supplychainworld import v1_episode as ep  # noqa: E402
 from supplychainworld import world_mcp_v9 as w9  # noqa: E402
 
@@ -55,7 +56,8 @@ def run_arm_episode(arm, fixture_id, model, provider, *, transports, keys, workd
         raise bc.BareCheckError('%s on %s is not one of the models of a committed plan' % (model, provider))
     if advisor_model and 'sarvam' not in transports:
         raise bc.BareCheckError('the full arm asks the adviser on Sarvam and there is no Sarvam route; refusing before any request')
-    fixture = w9.fixture_by_id(fixture_id)
+    vcases.install()
+    fixture = vcases.fixture_by_id(fixture_id)
     folder = str(Path(workdir).resolve()).lower()
     named = [x for x in (fixture_id, model, model.split('/')[-1], 'scw', 'supplychain', 'sarvam', 'oracle', 'manager', 'benchmark', 'v1', 'full', 'basic', 'onestep')
              if x and x.lower() in folder]
