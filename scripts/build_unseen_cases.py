@@ -63,8 +63,8 @@ def main(argv=None):
         else:
             spec = json.loads(Path(_outside_repo(args.spec)).read_text())
         fixtures = []
-        for name in ('scenarios.json', 'replacement-cases.json'):
-            fixtures += json.loads((ROOT / 'fixtures/dynamic/v0.9' / name).read_text())['fixtures']
+        for rel in ('v0.9/scenarios.json', 'v0.9-replacement/cases.json'):
+            fixtures += json.loads((ROOT / 'fixtures/dynamic' / rel).read_text())['fixtures']
         sigs = u.public_signatures(fixtures)
         cases, answers, stats = u.build_set(spec, seed, public_sigs=sigs)
         u.write_private(store, cases, answers, spec)

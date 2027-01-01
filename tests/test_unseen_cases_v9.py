@@ -27,7 +27,7 @@ from support.unseen_demo_spec import demo_spec
 ROOT = Path(__file__).resolve().parents[1]
 SEED = 'throwaway-test-seed-0123456789'
 PUBLIC = json.loads((ROOT / 'fixtures/dynamic/v0.9/scenarios.json').read_text())['fixtures']
-REPLACEMENT = json.loads((ROOT / 'fixtures/dynamic/v0.9/replacement-cases.json').read_text())['fixtures']
+REPLACEMENT = json.loads((ROOT / 'fixtures/dynamic/v0.9-replacement/cases.json').read_text())['fixtures']
 SIGS = u.public_signatures(PUBLIC + REPLACEMENT)
 _BUILT = {}
 

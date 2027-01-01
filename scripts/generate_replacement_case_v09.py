@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Regenerate fixtures/dynamic/v0.9/replacement-cases.json: a winnable replacement for s09-alt-cheaper-10d.
+"""Regenerate fixtures/dynamic/v0.9-replacement/cases.json: a winnable replacement for s09-alt-cheaper-10d.
 
 WHY. s09-alt-cheaper-10d cannot be won: the alternate supplier's earliest lot arrives on day 3, the only order is due on
 day 3 and capacity is 4 a day, so at best 8 of 12 units are on time (shown by exhaustive search in
@@ -21,7 +21,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / 'fixtures/dynamic/v0.9/scenarios.json'
-OUT = ROOT / 'fixtures/dynamic/v0.9/replacement-cases.json'
+OUT = ROOT / 'fixtures/dynamic/v0.9-replacement/cases.json'
 LABEL_EXCLUDES = ('scenario_id', 'delay_outcome', 'delayed_arrival_day', 'schema_version', 'runtime_version')
 OLD_ID, NEW_ID = 's09-alt-cheaper-10d', 's09-alt-cheaper-winnable-10d'
 
@@ -50,9 +50,9 @@ def main():
     text = json.dumps(build(), indent=1) + '\n'
     if '--check' in sys.argv:
         if not OUT.exists() or OUT.read_text() != text:
-            print('replacement-cases.json differs from the generator output', file=sys.stderr)
+            print('cases.json differs from the generator output', file=sys.stderr)
             return 1
-        print('replacement-cases.json matches the generator output')
+        print('cases.json matches the generator output')
         return 0
     OUT.write_text(text)
     print(f'wrote {OUT}')
