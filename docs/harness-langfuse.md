@@ -27,3 +27,7 @@ Status: ON by default since 2027-01-01 (Kish: all traces go to Langfuse by defau
 - Pi session logs are copied by `scripts/harness_bare_run.py` to the git-ignored `evidence/harness-bare-check/diagnostics/` on the machine that ran. They are not committed and not kept for the NVIDIA route. A run can be exported only on a machine that still has them; an episode with no log is reported, not guessed. Logs from a restarted run are matched by model, kind, fixture and repeat to the latest unused log that started before the row was written.
 - Sent after the run, so Langfuse timestamps are export time; real latency is in each generation's metadata.
 - The step's INR is on the root and as a score, not per generation (the run row's per-request log holds tokens and latency only).
+
+## Install
+
+`langfuse` is pinned in the base dependencies of `pyproject.toml` (`pip install -e .` is enough). `scripts/run_traced.py` prints a `LANGFUSE WARNING` before the run if the switch is off, keys are missing or the package is absent, and the run's last line then says NOTHING SENT with the reason.

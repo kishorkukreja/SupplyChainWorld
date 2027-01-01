@@ -16,6 +16,7 @@ sys.path.insert(0, str(ROOT / 'src'))
 sys.path.insert(0, str(ROOT / 'scripts'))
 
 from supplychainworld import langfuse_run_export as lre  # noqa: E402
+from supplychainworld import tracing_v3 as t3  # noqa: E402
 
 CHECK = ROOT / 'evidence' / 'harness-bare-check'
 
@@ -33,6 +34,14 @@ def main(argv=None):
         print('usage: run_traced.py SCRIPT [args...]')
         return 2
     script, args = argv[0], argv[1:]
+    st = t3.tracing_status()
+    if st['state'] != 'on':
+        print('LANGFUSE WARNING before the run: tracing is %s%s; this run will NOT be traced' % (st['state'], (' (missing ' + ', '.join(st['missing']) + ')') if st['missing'] else ''))
+    else:
+        try:
+            import langfuse  # noqa: F401
+        except ImportError:
+            print('LANGFUSE WARNING before the run: the langfuse package is not installed (pip install -e .); this run will NOT be traced')
     since, code = time.time(), 0
     sys.argv = [script] + args
     try:

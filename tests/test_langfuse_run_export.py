@@ -123,6 +123,22 @@ class Run(unittest.TestCase):
             self.assertNotIn('SECRETVALUE', (diag / 'langfuse_export_r1.json').read_text())
 
 
+class MissingPackage(unittest.TestCase):
+    def test_a_missing_langfuse_package_is_a_clear_not_sent_line_and_the_dependency_is_pinned(self):
+        import sys
+        from unittest import mock
+        with tempfile.TemporaryDirectory() as d:
+            run_dir, diag = make_run(d, [row()])
+            with mock.patch.dict(sys.modules, {'langfuse': None}):
+                rep = hlr.export_run(run_dir, diag, 'r1', env=KEYS)
+        self.assertTrue(rep['headline'].startswith('LANGFUSE: NOTHING SENT'))
+        self.assertIn('langfuse package is not installed', rep['headline'])
+        self.assertEqual(rep['untraced'], 1)
+        text = (Path(__file__).resolve().parents[1] / 'pyproject.toml').read_text()
+        base = text.split('[project.optional-dependencies]')[0]
+        self.assertIn('langfuse==', base)                        # in the base install, so a fresh container can send
+
+
 class Wrapper(unittest.TestCase):
     def test_the_wrapper_keeps_the_scripts_exit_code_and_says_when_nothing_was_sent(self):
         import subprocess
