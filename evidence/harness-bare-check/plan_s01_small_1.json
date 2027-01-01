@@ -79,7 +79,7 @@
    "scripts/harness_benchmark_episode.py": "294192a1bdff49278ce570d8b22080aa0b371a441b0820266635fc0a9b685818",
    "scripts/harness_benchmark_plan.py": "b46bb98231508693a073be4eb45697d1b52cc75e0442458dccbb134a2ba94711",
    "scripts/harness_benchmark_run.py": "4c91337a11078332a3a2f867bade2c2c98aabb9b46c764310c86cc4ae2856e18",
-   "scripts/harness_benchmark_small_plan.py": "1e370901fc6407f3252f4993e276b0f1e64f8a2ac777a1e2b360da23ec2360bd",
+   "scripts/harness_benchmark_small_plan.py": "5fcf98dfa5db5098de7d60d1e96b0f664f669e566ca250fbf43fe0420aaec80e",
    "src/supplychainworld/advisor_shim_client.py": "2627ac5e3a968a80909e7b3b304d462b575c34ef9eade0e4af540c096107f307",
    "src/supplychainworld/agent_runner_v7.py": "65afd324eba3a8231f522b2288eb8342f7e485fcdd747194a69ebf19312cd9d0",
    "src/supplychainworld/agent_runner_v8.py": "b7fd6d77e1768ffcd0672723fc0f1b5d8a95f58c5af7e4389f8b3e9d5cba31d1",
@@ -188,7 +188,7 @@
  "inputs": {
   "dry_run_sha256": "63ffb94a8e4a071f8c125683312ab655e35d0374a28cdea1fa737e2d35899390",
   "eval19_5_reference_sha256": "28635ed864448a1a416df81b674742ab12921453c688313b9eaa92617e7ded7b",
-  "owner_go": "decision of 2027-01-01 17:56 UTC (relayed): merge PR 173, then this small test, about INR 120 to 170, at most about INR 250"
+  "owner_yes": "decision of 2027-01-01 17:56 UTC (relayed): merge PR 173, then this small test, about INR 120 to 170, at most about INR 250"
  },
  "models": [
   {
@@ -216,7 +216,7 @@
    "s09-warned-no-delay-10d": 60
   }
  },
- "plan_sha256": "5fe9188baf3cf6067b6d12977dd4585314e97e18a1a86556100028574c275002",
+ "plan_sha256": "c22680a5436d6f59f8b58ff8b5910f39f2423a8ffa748d8026ecf2feb342a033",
  "probe_fixture": "s09-sudden-5d",
  "profile_order": [
   "pi_bare",

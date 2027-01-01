@@ -70,7 +70,7 @@ def build(ledger_total=None):
                                                            'price_table_sha256': bp.sap.price_table_hash(), 'price_table_file': 'src/supplychainworld/sarvam_prices_advisor.py'},
                              extra_inputs={'eval19_5_reference_sha256': bp.sha('evidence/harness-bare-check/eval19_5_reference.json'),
                                            'dry_run_sha256': bp.sha('evidence/harness-bare-check/dry_run.json'),
-                                           'owner_go': 'decision of 2027-01-01 17:56 UTC (relayed): merge PR 173, then this small test, about INR 120 to 170, at most about INR 250'},
+                                           'owner_yes': 'decision of 2027-01-01 17:56 UTC (relayed): merge PR 173, then this small test, about INR 120 to 170, at most about INR 250'},
                              models=ms, repeats=REPEATS)
     finally:
         hb.FULL_COST_FACTOR = old
