@@ -78,6 +78,10 @@ class Inbox:
             self._args = {'value': arguments}
             return {'received': True, 'note': 'received; the manager will check and play it, and this turn is finished'}
 
+    def has_proposal(self):
+        with self._lock:
+            return self._args is not None
+
     def take(self):
         """(has_proposal, arguments) and the turn is closed."""
         with self._lock:
