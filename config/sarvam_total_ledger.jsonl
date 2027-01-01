@@ -4683,3 +4683,55 @@
 {"kind": "settle", "id": 2341, "seq": 2342, "model": "deepseekv4.1-flash-1214", "cost_inr": 0.0, "basis": "rejected_not_billed", "prompt_tokens": null, "completion_tokens": null}
 {"kind": "reserve", "id": 2342, "model": "deepseekv4.1-flash-1214", "worst_inr": 2.0589348}
 {"kind": "settle", "id": 2342, "seq": 2343, "model": "deepseekv4.1-flash-1214", "cost_inr": 0.40626928, "basis": "usage", "prompt_tokens": 11432, "completion_tokens": 220}
+{"kind": "reserve", "id": 2343, "model": "deepseekv4.1-flash-1214", "worst_inr": 1.90771072}
+{"kind": "settle", "id": 2343, "seq": 2344, "model": "deepseekv4.1-flash-1214", "cost_inr": 0.86893312, "basis": "usage", "prompt_tokens": 10208, "completion_tokens": 4096}
+{"kind": "reserve", "id": 2344, "model": "deepseekv4.1-flash-1214", "worst_inr": 2.44581432}
+{"kind": "settle", "id": 2344, "seq": 2345, "model": "deepseekv4.1-flash-1214", "cost_inr": 1.40175032, "basis": "usage", "prompt_tokens": 10243, "completion_tokens": 8192}
+{"kind": "reserve", "id": 2345, "model": "deepseekv4.1-flash-1214", "worst_inr": 2.44581432}
+{"kind": "settle", "id": 2345, "seq": 2346, "model": "deepseekv4.1-flash-1214", "cost_inr": 1.40175032, "basis": "usage", "prompt_tokens": 10243, "completion_tokens": 8192}
+{"kind": "reserve", "id": 2346, "model": "deepseekv4.1-flash-1214", "worst_inr": 2.2434632}
+{"kind": "settle", "id": 2346, "seq": 2347, "model": "deepseekv4.1-flash-1214", "cost_inr": 0.4474914, "basis": "usage", "prompt_tokens": 12715, "completion_tokens": 211}
+{"kind": "reserve", "id": 2347, "model": "deepseekv4.1-flash-1214", "worst_inr": 2.34892688}
+{"kind": "settle", "id": 2347, "seq": 2348, "model": "deepseekv4.1-flash-1214", "cost_inr": 0.51533904, "basis": "usage", "prompt_tokens": 13476, "completion_tokens": 540}
+{"kind": "reserve", "id": 2348, "model": "deepseekv4.1-flash-1214", "worst_inr": 2.57858792}
+{"kind": "settle", "id": 2348, "seq": 2349, "model": "deepseekv4.1-flash-1214", "cost_inr": 0.7473412, "basis": "usage", "prompt_tokens": 15155, "completion_tokens": 1900}
+{"kind": "reserve", "id": 2349, "model": "deepseekv4.1-flash-1214", "worst_inr": 2.65421648}
+{"kind": "settle", "id": 2349, "seq": 2350, "model": "deepseekv4.1-flash-1214", "cost_inr": 0.52767948, "basis": "usage", "prompt_tokens": 15692, "completion_tokens": 71}
+{"kind": "reserve", "id": 2350, "model": "deepseekv4.1-flash-1214", "worst_inr": 2.68117712}
+{"kind": "settle", "id": 2350, "seq": 2351, "model": "deepseekv4.1-flash-1214", "cost_inr": 0.52602276, "basis": "usage", "prompt_tokens": 15909, "completion_tokens": 3}
+{"kind": "reserve", "id": 2351, "model": "deepseekv4.1-flash-1214", "worst_inr": 2.7139528}
+{"kind": "settle", "id": 2351, "seq": 2352, "model": "deepseekv4.1-flash-1214", "cost_inr": 0.0, "basis": "rejected_not_billed", "prompt_tokens": null, "completion_tokens": null}
+{"kind": "reserve", "id": 2352, "model": "deepseekv4.1-flash-1214", "worst_inr": 2.7139528}
+{"kind": "settle", "id": 2352, "seq": 2353, "model": "deepseekv4.1-flash-1214", "cost_inr": 0.53959512, "basis": "usage", "prompt_tokens": 16143, "completion_tokens": 48}
+{"kind": "reserve", "id": 2353, "model": "deepseekv4.1-flash-1214", "worst_inr": 2.75548408}
+{"kind": "settle", "id": 2353, "seq": 2354, "model": "deepseekv4.1-flash-1214", "cost_inr": 0.0, "basis": "rejected_not_billed", "prompt_tokens": null, "completion_tokens": null}
+{"kind": "reserve", "id": 2354, "model": "deepseekv4.1-flash-1214", "worst_inr": 2.75548408}
+{"kind": "settle", "id": 2354, "seq": 2355, "model": "deepseekv4.1-flash-1214", "cost_inr": 0.55501772, "basis": "usage", "prompt_tokens": 16488, "completion_tokens": 79}
+{"kind": "reserve", "id": 2355, "model": "deepseekv4.1-flash-1214", "worst_inr": 2.79007696}
+{"kind": "settle", "id": 2355, "seq": 2356, "model": "deepseekv4.1-flash-1214", "cost_inr": 0.0, "basis": "rejected_not_billed", "prompt_tokens": null, "completion_tokens": null}
+{"kind": "reserve", "id": 2356, "model": "deepseekv4.1-flash-1214", "worst_inr": 2.79007696}
+{"kind": "settle", "id": 2356, "seq": 2357, "model": "deepseekv4.1-flash-1214", "cost_inr": 0.57043324, "basis": "usage", "prompt_tokens": 16766, "completion_tokens": 127}
+{"kind": "reserve", "id": 2357, "model": "deepseekv4.1-flash-1214", "worst_inr": 2.8170376}
+{"kind": "settle", "id": 2357, "seq": 2358, "model": "deepseekv4.1-flash-1214", "cost_inr": 0.0, "basis": "rejected_not_billed", "prompt_tokens": null, "completion_tokens": null}
+{"kind": "reserve", "id": 2358, "model": "deepseekv4.1-flash-1214", "worst_inr": 2.8170376}
+{"kind": "settle", "id": 2358, "seq": 2359, "model": "deepseekv4.1-flash-1214", "cost_inr": 0.57331952, "basis": "usage", "prompt_tokens": 16983, "completion_tokens": 94}
+{"kind": "reserve", "id": 2359, "model": "deepseekv4.1-flash-1214", "worst_inr": 2.84968112}
+{"kind": "settle", "id": 2359, "seq": 2360, "model": "deepseekv4.1-flash-1214", "cost_inr": 0.0, "basis": "rejected_not_billed", "prompt_tokens": null, "completion_tokens": null}
+{"kind": "reserve", "id": 2360, "model": "deepseekv4.1-flash-1214", "worst_inr": 2.84968112}
+{"kind": "settle", "id": 2360, "seq": 2361, "model": "deepseekv4.1-flash-1214", "cost_inr": 0.58304508, "basis": "usage", "prompt_tokens": 17242, "completion_tokens": 103}
+{"kind": "reserve", "id": 2361, "model": "deepseekv4.1-flash-1214", "worst_inr": 2.87664176}
+{"kind": "settle", "id": 2361, "seq": 2362, "model": "deepseekv4.1-flash-1214", "cost_inr": 0.0, "basis": "rejected_not_billed", "prompt_tokens": null, "completion_tokens": null}
+{"kind": "reserve", "id": 2362, "model": "deepseekv4.1-flash-1214", "worst_inr": 2.87664176}
+{"kind": "settle", "id": 2362, "seq": 2363, "model": "deepseekv4.1-flash-1214", "cost_inr": 0.58307576, "basis": "usage", "prompt_tokens": 17459, "completion_tokens": 48}
+{"kind": "reserve", "id": 2363, "model": "deepseekv4.1-flash-1214", "worst_inr": 2.9249132}
+{"kind": "settle", "id": 2363, "seq": 2364, "model": "deepseekv4.1-flash-1214", "cost_inr": 0.0, "basis": "rejected_not_billed", "prompt_tokens": null, "completion_tokens": null}
+{"kind": "reserve", "id": 2364, "model": "deepseekv4.1-flash-1214", "worst_inr": 2.9249132}
+{"kind": "settle", "id": 2364, "seq": 2365, "model": "deepseekv4.1-flash-1214", "cost_inr": 0.60036984, "basis": "usage", "prompt_tokens": 17841, "completion_tokens": 84}
+{"kind": "reserve", "id": 2365, "model": "deepseekv4.1-flash-1214", "worst_inr": 2.95246856}
+{"kind": "settle", "id": 2365, "seq": 2366, "model": "deepseekv4.1-flash-1214", "cost_inr": 0.0, "basis": "rejected_not_billed", "prompt_tokens": null, "completion_tokens": null}
+{"kind": "reserve", "id": 2366, "model": "deepseekv4.1-flash-1214", "worst_inr": 2.95246856}
+{"kind": "settle", "id": 2366, "seq": 2367, "model": "deepseekv4.1-flash-1214", "cost_inr": 0.60073092, "basis": "usage", "prompt_tokens": 18068, "completion_tokens": 29}
+{"kind": "reserve", "id": 2367, "model": "deepseekv4.1-flash-1214", "worst_inr": 2.96492464}
+{"kind": "settle", "id": 2367, "seq": 2368, "model": "deepseekv4.1-flash-1214", "cost_inr": 0.0, "basis": "rejected_not_billed", "prompt_tokens": null, "completion_tokens": null}
+{"kind": "reserve", "id": 2368, "model": "deepseekv4.1-flash-1214", "worst_inr": 2.96492464}
+{"kind": "settle", "id": 2368, "seq": 2369, "model": "deepseekv4.1-flash-1214", "cost_inr": 0.60469336, "basis": "usage", "prompt_tokens": 18129, "completion_tokens": 44}
