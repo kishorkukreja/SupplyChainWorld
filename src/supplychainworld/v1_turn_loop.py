@@ -22,6 +22,7 @@ from . import harness_manager as hmg
 from . import v1_moves as mv
 from . import harness_precheck as hp
 from . import harness_whatif as hw
+from . import harness_domain as hd
 
 BAD_PER_DAY = 3                 # starting values, PROVISIONAL; reset from the small test before a plan is frozen
 REQUESTS_PER_TURN = 8
@@ -35,6 +36,7 @@ MAX_REPLANS = 3
 ADVICE_NOTE_CHARS = 600         # the advice shown to the model is capped so a decision message stays small
 BAD_RUN_TO_ASK = 2              # bad proposals in a row that make the manager ask the adviser (spec 4.7)
 MAX_PLAN_CHARS = 1200
+SUMS_DECISIONS = ('check_delay', 'recovery_purchase', 'production_release')
 PREVIEW_MENU = frozenset({'confirm', 'buy', 'pass'})    # the turn after a preview: play it, send one revised buy, or drop it
 PLAN_TEMPLATE = ('Day {day} of {horizon}. {why}\nWrite a short plan (at most 120 words): what you expect, what you will watch and what you will do first.\n'
                  'Call propose_move with move "plan" and text. Legal moves now: plan. No other move is legal until a plan is kept.\nFacts: {facts}\n{notes}')
@@ -110,11 +112,11 @@ def replan_reason(old, new):
 class TurnLoop:
     """Runs one episode. `decisions` is `harness_manager.load_decisions(...)`; `log` is a `v1_livelog.LogWriter`."""
 
-    def __init__(self, model, world, decisions, log, *, bad_per_day=BAD_PER_DAY, skip_info_decisions=True, on_check_fault=None, ledger=None, plan_gate=False, advisor=None, preview=False):
+    def __init__(self, model, world, decisions, log, *, bad_per_day=BAD_PER_DAY, skip_info_decisions=True, on_check_fault=None, ledger=None, plan_gate=False, advisor=None, preview=False, skills=None, calculators=False):
         self.model, self.world, self.log, self.ledger = model, world, log, ledger
         self.plan_gate, self.plan_text, self.plan_version, self.replans, self._sig = plan_gate, '', 0, 0, None
         self.advisor, self._attempts, self._advice, self.bad_run = advisor, [], None, 0
-        self.preview = preview
+        self.preview, self.skills, self.calculators = preview, skills, calculators
         self._turn_before, self._turn_move, self._turn_args, self._turn_reason = None, None, {}, ''
         self._cached, self._dirty = None, True
         self.manager = hmg.Manager(decisions)
@@ -123,7 +125,7 @@ class TurnLoop:
         self.on_check_fault = on_check_fault
         self.day = None
         self.bad_today = self.requests_today = self.turns_today = 0
-        self.stats = {'days': 0, 'turns': 0, 'plays': 0, 'bad': {}, 'fallback_days': [], 'model_requests': 0, 'check_faults': 0, 'blocked': 0, 'world_reads': 0, 'advisor_calls': 0, 'prompt_chars': 0, 'max_prompt_chars': 0, 'previews': 0}
+        self.stats = {'days': 0, 'turns': 0, 'plays': 0, 'bad': {}, 'fallback_days': [], 'model_requests': 0, 'check_faults': 0, 'blocked': 0, 'world_reads': 0, 'advisor_calls': 0, 'prompt_chars': 0, 'max_prompt_chars': 0, 'previews': 0, 'skill_blocks': 0, 'sums_blocks': 0}
         self.stop = None
 
     # ---- bookkeeping
@@ -191,7 +193,7 @@ class TurnLoop:
     def _decide(self, d, view):
         """Turns until the decision is finished or the day has no bad proposals left. Returns True when the day was closed in this decision."""
         base_menu = mv.menu_for_tools(d['allowed_tools'])
-        notes, buys, pending, previewed = [], 0, None, False
+        notes, buys, pending, previewed, seen_first = [], 0, None, False, False
         while self.bad_today < self.bad_per_day and self.turns_today < MAX_TURNS_PER_DAY:
             self.turns_today += 1
             turn = self.turns_today
@@ -199,7 +201,9 @@ class TurnLoop:
             menu = PREVIEW_MENU if pending is not None else base_menu
             self.log.emit('turn_start', self.day, turn, {'decision': d['id'], 'menu': sorted(menu)})
             self._maybe_ask_after_bad_run(view)
-            shown = (['Your plan (version %d): %s' % (self.plan_version, self.plan_text)] if self.plan_text else []) + self._take_advice() + notes
+            first_turn = not seen_first
+            seen_first = True
+            shown = (['Your plan (version %d): %s' % (self.plan_version, self.plan_text)] if self.plan_text else []) + self._take_advice() + (self._method_notes(d, view) if first_turn else []) + notes
             request = TurnRequest(self.day, turn, d['id'], menu, turn_prompt(d, view, menu, shown), view)
             self._ledger_start(view, request.prompt)
             self._turn_before, self._turn_move, self._turn_args, self._turn_reason = view, None, {}, ''
@@ -266,6 +270,40 @@ class TurnLoop:
                 continue
             return False
         return False
+
+    # ---- skills and sums (spec 4.10 and 4.8). Both are shown once, on the first turn of a decision. Skills are method text chosen by the decision list; sums are
+    # arithmetic on visible contract terms and offers. Neither says what to do.
+    def _method_notes(self, d, view):
+        out = []
+        names = [n for n in d.get('skills') or [] if self.skills and n in self.skills]
+        if names:
+            self.stats['skill_blocks'] += 1
+            out.append(hmg.TEMPLATES['skill_block'].format(text='\n\n'.join(self.skills[n]['body'] for n in names)).strip())
+        if self.calculators and d['id'] in SUMS_DECISIONS:
+            text = self._sums(view)
+            if text:
+                self.stats['sums_blocks'] += 1
+                out.append(text)
+        return out
+
+    def _sums(self, view):
+        try:
+            ds = hd.domain_state(view)
+            parts = []
+            for o in ds['orders']:
+                undelivered = o['quantity'] - o['delivered'] - o['cancelled']
+                if o['status'] == 'open' and undelivered > 0:
+                    one, three = hd.lateness_cost(ds, o['order_id'], 1), hd.lateness_cost(ds, o['order_id'], 3)
+                    parts.append('order %s: %d undelivered, due day %d, penalty if it stays undelivered: next close $%d, next 3 closes $%d'
+                                 % (o['order_id'], undelivered, o['due_day'], one['penalty_usd'], three['penalty_usd']))
+            for choice in ('expedite', 'alternate'):
+                offer = ds['offers'][choice]
+                if offer is not None:
+                    parts.append('%s offer today: $%d a unit, arrives day %d, up to %d units; recovery budget left $%d'
+                                 % (choice, offer['unit_cost'], offer['arrival_day'], offer['max_units'], ds['budget']['remaining']))
+            return ('Sums from the visible terms (arithmetic only, not advice): ' + '; '.join(parts) + '.') if parts else ''
+        except (hd.DomainError, KeyError, TypeError, ValueError):
+            return ''
 
     # ---- the what-if preview (spec 4.8). For a buy and nothing else. Two projections, production at the maximum and none, so neither nudges. The manager
     # shows the totals and judges nothing. A preview that cannot be computed is logged and the buy goes on to the checks and the world (the world is the authority).
