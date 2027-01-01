@@ -55,7 +55,7 @@ The frozen design (profile, limits, skills and their hashes) is locked and commi
 
 ## 8. Before launch (checklist, nothing started)
 1. Kish approves the cost and the arms in section 6.
-2. Basic arm rebuilt with the same reply limit, stop rule and logs (`pi_bare_v9` today has none of the three).
+2. Confirm the basic arm has the same reply limit, stop rule and saved logs as v1 (I have not checked which of the three `pi_bare_v9` already has; the small test's basic arm had the longer reply limit and saved logs, but a stop rule at game end needs checking). Fix any gap before launch so the comparison is fair.
 3. Winnable case merged (PR 179); the frozen design's configuration hash and the price table read again on the day.
 4. The v1 run script calls `langfuse_run_export.report_after_run` itself, NVIDIA rows withheld.
 5. A rehearsal in Harbor with stand-ins shows the parts act during the game (plan on day 1, previews, adviser calls, stop at the end).
