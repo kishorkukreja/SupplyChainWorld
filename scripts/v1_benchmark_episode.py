@@ -144,3 +144,19 @@ def run_arm_episode(arm, fixture_id, model, provider, *, transports, keys, workd
             'inr_this_episode': round(accounting['sarvam']['inr_spent'] - spent0, 6) if (provider == 'sarvam' or advisor_model) else 0.0,
             'advisor_inr': accounting['sarvam'].get('advisor_inr', 0.0), 'advisor_requests': accounting['sarvam'].get('advisor_requests', 0),
             'seconds': round(time.monotonic() - started, 1)}
+
+
+def build_episode_fn(transports, keys, scratch, diag_dir=None, harbor_run=None):
+    """The episode function `V1Run` calls. Each episode gets a folder with a neutral name (Pi tells the model its working folder)."""
+    import harness_bare_run as script
+    counter = iter(range(1, 10 ** 6))
+
+    def episode_fn(step, budget, translation):
+        d = Path(scratch) / ('ep%04d' % next(counter))
+        d.mkdir(parents=True, exist_ok=True)
+        result = run_arm_episode(step['arm'], step['fixture_id'], step['model'], step['provider'], transports=transports, keys=keys, workdir=d, ledger_dir=d / 'ledger',
+                                 budget=budget, harbor_run=harbor_run)
+        result['sessions_dir'] = str(d / 'w' / 'sessions')
+        script.keep_session_log(result, step, diag_dir, d.name)
+        return result
+    return episode_fn
