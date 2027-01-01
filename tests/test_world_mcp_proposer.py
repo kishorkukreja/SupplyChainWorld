@@ -48,7 +48,7 @@ class ToolList(unittest.TestCase):
     def test_propose_schema_is_closed(self):
         schema = wp.PROPOSE_SCHEMA
         self.assertIs(schema['additionalProperties'], False)
-        self.assertEqual(set(schema['properties']), {'move', 'choice', 'quantity', 'reason'})
+        self.assertEqual(set(schema['properties']), {'move', 'choice', 'quantity', 'reason', 'text'})
 
     def test_prompt_names_no_callable_play_tool_as_an_instruction(self):
         text = wp.system_prompt()
