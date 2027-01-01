@@ -7,7 +7,7 @@ name = "supplychainworld"
 version = "0.1.0"
 description = "Offline verified procurement episodes"
 requires-python = ">=3.12,<3.13"
-dependencies = ["pydantic==2.13.4"]
+dependencies = ["pydantic==2.13.4", "langfuse==5.2.0"]   # langfuse: tracing is on by default, so a fresh install must be able to send
 
 [project.optional-dependencies]
 test = ["hypothesis==6.152.0", "playwright==1.60.0", "langfuse==5.2.0", "pytest==9.2.0", "pytest-xdist==3.8.0"]
