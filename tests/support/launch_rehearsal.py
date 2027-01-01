@@ -93,7 +93,8 @@ def scratch_clone(base, plan_file='plan.json', make_plan=None):
     if make_plan is not None:                       # a plan built in the scratch clone and committed to the scratch remote only (the real repository is untouched)
         make_plan(work)
         sh('git', 'add', '-A', 'evidence/harness-bare-check', 'docs', cwd=work)
-        sh('git', 'commit', '-q', '-m', 'rehearsal plan', cwd=work)
+        if subprocess.run(['git', 'diff', '--cached', '--quiet'], cwd=work).returncode:      # nothing to commit when the plan is already committed in the copy
+            sh('git', 'commit', '-q', '-m', 'rehearsal plan', cwd=work)
         sh('git', 'push', '-q', 'origin', 'main', cwd=work)
     plan = json.loads((work / 'evidence' / 'harness-bare-check' / plan_file).read_text())
     table = sh(sys.executable, '-c', 'import sys; sys.path.insert(0, "src"); from supplychainworld import harness_sarvam_total as s; print(s.price_table_hash())', cwd=work).strip()
@@ -338,10 +339,10 @@ def scenario_benchmark(base, probes=False):
     """The final S01 benchmark plan (issue #150) through the real launch script, gate, driver, real Pi, the real shim and the independent v0.9 checker, with
     stand-in models for all three routes. The plan is built in the scratch clone (nothing is committed to the real repository). All 186 steps, both profiles."""
     def make(work):
-        sh(sys.executable, 'scripts/harness_benchmark_plan.py', '--write', 'evidence/harness-bare-check/plan_s01_benchmark_1.json', cwd=work)
+        sh(sys.executable, 'scripts/harness_benchmark_plan.py', '--write', 'evidence/harness-bare-check/plan_s01_benchmark_2.json', cwd=work)
     env_py = dict(os.environ, PYTHONPATH=str(ROOT / 'src'))
     os.environ['PYTHONPATH'] = str(ROOT / 'src')
-    origin, work, plan = scratch_clone(base, 'plan_s01_benchmark_1.json', make_plan=make)
+    origin, work, plan = scratch_clone(base, 'plan_s01_benchmark_2.json', make_plan=make)
     log = Path(base) / 'benchmark.log'
     stale = git_show(origin, 'config/sarvam_run_claim.json')                  # a copy of the real repository can carry a crashed run's claim: close it the way the owner will
     if stale and json.loads(stale).get('status') in ('active', 'paused_checkpoint'):
@@ -350,7 +351,7 @@ def scenario_benchmark(base, probes=False):
     with ProviderStandin(edge) as sv, ProviderStandin(edge) as orr, ProviderStandin(edge) as nv:
         urls = {'sarvam': sv.url, 'openrouter': orr.url, 'nvidia': nv.url}
         t0 = time.time()
-        p = launch(work, urls, log=log, env_extra={'SCW_BARE_PLAN': 'plan_s01_benchmark_1.json'}, script='scripts/harness_benchmark_run.py')
+        p = launch(work, urls, log=log, env_extra={'SCW_BARE_PLAN': 'plan_s01_benchmark_2.json'}, script='scripts/harness_benchmark_run.py')
         code = wait(p, 3 * 3600)
         print('exit code', code, 'seconds', round(time.time() - t0), 'model requests', edge.requests)
     rid = run_id_from(origin)

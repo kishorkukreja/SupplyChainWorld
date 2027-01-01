@@ -1,6 +1,6 @@
 """Build the final S01 benchmark plan (issue #150): the queue, the cost estimate and the hashes of every file the two profiles use.
 
-    PYTHONPATH=src python scripts/harness_benchmark_plan.py --write evidence/harness-bare-check/plan_s01_benchmark_1.json
+    PYTHONPATH=src python scripts/harness_benchmark_plan.py --write evidence/harness-bare-check/plan_s01_benchmark_2.json
 
 The plan is a pre-registration: commit it on its own, LAST (after the scenario, the profiles and the container are settled), before any model call.
 Merging it does not start a run: a run needs the owner's go for this exact plan hash. It makes no model call and reads no key.
@@ -75,7 +75,9 @@ def bench_bound_ok(plan):
         return False
 
 
-DOC = ROOT / 'docs' / 'harness-s01-benchmark-1-plan.md'
+VERSION = 2          # version 1 (plan_s01_benchmark_2.json) was the plan of the stopped run acad5deffe59 and stays beside it, untouched
+PLAN_FILE = 'plan_s01_benchmark_%d.json' % VERSION
+DOC = ROOT / 'docs' / ('harness-s01-benchmark-%d-plan.md' % VERSION)
 
 
 def plan_document(plan):
@@ -86,7 +88,7 @@ def plan_document(plan):
 
 Status: PLAN. No model has been called. Merging this plan does not start the run: that needs the owner's go file for this plan's hash and the launch checks. All business numbers are PROVISIONAL, needs practitioner value.
 
-plan_sha256: `%s` (the hash of `evidence/harness-bare-check/plan_s01_benchmark_1.json`; the launch check compares them)
+plan_sha256: `%s` (the hash of `evidence/harness-bare-check/%s`; the launch check compares them)
 
 ## Question
 
@@ -113,7 +115,7 @@ Expected Sarvam spend about INR %.0f (range %.0f to %.0f), including the advisor
 ## What it cannot show
 
 Software and stand-in rehearsals say nothing about model ability. A rehearsal cannot show a real provider, real prices, TLS, a real GitHub remote or a container that disappears without a signal.
-""" % (plan['plan_sha256'], plan['world']['name'], models, len(plan['world']['fixtures']), plan['repeats'], plan['episode_timeout_s'], plan['queue_length'],
+""" % (plan['plan_sha256'], PLAN_FILE, plan['world']['name'], models, len(plan['world']['fixtures']), plan['repeats'], plan['episode_timeout_s'], plan['queue_length'],
        plan['repeats'], e['delta_otif'], hb.MIN_MODELS_FOR_VERDICT, hb.MIN_PAIRS_PER_MODEL, int(hb.MAX_DROPPED_FRACTION * 100), plan['repeats'], e['to_repeats'],
        est['expected_sarvam_inr'], est['range_sarvam_inr'][0], est['range_sarvam_inr'][1], est['extension_extra_inr']['central'],
        est['extension_extra_inr']['range'][0], est['extension_extra_inr']['range'][1], bc.CHECKPOINT_FACTOR)
