@@ -8,6 +8,8 @@ Profiles (the ones built so far; the spec's `helpers_v9` and `full_v5_v9` add ca
   onestep_v9   propose-only, manager loop, four checks, fallback, live log, ledger. No plan gate, no adviser.
   planned_v9   onestep_v9 plus the plan gate and replan triggers.
   advised_v9   planned_v9 plus the manager-triggered adviser (needs `advisor`).
+  previewed_v9 planned_v9 plus the what-if preview on every buy. previewed_advised_v9 has both (the late-order preview is an adviser trigger).
+Calculators and skills are the next added part; one part at a time so each can be kept or dropped on its own scores.
 All limits are PROVISIONAL starting values, needs practitioner value.
 """
 import json
@@ -24,8 +26,9 @@ from . import v1_turn_loop as tl
 from . import world_mcp_proposer as wp
 from . import world_mcp_v9 as w9
 
-PROFILES = {'onestep_v9': {'plan_gate': False, 'advisor': False}, 'planned_v9': {'plan_gate': True, 'advisor': False},
-            'advised_v9': {'plan_gate': True, 'advisor': True}}
+PROFILES = {'onestep_v9': {'plan_gate': False, 'advisor': False, 'preview': False}, 'planned_v9': {'plan_gate': True, 'advisor': False, 'preview': False},
+            'advised_v9': {'plan_gate': True, 'advisor': True, 'preview': False}, 'previewed_v9': {'plan_gate': True, 'advisor': False, 'preview': True},
+            'previewed_advised_v9': {'plan_gate': True, 'advisor': True, 'preview': True}}
 DECISIONS = hmg.MANAGER_DIR / 'decisions_s01_v2.json'
 
 
@@ -46,6 +49,8 @@ def run_episode(fixture_id, profile, *, base_url, model_id, out_dir=None, adviso
     opts = PROFILES[profile]
     if opts['advisor'] and advisor is None:
         raise ValueError('the profile %s needs an advisor' % profile)
+    if advisor is not None and not opts['advisor']:
+        raise ValueError('the profile %s takes no advisor' % profile)
     out = Path(out_dir or tempfile.mkdtemp(prefix='scw-v1-'))
     vdir = out / 'v1'
     vdir.mkdir(parents=True, exist_ok=True)
@@ -60,7 +65,7 @@ def run_episode(fixture_id, profile, *, base_url, model_id, out_dir=None, adviso
         with ps.ProposerPiSession(base_url=base_url, model_id=model_id, bridge_addr=bridge.address, bridge_token=bridge.token,
                                   workdir=str(vdir / 'pi'), session_dir=str(vdir / 'pi_sessions'), timeout=pi_timeout) as pi:
             loop = tl.TurnLoop(ps.PiModelPort(pi, inbox), port, hmg.load_decisions(DECISIONS), log, ledger=ledger,
-                               plan_gate=opts['plan_gate'], advisor=advisor if opts['advisor'] else None)
+                               plan_gate=opts['plan_gate'], advisor=advisor if opts['advisor'] else None, preview=opts['preview'])
             reader.loop = loop
             stats = loop.run()
             record = pi.run_record()

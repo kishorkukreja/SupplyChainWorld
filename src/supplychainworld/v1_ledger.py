@@ -14,7 +14,7 @@ from . import v1_livelog as ll
 
 SCHEMA = 'harness-ledger-1'
 TYPES = ('goal', 'start_state', 'transition', 'end')
-OUTCOMES = ('played', 'refused', 'blocked', 'bad_proposal', 'pass', 'fallback', 'planned')
+OUTCOMES = ('played', 'refused', 'blocked', 'bad_proposal', 'pass', 'fallback', 'planned', 'preview')
 MAX_TEXT = 200
 MAX_CHANGES = 40
 MAX_LINES = 20000
@@ -188,6 +188,8 @@ def rebuild_from_livelog(log_lines):
                 t['outcome'] = 'blocked'
             elif e['kind'] == 'plan':
                 t['outcome'] = 'planned'
+            elif e['kind'] == 'preview':
+                t['outcome'] = 'preview' if 'projections' in e['body'] else t['outcome']
             elif e['kind'] == 'bad_proposal':
                 code = e['body'].get('code')
                 t['outcome'] = 'blocked' if code == 'blocked' else 'refused' if code == 'world_refused' else 'bad_proposal'

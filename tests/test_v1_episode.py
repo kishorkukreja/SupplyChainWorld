@@ -54,7 +54,7 @@ def episode(profile, fixture, **kw):
 @need_pi
 class WholeEpisode(unittest.TestCase):
     def test_every_profile_and_case_completes_with_clean_records(self):
-        for profile in ('onestep_v9', 'planned_v9'):
+        for profile in ('onestep_v9', 'planned_v9', 'previewed_v9'):
             for fixture in CASES:
                 s, out, requests = episode(profile, fixture)
                 self.assertEqual(s['stats']['stop'], 'complete', (profile, fixture))
@@ -84,6 +84,32 @@ class WholeEpisode(unittest.TestCase):
         advisor = ha.Advisor('on_request', 'glm5.3', FakeAsk(), out, fixture_id='s09-sudden-5d')
         s, out, _ = episode('advised_v9', 's09-sudden-5d', advisor=advisor)
         self.assertEqual(s['stats']['advisor_calls'], 1)
+
+    def test_the_previewed_profile_previews_every_buy_through_real_pi(self):
+        bought = set()
+
+        def buyer(req):
+            msgs = req.get('messages') or []
+            if msgs and msgs[-1].get('role') == 'tool':
+                return hs.text_step('done')
+            text = last_user_text(req)
+            m = LEGAL.search(text)
+            moves = [x.strip() for x in m.group(1).split(',')] if m else []
+            day = re.search(r'Day (\d+) of', text).group(1)
+            if 'confirm' in moves:
+                return hs.tool_step('mcp__world__propose_move', {'move': 'confirm'})
+            if 'buy' in moves and day not in bought:
+                bought.add(day)
+                return hs.tool_step('mcp__world__propose_move', {'move': 'buy', 'choice': 'alternate', 'quantity': 2})
+            return reading_policy(req)
+        out = tempfile.mkdtemp(prefix='scw-v1e-')
+        with hs.StandinServer(policy=buyer) as srv:
+            s = ep.run_episode('s09-warned-delayed-10d', 'previewed_v9', base_url=srv.base_url, model_id=hs.MODEL_ID, out_dir=out)
+        out = Path(out)
+        self.assertGreaterEqual(s['stats']['previews'], 1)
+        ev = ll.parse((out / 'v1' / 'live_log.jsonl').read_text().splitlines())[0]
+        self.assertEqual(len([e for e in ev if e['kind'] == 'preview']), s['stats']['previews'])
+        self.assertEqual(s['stats']['stop'], 'complete')
 
     def test_bad_inputs(self):
         with self.assertRaises(ValueError):
