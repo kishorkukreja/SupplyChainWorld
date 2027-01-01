@@ -34,11 +34,13 @@ from supplychainworld import harness_sarvam_total as sat  # noqa: E402
 
 CHECK = ROOT / 'evidence' / 'harness-bare-check'
 PLAN_NAME, PLAN_DOC = 'plan_s01_benchmark_2.json', 'harness-s01-benchmark-2-plan.md'      # version 1 was the plan of the stopped run acad5deffe59
+SMALL_PLAN_NAME, SMALL_PLAN_DOC = 'plan_s01_small_1.json', 'harness-s01-small-test-1-plan.md'      # the small test (issue #174), same driver
 
 
 def register_plan():
     """List the benchmark plan in the launch gate's table of plans a run may start from. Done here so the bound gate file is not edited. One name is added."""
     gate.PLAN_FILES.setdefault(PLAN_NAME, PLAN_DOC)
+    gate.PLAN_FILES.setdefault(SMALL_PLAN_NAME, SMALL_PLAN_DOC)
     return gate.PLAN_FILES
 
 
@@ -70,6 +72,10 @@ def main(argv=None, *, transports=None, env=None, world='v0.9'):
         return 2
     if plan.get('route') != 'harbor':
         print('STOPPED: the plan does not name Harbor as its route; a live run only accepts Harbor')
+        return 2
+    world = plan.get('world_key') or world        # the small test names its world (v0.9s: the benchmark's full arm is the plan-first profile); the benchmark plan names none
+    if world not in bee.WORLDS:
+        print('STOPPED: the plan names a world this script does not know (%r)' % (world,))
         return 2
     harbor_run = None
     if not a.standin_urls and transports is None:

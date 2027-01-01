@@ -1,0 +1,570 @@
+{
+ "advisor": {
+  "calls_per_episode_max": 3,
+  "for": "both models, in the full arm only",
+  "model": "glm5.3",
+  "price_table_file": "src/supplychainworld/sarvam_prices_advisor.py",
+  "price_table_sha256": "5222f1d97ab7c027c138077aa05ffb37e38bffdf870aa586c82c29e9b87cc11a",
+  "provider": "sarvam"
+ },
+ "analysis": {
+  "primary": {
+   "better": "higher",
+   "bootstrap_resamples": 10000,
+   "ci_level": 0.95,
+   "estimate": "mean over models of each model's mean paired difference (full_v3 minus pi_bare, same fixture and repeat); every model counts equally",
+   "interval": "95 percent percentile bootstrap, pairs resampled within each model, fixed seed",
+   "max_dropped_fraction": 0.2,
+   "metric": "otif_orders_met",
+   "min_models": 4,
+   "min_pairs_per_model": 10,
+   "seed": 20261231,
+   "verdicts": {
+    "bare_better": "whole interval below zero",
+    "full_better": "whole interval above zero",
+    "inconclusive": "fewer than 4 models with 10 paired cells, or over 20 percent of cells unscored in a profile",
+    "not_shown": "interval contains zero"
+   }
+  },
+  "secondary": [
+   "net_cost",
+   "unit_days_late",
+   "completion",
+   "invalid_actions",
+   "timed_out",
+   "requests",
+   "inr",
+   "per_model_differences"
+  ],
+  "secondary_note": "shown beside the primary result, never used to call a win; per-model differences see only large effects with 3 repeats"
+ },
+ "arm_profiles": {
+  "full_v3": "full_v4_v9",
+  "pi_bare": "pi_bare_v9"
+ },
+ "assumed_prices": {
+  "factor": 2.0,
+  "prices": {
+   "deepseekv4.1-flash-1214": [
+    28.0,
+    110.0
+   ],
+   "sarvam-105b": [
+    20.0,
+    50.0
+   ]
+  },
+  "rule": "owner decision card 2026-12-31 18:42 UTC: Start, budget for double prices; used only until Sarvam publishes 2027 prices",
+  "sha256": "cb112ab51107f4193d0997269f0ed8b9a3e26d71aeb1efc0899e574ab26fb0f5",
+  "status": "ASSUMED, not a published price"
+ },
+ "bound": {
+  "benchmark_files_sha256": {
+   "fixtures/dynamic/v0.9/hand-ledgers.json": "e8286e5185bb76b87308797d4f7538ff9697fbfb3d8b199e3394fbc676e25944",
+   "fixtures/dynamic/v0.9/scenarios.json": "6d444dfff409f0acca213967a313f32e9517bdaa27d3492aa9988cc94676c2a2",
+   "harness/pi/bare/system_prompt.txt": "9976bce00b3c914cf79cc3b10cfae22716dc1f021d0db4642a40247bd9549f3f",
+   "harness/pi/bare/system_prompt_v8.txt": "22c191c8f7831b1f4cfa57a3eca321922bcc16590e411f88b78e11f0287a6e70",
+   "harness/pi/bare/system_prompt_v9.txt": "d9625a96862b765b85ae4c0411ddf66381a822a9ca8258f9312afbb216b80754",
+   "harness/pi/bare/world_tools.json": "2b341ee26216aa1cb3b121e9e6bacf0cc972be26bc737fc64788f61a8250952b",
+   "harness/pi/bare/world_tools_v8.json": "29f340e468fe448fd2feedc46d43bca4638dafd1487f7697be5c9b4baffbdd14",
+   "harness/pi/bare/world_tools_v8d.json": "5d8b2689c828c06e95e77acc880643d5c8d889786606102b527dca1c3abefaac",
+   "harness/pi/bare/world_tools_v9.json": "4b29a53d9782de68242da98b4add5db0fabe039358649565875df4cf6c7f429d",
+   "harness/pi/manager/decisions_s01.json": "e247b223884e935b7e73d3166c95c755713714b6645f338fda8b0d8173deca10",
+   "harness/pi/manager/decisions_s01_neutral.json": "dcf848446a63da13a32385d8546dd06bb62478e4deff91f4ffd2b9eb763aec75",
+   "harness/pi/manager/decisions_s01_v2.json": "8286806fddd10dc0ed8b4b84b7fe931380a3f10d4f4289199aa3b6fd92f62918",
+   "harness/pi/manager/skills/delay-handling.md": "109a012d3f91fd9a95dd0b92f2275a4375f31f0fc07e87b87cc9c1703b98a204",
+   "harness/pi/manager/skills/penalty-rules.md": "ad2f3677a8525b2fcb126e955106ded4b6c7b7a68e267c8d637b4454f8b6de3d",
+   "harness/pi/manager/skills/production-method.md": "f2f66a6c89b3955e3366c2274c698b9f261100462551cabe8d53f57da9e9c3f3",
+   "harness/pi/manager/skills/recovery-method.md": "ba7dc11d6edff9f968f9c469374b7f7990a723c6d0b0506c57897c84361691b0",
+   "scripts/harness_benchmark_episode.py": "294192a1bdff49278ce570d8b22080aa0b371a441b0820266635fc0a9b685818",
+   "scripts/harness_benchmark_plan.py": "b46bb98231508693a073be4eb45697d1b52cc75e0442458dccbb134a2ba94711",
+   "scripts/harness_benchmark_run.py": "4c91337a11078332a3a2f867bade2c2c98aabb9b46c764310c86cc4ae2856e18",
+   "scripts/harness_benchmark_small_plan.py": "5fcf98dfa5db5098de7d60d1e96b0f664f669e566ca250fbf43fe0420aaec80e",
+   "src/supplychainworld/advisor_shim_client.py": "2627ac5e3a968a80909e7b3b304d462b575c34ef9eade0e4af540c096107f307",
+   "src/supplychainworld/agent_runner_v7.py": "65afd324eba3a8231f522b2288eb8342f7e485fcdd747194a69ebf19312cd9d0",
+   "src/supplychainworld/agent_runner_v8.py": "b7fd6d77e1768ffcd0672723fc0f1b5d8a95f58c5af7e4389f8b3e9d5cba31d1",
+   "src/supplychainworld/agent_runner_v9.py": "8ec6b6d2d20b6cf3d1666b2ea423ea5972c6dde78b95c894e814ff7fa260c2e5",
+   "src/supplychainworld/dynamic_demo_v7.py": "ed99a77ccc902fc98398916a939ff0acd0567a66275ecb47b45e797057b97d3e",
+   "src/supplychainworld/dynamic_v7.py": "2037be2c8815d932507b5ec9e7206d30a853d53c43b3f54ce54246556a9db387",
+   "src/supplychainworld/dynamic_v9.py": "839d6da2b234237a7051ac16390dacce12c815dddaede2929a802191aba7be50",
+   "src/supplychainworld/dynamic_verifier_v7.py": "a37dab782eae7b8b0d9b78476e19be688465ced3a345ba8ed79a68fbfa4b308e",
+   "src/supplychainworld/dynamic_verifier_v9.py": "8bd7e34dc025943f2286451d6ffd874391dd384a3e7d0abcf17a31c2685fde48",
+   "src/supplychainworld/episode_grade.py": "14a47ace1598a49271107b4c9ded12e0649ecd900853dcbbeb9e20f1d0902578",
+   "src/supplychainworld/eval19_v5.py": "21c72c5d95c0f143bada0fdfbf8883125a57c5199f7c8947ba5721495950c90b",
+   "src/supplychainworld/harness_advisor.py": "328b90e866323b8c037fcc8075b4611a65931f92444d0265511a415c00a9e233",
+   "src/supplychainworld/harness_benchmark.py": "8948fe771b9d1ea8894b30c8321efdc11f3931de298c968338c54b78c5b6ec60",
+   "src/supplychainworld/harness_context.py": "0e9428245b1792b17036e5b3d5d5c74228e1438736e54740499bdf8a92a02573",
+   "src/supplychainworld/harness_domain.py": "ceb83339f7c572486a3161741f33e4b51d641439e489357cab4cda5d76338038",
+   "src/supplychainworld/harness_hooks.py": "bcf1c2c2187782e98d7416088923e86e2b3c938debed15e54cf630c3d23178be",
+   "src/supplychainworld/harness_langfuse.py": "a63a5174a028274aee5b188390f054a5ddae8a89719ce9160b63fa8e48beb0c6",
+   "src/supplychainworld/harness_managed_episode.py": "b06ea0c66f98f8048dc10ce517d83b7f0d7483451c951135a8269e3d4177a6d7",
+   "src/supplychainworld/harness_manager.py": "23738ae250cced75f8394dde48326784918d1b2b2c748ce67b5011b51eaddfe7",
+   "src/supplychainworld/harness_pilot.py": "d4a0614e25d5825c25c8944b7f5c2feed956740f46df5a0c8863aea5504073ae",
+   "src/supplychainworld/harness_precheck.py": "be0f1cb4cf999989d68f5f6f2fd5d1795f6a8541d18a5e37b78c8a1ed32e74ea",
+   "src/supplychainworld/harness_profiles.py": "f84409be1e68f5f87206e8f31744f5f7fa9b3ca7aecaf8d58de2a4e2e610a09c",
+   "src/supplychainworld/harness_standin.py": "7b0921ce6e6b08e75958dafc4283ad9e3f90635867893ec325f73fd170dfafed",
+   "src/supplychainworld/harness_trace.py": "3917db0bbcea2b0b8163fca5b19e2f08af13cb6100172254fe1cf65e62ad9910",
+   "src/supplychainworld/harness_whatif.py": "c10eb90299c89c33088b8fdfa8947cf8556d3ef1e019212f9800a02958504118",
+   "src/supplychainworld/world_mcp_checked.py": "ec4c6e934c9d4429bca51af9f03425d56eccef2619d17b7bf583a140dbe4d1ed",
+   "src/supplychainworld/world_mcp_hooked.py": "2485ac39fa7ecd155889980c72dff10807ea160de052fe16e210444079687d5f",
+   "src/supplychainworld/world_mcp_hooked_v9.py": "513772722e758c87c8c8bf1c1ef9106c89e83525a5717e622c99f031ed40f0dc",
+   "src/supplychainworld/world_mcp_shaped.py": "3fa1650866f728ad6e210e796ee3d57a26c9feec631507e0a4a38fe077aad689",
+   "src/supplychainworld/world_mcp_v7.py": "b0512cdb76e4d029e83e1017faa0dab96b00efa1fcd5c908d0d34de384235900",
+   "src/supplychainworld/world_mcp_v8.py": "b7a5259df248202a582761e53a7ac5a7e2b13313f109dd3b8dc6e17e1a9fd469",
+   "src/supplychainworld/world_mcp_v9.py": "c34558ddb06bcb44e1dadce33bc1ab92b7d2cf9f14b21322430b582c4292e5cd"
+  },
+  "price_table_sha256": "322442b8ff3f8eb2e4808becdc1ab1f198c717aeea82d516ef0434500369e7ef",
+  "rule_files_sha256": {
+   "scripts/harness_bare_episode.py": "b480864abcf4848c763937bddebcedc9d55b614082a9917c72786ec8bd10a183",
+   "scripts/harness_bare_run.py": "f37e633f6ababe3b877b377dbf7888e0f4f82d2f73303a84d029997d041ae0c1",
+   "src/supplychainworld/eval19.py": "fb4a7a3b7dd439f241626dc4d6101bf2ee3d4442454a78f22d6759ddafda92dc",
+   "src/supplychainworld/harness_bare_check.py": "9b31575edd3d0b3424ba6ddca4480ee9546f354a444b2391b7d716edb2ff0e0c",
+   "src/supplychainworld/harness_bare_gate.py": "93178e7b0cc5bef55946259a6f89791b15b813e3c4b3144d073b9f2737ef80ec",
+   "src/supplychainworld/harness_bare_run.py": "540bd58e76a5ebdcddd72ab1fdb886bd51e0036360b3c260f41a0beb5075251f",
+   "src/supplychainworld/harness_config.py": "83540a3d3d4896da013c0b33692f52975583c02e9cd519ab593399d65dcd8322",
+   "src/supplychainworld/harness_live_transport.py": "91e235426c9868c441b97c4d90f1902826e4d45d16ea4fa479da38c7aaaed9e2",
+   "src/supplychainworld/harness_mcp.py": "da03a7f709fbbe8205ab7f286a0a08f9b054ef4f4b0df784fc3bdc728cc41ae8",
+   "src/supplychainworld/harness_model_shim.py": "6e4fbfdff57033a5af876dd3a9199a6ef5e6f04f78a04718b156773d6c0144fd",
+   "src/supplychainworld/harness_pi_runner.py": "320bd79e50554bb784506ed181a60e4c40f3e04bfd2fe90c77e386ba25de26be",
+   "src/supplychainworld/harness_sarvam_total.py": "43f38f38b11344cde2740cc889ea661887080f7ac5628e01ebb3230b61aad21b",
+   "src/supplychainworld/llm_adapter.py": "16b25c81f87d581a70f41de2a26d31c4e8681cf7edf39e4a64f0322438e56002",
+   "src/supplychainworld/llm_adapter_v2.py": "dfd1395b86637da59ee86768e9153fa3922b00f2a882824096d7e1142eb998af",
+   "src/supplychainworld/nvidia_adapter.py": "9f72f38431d3ba3a74947ce8fae2bf1dd8e1d60a7e6459195990b5e54aa191f9",
+   "src/supplychainworld/sarvam_adapter.py": "c3e55f8b6bb9909c9885f579379a012175972014214964cb1d6a487aa8522f77",
+   "src/supplychainworld/sarvam_adapter_v2.py": "a95d34b5e7c0dd5c72d52acf4254910ad46b8dbb7c22e462a7fd87ce6e7c86a6",
+   "src/supplychainworld/sarvam_prices_advisor.py": "09772ca8366aa372f2923901742dd52d87550aeeda0a266c5382c61e826b2274"
+  }
+ },
+ "cells_per_model_per_profile": 8,
+ "episode_timeout_s": 1200,
+ "estimate": {
+  "basis": "plain-Pi INR per episode measured in committed runs (Gemma 4 not measured: a guess of INR 10 to 25; sarvam-105b and DeepSeek 1214 at an ASSUMED 2x their introductory price); full profile assumed 2.3x; the advisor (glm5.3 on Sarvam for all six models, not yet built) assumed INR 1 to 4 per full-profile episode. PROVISIONAL, needs a measured value.",
+  "expected_sarvam_inr": 112.7,
+  "extension_extra_inr": {
+   "central": 0.0,
+   "note": "no extension in the small test",
+   "range": [
+    0.0,
+    0.0
+   ]
+  },
+  "per_model": {
+   "glm5.3-flash": {
+    "cells_per_profile": 8,
+    "inr_advisor_est": 22.4,
+    "inr_episodes_est": 66.0,
+    "inr_full_set_est": 88.4,
+    "inr_probe_est": 1.9
+   },
+   "nvidia/nemotron-3-ultra-550b-a55b:free": {
+    "cells_per_profile": 8,
+    "inr_advisor_est": 22.4,
+    "inr_episodes_est": 0.0,
+    "inr_full_set_est": 22.4,
+    "inr_probe_est": 0.0
+   }
+  },
+  "range_sarvam_inr": [
+   90.3,
+   135.1
+  ],
+  "running_time_hours": {
+   "central": 1.5,
+   "episodes": 34,
+   "harbor_overhead": 0.6,
+   "high": 3.4,
+   "low": 0.9,
+   "note": "ESTIMATE, one run at a time: Harbor adds about 65 s per episode (measured with stand-ins); the model time of 30 to 300 s an episode is a guess, not measured on v0.9; free models add rate-limit waits. Includes one probe a model; excludes the extension, reruns and rate-limit retries.",
+   "worst_case_every_episode_hits_the_limit": 11.9
+  }
+ },
+ "extension": {
+  "delta_otif": 0.2,
+  "once": "not applicable",
+  "queue": [],
+  "rule": "none: the small test has no extension",
+  "to_repeats": 2
+ },
+ "inputs": {
+  "dry_run_sha256": "63ffb94a8e4a071f8c125683312ab655e35d0374a28cdea1fa737e2d35899390",
+  "eval19_5_reference_sha256": "28635ed864448a1a416df81b674742ab12921453c688313b9eaa92617e7ded7b",
+  "owner_yes": "decision of 2027-01-01 17:56 UTC (relayed): merge PR 173, then this small test, about INR 120 to 170, at most about INR 250"
+ },
+ "models": [
+  {
+   "id": "nvidia/nemotron-3-ultra-550b-a55b:free",
+   "label": "Nemotron 3 Ultra (OpenRouter free route)",
+   "provider": "openrouter"
+  },
+  {
+   "id": "glm5.3-flash",
+   "label": "GLM 5.3 flash",
+   "provider": "sarvam"
+  }
+ ],
+ "per_episode_request_cap": {
+  "full_v3": {
+   "s09-multitier-cancel-10d": 169,
+   "s09-sudden-5d": 89,
+   "s09-warned-delayed-10d": 169,
+   "s09-warned-no-delay-10d": 169
+  },
+  "pi_bare": {
+   "s09-multitier-cancel-10d": 60,
+   "s09-sudden-5d": 30,
+   "s09-warned-delayed-10d": 60,
+   "s09-warned-no-delay-10d": 60
+  }
+ },
+ "plan_sha256": "c22680a5436d6f59f8b58ff8b5910f39f2423a8ffa748d8026ecf2feb342a033",
+ "probe_fixture": "s09-sudden-5d",
+ "profile_order": [
+  "pi_bare",
+  "full_v3"
+ ],
+ "profiles": {
+  "full_v3": {
+   "config_sha256": "83835e7768f8180474938a28cba3422492a88bd107c19a30d56316de796b4ba3"
+  },
+  "pi_bare": {
+   "config_sha256": "0e2f07b0009c4221481effab1e3bb1a1fc1714623fcb6292abf7848d7b571052"
+  }
+ },
+ "purpose": "Small test, not a benchmark: does the plan-first full harness (full_v4_v9, arm label full_v3) act during the game, and is it not much worse than plain Pi (pi_bare_v9)? Two models, 4 cases, 2 repeats. No claim about model ability or training value.",
+ "queue": [
+  {
+   "arm": "pi_bare",
+   "fixture_id": "s09-sudden-5d",
+   "kind": "probe",
+   "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+   "provider": "openrouter",
+   "repeat": 0
+  },
+  {
+   "arm": "pi_bare",
+   "fixture_id": "s09-sudden-5d",
+   "kind": "episode",
+   "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+   "provider": "openrouter",
+   "repeat": 1
+  },
+  {
+   "arm": "full_v3",
+   "fixture_id": "s09-sudden-5d",
+   "kind": "episode",
+   "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+   "provider": "openrouter",
+   "repeat": 1
+  },
+  {
+   "arm": "pi_bare",
+   "fixture_id": "s09-warned-delayed-10d",
+   "kind": "episode",
+   "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+   "provider": "openrouter",
+   "repeat": 1
+  },
+  {
+   "arm": "full_v3",
+   "fixture_id": "s09-warned-delayed-10d",
+   "kind": "episode",
+   "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+   "provider": "openrouter",
+   "repeat": 1
+  },
+  {
+   "arm": "pi_bare",
+   "fixture_id": "s09-warned-no-delay-10d",
+   "kind": "episode",
+   "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+   "provider": "openrouter",
+   "repeat": 1
+  },
+  {
+   "arm": "full_v3",
+   "fixture_id": "s09-warned-no-delay-10d",
+   "kind": "episode",
+   "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+   "provider": "openrouter",
+   "repeat": 1
+  },
+  {
+   "arm": "pi_bare",
+   "fixture_id": "s09-multitier-cancel-10d",
+   "kind": "episode",
+   "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+   "provider": "openrouter",
+   "repeat": 1
+  },
+  {
+   "arm": "full_v3",
+   "fixture_id": "s09-multitier-cancel-10d",
+   "kind": "episode",
+   "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+   "provider": "openrouter",
+   "repeat": 1
+  },
+  {
+   "arm": "full_v3",
+   "fixture_id": "s09-sudden-5d",
+   "kind": "episode",
+   "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+   "provider": "openrouter",
+   "repeat": 2
+  },
+  {
+   "arm": "pi_bare",
+   "fixture_id": "s09-sudden-5d",
+   "kind": "episode",
+   "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+   "provider": "openrouter",
+   "repeat": 2
+  },
+  {
+   "arm": "full_v3",
+   "fixture_id": "s09-warned-delayed-10d",
+   "kind": "episode",
+   "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+   "provider": "openrouter",
+   "repeat": 2
+  },
+  {
+   "arm": "pi_bare",
+   "fixture_id": "s09-warned-delayed-10d",
+   "kind": "episode",
+   "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+   "provider": "openrouter",
+   "repeat": 2
+  },
+  {
+   "arm": "full_v3",
+   "fixture_id": "s09-warned-no-delay-10d",
+   "kind": "episode",
+   "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+   "provider": "openrouter",
+   "repeat": 2
+  },
+  {
+   "arm": "pi_bare",
+   "fixture_id": "s09-warned-no-delay-10d",
+   "kind": "episode",
+   "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+   "provider": "openrouter",
+   "repeat": 2
+  },
+  {
+   "arm": "full_v3",
+   "fixture_id": "s09-multitier-cancel-10d",
+   "kind": "episode",
+   "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+   "provider": "openrouter",
+   "repeat": 2
+  },
+  {
+   "arm": "pi_bare",
+   "fixture_id": "s09-multitier-cancel-10d",
+   "kind": "episode",
+   "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+   "provider": "openrouter",
+   "repeat": 2
+  },
+  {
+   "arm": "pi_bare",
+   "fixture_id": "s09-sudden-5d",
+   "kind": "probe",
+   "model": "glm5.3-flash",
+   "provider": "sarvam",
+   "repeat": 0
+  },
+  {
+   "arm": "pi_bare",
+   "fixture_id": "s09-sudden-5d",
+   "kind": "episode",
+   "model": "glm5.3-flash",
+   "provider": "sarvam",
+   "repeat": 1
+  },
+  {
+   "arm": "full_v3",
+   "fixture_id": "s09-sudden-5d",
+   "kind": "episode",
+   "model": "glm5.3-flash",
+   "provider": "sarvam",
+   "repeat": 1
+  },
+  {
+   "arm": "pi_bare",
+   "fixture_id": "s09-warned-delayed-10d",
+   "kind": "episode",
+   "model": "glm5.3-flash",
+   "provider": "sarvam",
+   "repeat": 1
+  },
+  {
+   "arm": "full_v3",
+   "fixture_id": "s09-warned-delayed-10d",
+   "kind": "episode",
+   "model": "glm5.3-flash",
+   "provider": "sarvam",
+   "repeat": 1
+  },
+  {
+   "arm": "pi_bare",
+   "fixture_id": "s09-warned-no-delay-10d",
+   "kind": "episode",
+   "model": "glm5.3-flash",
+   "provider": "sarvam",
+   "repeat": 1
+  },
+  {
+   "arm": "full_v3",
+   "fixture_id": "s09-warned-no-delay-10d",
+   "kind": "episode",
+   "model": "glm5.3-flash",
+   "provider": "sarvam",
+   "repeat": 1
+  },
+  {
+   "arm": "pi_bare",
+   "fixture_id": "s09-multitier-cancel-10d",
+   "kind": "episode",
+   "model": "glm5.3-flash",
+   "provider": "sarvam",
+   "repeat": 1
+  },
+  {
+   "arm": "full_v3",
+   "fixture_id": "s09-multitier-cancel-10d",
+   "kind": "episode",
+   "model": "glm5.3-flash",
+   "provider": "sarvam",
+   "repeat": 1
+  },
+  {
+   "arm": "full_v3",
+   "fixture_id": "s09-sudden-5d",
+   "kind": "episode",
+   "model": "glm5.3-flash",
+   "provider": "sarvam",
+   "repeat": 2
+  },
+  {
+   "arm": "pi_bare",
+   "fixture_id": "s09-sudden-5d",
+   "kind": "episode",
+   "model": "glm5.3-flash",
+   "provider": "sarvam",
+   "repeat": 2
+  },
+  {
+   "arm": "full_v3",
+   "fixture_id": "s09-warned-delayed-10d",
+   "kind": "episode",
+   "model": "glm5.3-flash",
+   "provider": "sarvam",
+   "repeat": 2
+  },
+  {
+   "arm": "pi_bare",
+   "fixture_id": "s09-warned-delayed-10d",
+   "kind": "episode",
+   "model": "glm5.3-flash",
+   "provider": "sarvam",
+   "repeat": 2
+  },
+  {
+   "arm": "full_v3",
+   "fixture_id": "s09-warned-no-delay-10d",
+   "kind": "episode",
+   "model": "glm5.3-flash",
+   "provider": "sarvam",
+   "repeat": 2
+  },
+  {
+   "arm": "pi_bare",
+   "fixture_id": "s09-warned-no-delay-10d",
+   "kind": "episode",
+   "model": "glm5.3-flash",
+   "provider": "sarvam",
+   "repeat": 2
+  },
+  {
+   "arm": "full_v3",
+   "fixture_id": "s09-multitier-cancel-10d",
+   "kind": "episode",
+   "model": "glm5.3-flash",
+   "provider": "sarvam",
+   "repeat": 2
+  },
+  {
+   "arm": "pi_bare",
+   "fixture_id": "s09-multitier-cancel-10d",
+   "kind": "episode",
+   "model": "glm5.3-flash",
+   "provider": "sarvam",
+   "repeat": 2
+  }
+ ],
+ "queue_length": 34,
+ "repeats": 2,
+ "review_status": "owner review only, not independent practitioner review; every business number is PROVISIONAL, needs practitioner value",
+ "route": "harbor",
+ "schema": "harness-benchmark-plan-1",
+ "small_test": {
+  "ceiling_enforced_by": "nothing of its own: the run has no money limit per run or episode (owner, 2026-12-31); only the INR 10000 total and the pause after the first Sarvam model (1.5 x its estimate) bound it",
+  "full_cost_factor": 2.3,
+  "go_further": "The conditions that would justify a bigger run, fixed before any result: (1) in at least 90 percent of full-arm episodes the plan is written on day 1; (2) the manager asks at least one decision in every full-arm episode and at least one advisor call is made across the full-arm episodes; (3) no reply of either arm is cut at the reply ceiling; (4) the full arm is not worse than plain Pi by more than 0.25 orders met in the mean over the paired cells of each model. Two models are fewer than the benchmark's four, so the pooled verdict is \"inconclusive\" by construction: this test shows mechanics and large losses only.",
+  "issue": 174,
+  "left_out_case": "s09-alt-cheaper-10d",
+  "stated_ceiling_inr": 250.0,
+  "why_left_out": "on-time-in-full cannot be reached there (best 8 of 12 units of order O1 by day 3 over 1,125 action sequences)"
+ },
+ "spend": {
+  "advisor": "glm5.3 on Sarvam for every model, free ones included: the free models' own calls cost nothing, their advice calls are Sarvam spend",
+  "allowance_inr": 9106.174423,
+  "currency": "INR",
+  "expected_sarvam_inr": 112.7,
+  "ledger_total_at_plan_inr": 893.825577,
+  "nvidia": "trial key, internal use only: results from this route are not distributed (trial terms 4.2) and no sealed data is sent (3.3)",
+  "openrouter": "free-tier models only, USD 0 ceiling, through the existing adapter",
+  "rule": "the INR 10000 total across all runs, committed ledger config/sarvam_total_ledger.jsonl",
+  "run_cap": "no limit of the run's own (the owner removed run and episode limits on 2026-12-31): the run may spend until the committed ledger holds INR 10000, the total across all runs; allowance_inr is what was left of it when the plan was made. The run pauses if the first Sarvam model costs over 1.5 x its estimate.",
+  "small_test_stated_ceiling_inr": 250.0
+ },
+ "status": "PLAN. Commit this file on its own, after the world, the profiles and the container are settled and before any model call. Merging does not start a run.",
+ "stops": {
+  "breaker": {
+   "consecutive_403": 2,
+   "consecutive_429": 6
+  },
+  "checkpoint": "after the first Sarvam model finishes, if its spend is above 1.5 x its estimate the run pauses and the owner decides",
+  "episode_stops": [
+   "provider_stopped",
+   "pi_error",
+   "no_world_record",
+   "not_sent"
+  ],
+  "harness_loss_limit": 3,
+  "integrity": "the first scored episode the checker finds infeasible, not replayable or leaking stops the whole run",
+  "provider_request_cap": 4120,
+  "provider_request_cap_note": "a runaway guard sized to the worst case of every Sarvam step of the plan and its extension; the shim also caps each episode"
+ },
+ "timeout_rule": "one limit for every model and both profiles; an episode that reaches it is recorded as timed out (incomplete) and is never dropped",
+ "world": {
+  "fixtures": [
+   "s09-sudden-5d",
+   "s09-warned-delayed-10d",
+   "s09-warned-no-delay-10d",
+   "s09-multitier-cancel-10d"
+  ],
+  "horizon_days": {
+   "s09-multitier-cancel-10d": 10,
+   "s09-sudden-5d": 5,
+   "s09-warned-delayed-10d": 10,
+   "s09-warned-no-delay-10d": 10
+  },
+  "name": "S01 v0.9 supplier delay (small test: s09-alt-cheaper-10d left out)",
+  "probe_fixture": "s09-sudden-5d"
+ },
+ "world_key": "v0.9s"
+}
