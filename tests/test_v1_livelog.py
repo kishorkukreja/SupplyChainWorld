@@ -17,7 +17,7 @@ from pathlib import Path
 from hypothesis import HealthCheck, given, settings, strategies as st
 
 import support  # noqa: F401
-from supplychainworld import harness_livelog as ll
+from supplychainworld import v1_livelog as ll
 
 PROP = settings(max_examples=80, deadline=None, derandomize=True, suppress_health_check=list(HealthCheck))
 KINDS_NO_STOP = [k for k in ll.KINDS if k != 'stop']

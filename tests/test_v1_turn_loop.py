@@ -18,10 +18,10 @@ from hypothesis import HealthCheck, given, settings, strategies as st
 
 import support  # noqa: F401
 from supplychainworld import episode_grade as eg
-from supplychainworld import harness_livelog as ll
+from supplychainworld import v1_livelog as ll
 from supplychainworld import harness_manager as hmg
-from supplychainworld import harness_moves as mv
-from supplychainworld import harness_turn_loop as tl
+from supplychainworld import v1_moves as mv
+from supplychainworld import v1_turn_loop as tl
 from supplychainworld import world_mcp_v9 as w9
 
 PROP = settings(max_examples=25, deadline=None, derandomize=True, suppress_health_check=list(HealthCheck))
