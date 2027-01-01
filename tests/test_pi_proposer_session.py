@@ -5,6 +5,7 @@ Says nothing about model ability: the model is a scripted stand-in.
 """
 import json
 import os
+import sys
 import tempfile
 import unittest
 import uuid
@@ -104,8 +105,25 @@ class RealPi(unittest.TestCase):
     def test_the_turn_ends_at_the_proposal(self):
         summary, port, sink, out, requests, _ = drive(proposing_policy())
         proposals = sum(1 for e in ll.parse(sink.lines)[0] if e['kind'] == 'proposal')
-        self.assertLessEqual(len(requests), summary['model_requests'] + 1)
+        # No request may follow a proposal: the server holds the answer to propose_move, so Pi has nothing to send a follow-up on. Before the hold, about 1 turn in 8
+        # on a loaded machine sent one more (the whole conversation again, billed), and the count here differed from the server's by one.
+        self.assertEqual(len(requests), summary['model_requests'])
+        self.assertFalse([r for r in requests if last_role(r['body']) == 'tool' and 'propose_move' in str(r['body']['messages'][-2:])])
         self.assertGreaterEqual(proposals, 1)
+
+
+    def test_no_request_follows_a_proposal_even_on_a_loaded_machine(self):
+        import os
+        import subprocess
+        burners = [subprocess.Popen([sys.executable, '-c', 'while True: pass']) for _ in range(max(4, (os.cpu_count() or 2) * 2))]
+        try:
+            for _ in range(2):
+                summary, port, sink, out, requests, _ = drive(proposing_policy())
+                self.assertEqual(len(requests), summary['model_requests'])
+                self.assertFalse([r for r in requests if last_role(r['body']) == 'tool'])
+        finally:
+            for b in burners:
+                b.kill()
 
 
 if __name__ == '__main__':

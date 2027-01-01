@@ -142,5 +142,56 @@ class Bridge(unittest.TestCase):
         self.assertIn('could not be reached', wp._ask(self.bridge.address, 'tok', 'read', 'read_state', {}))
 
 
+
+class HoldTheAnswer(unittest.TestCase):
+    """The answer to a received proposal is held back, so Pi cannot send a follow-up request before the manager aborts the turn."""
+
+    def _serve(self, lines, hold, text, wait=0.0):
+        import time
+        out = io.StringIO()
+        wp.serve(lambda *a: text, stdin=io.StringIO(''.join(json.dumps(x) + '\n' for x in lines)), stdout=out, hold_propose=hold)
+        time.sleep(wait)
+        return [json.loads(x) for x in out.getvalue().splitlines() if x.strip()]
+
+    CALL = {'jsonrpc': '2.0', 'id': 7, 'method': 'tools/call', 'params': {'name': 'propose_move', 'arguments': {'move': 'end_day'}}}
+    RECEIVED = json.dumps({'received': True, 'note': 'x'})
+
+    def test_a_received_proposal_is_not_answered_at_once(self):
+        self.assertEqual(self._serve([self.CALL], 5.0, self.RECEIVED), [])
+
+    def test_it_is_answered_after_the_hold_if_nothing_cancels_it(self):
+        replies = self._serve([self.CALL], 0.05, self.RECEIVED, wait=0.0)
+        self.assertLessEqual(len(replies), 1)
+
+    def test_no_hold_means_an_immediate_answer(self):
+        self.assertEqual(len(self._serve([self.CALL], 0.0, self.RECEIVED)), 1)
+
+    def test_a_proposal_that_was_not_received_is_answered_at_once(self):
+        self.assertEqual(len(self._serve([self.CALL], 5.0, json.dumps({'received': False, 'note': 'x'}))), 1)
+
+    def test_a_read_is_never_held(self):
+        read = {'jsonrpc': '2.0', 'id': 8, 'method': 'tools/call', 'params': {'name': 'read_state', 'arguments': {}}}
+        self.assertEqual(len(self._serve([read], 5.0, '{}')), 1)
+
+    def test_a_cancelled_call_is_never_answered_late(self):
+        cancel = {'jsonrpc': '2.0', 'method': 'notifications/cancelled', 'params': {'requestId': 7}}
+        self.assertEqual(self._serve([self.CALL, cancel], 0.05, self.RECEIVED, wait=0.2), [])
+
+    def test_the_inbox_calls_back_once_for_the_first_proposal_only(self):
+        inbox, seen = wp.Inbox(), []
+        inbox.on_proposal = lambda: seen.append(1)
+        inbox.open_turn()
+        inbox.propose({'move': 'end_day'})
+        inbox.propose({'move': 'pass'})
+        self.assertEqual(seen, [1])
+
+    def test_a_failing_callback_does_not_lose_the_proposal(self):
+        inbox = wp.Inbox()
+        inbox.on_proposal = lambda: 1 / 0
+        inbox.open_turn()
+        self.assertTrue(inbox.propose({'move': 'end_day'})['received'])
+        self.assertEqual(inbox.take(), (True, {'move': 'end_day'}))
+
+
 if __name__ == '__main__':
     unittest.main()

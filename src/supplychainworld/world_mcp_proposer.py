@@ -63,6 +63,7 @@ class Inbox:
         self._lock = threading.Lock()
         self._args, self._open, self.refused_ops = None, False, 0
         self.proposals_seen = 0
+        self.on_proposal = None         # called once, outside the lock, when a turn's first proposal arrives (the manager ends the turn with it)
 
     def open_turn(self):
         with self._lock:
@@ -77,7 +78,12 @@ class Inbox:
             if self._args is not None:
                 return {'received': False, 'note': 'a move was already proposed this turn; only the first counts'}
             self._args = {'value': arguments}
-            return {'received': True, 'note': 'received; the manager will check and play it, and this turn is finished'}
+        if self.on_proposal is not None:
+            try:
+                self.on_proposal()
+            except Exception:       # a failing callback must not lose the proposal; the manager's own stop check is the fallback
+                pass
+        return {'received': True, 'note': 'received; the manager will check and play it, and this turn is finished'}
 
     def has_proposal(self):
         with self._lock:
@@ -160,15 +166,30 @@ def _ask(addr, token, op, tool, arguments):
         return json.dumps({'accepted': False, 'reason': 'the manager could not be reached'})
 
 
-def serve(call, stdin=None, stdout=None):
-    """The JSON-RPC loop of the other world servers, with this tool list. `call(op, tool, arguments) -> text`."""
+HOLD_ENV = 'SCW_HOLD_PROPOSE_SECONDS'
+
+
+def serve(call, stdin=None, stdout=None, hold_propose=0.0):
+    """The JSON-RPC loop of the other world servers, with this tool list. `call(op, tool, arguments) -> text`.
+
+    `hold_propose` (seconds): when a proposal is received, the answer to Pi is held back that long (or until Pi cancels the call or the input closes). Pi sends its
+    next model request only after the tool answers, so while the answer is held no request can follow the proposal; the manager aborts the turn the moment the proposal
+    arrives. Without the hold, Pi can send one more request (whole conversation again, billed) before the abort lands, which happened in about 1 turn in 8 on a loaded machine.
+    """
     stdin, stdout = stdin or sys.stdin, stdout or sys.stdout
     tools = proposer_tools()
     known = {t['name'] for t in tools}
+    out_lock, held, done = threading.Lock(), {}, threading.Event()
 
     def send(obj):
-        stdout.write(json.dumps(obj) + '\n')
-        stdout.flush()
+        with out_lock:
+            stdout.write(json.dumps(obj) + '\n')
+            stdout.flush()
+
+    def release(mid):
+        obj = held.pop(mid, None)
+        if obj is not None and not done.is_set():
+            send(obj)
     for line in stdin:
         line = line.strip()
         if not line:
@@ -193,11 +214,28 @@ def serve(call, stdin=None, stdout=None):
                 continue
             args = params.get('arguments')
             text = call('propose' if name == PROPOSE else 'read', name, args if name == PROPOSE else (args if isinstance(args, dict) else {}))
-            send({'jsonrpc': '2.0', 'id': mid, 'result': {'content': [{'type': 'text', 'text': text}], 'isError': False}})
+            reply = {'jsonrpc': '2.0', 'id': mid, 'result': {'content': [{'type': 'text', 'text': text}], 'isError': False}}
+            if hold_propose and name == PROPOSE and '"received": true' in text:
+                held[mid] = reply
+                timer = threading.Timer(hold_propose, release, (mid,))
+                timer.daemon = True
+                timer.start()
+            else:
+                send(reply)
+        elif method == 'notifications/cancelled':
+            params = msg.get('params') if isinstance(msg.get('params'), dict) else {}
+            held.pop(params.get('requestId'), None)
         elif method == 'ping':
             send({'jsonrpc': '2.0', 'id': mid, 'result': {}})
         elif mid is not None:
             send({'jsonrpc': '2.0', 'id': mid, 'error': {'code': -32601, 'message': 'method not found'}})
+
+
+def _hold_from_env():
+    try:
+        return max(0.0, min(float(os.environ.get(HOLD_ENV, '0')), 120.0))
+    except ValueError:
+        return 0.0
 
 
 def main(argv=None):
@@ -206,7 +244,7 @@ def main(argv=None):
     addr, token = os.environ.get('SCW_BRIDGE_ADDR'), os.environ.get('SCW_BRIDGE_TOKEN')
     if not addr or not token:
         raise SystemExit('the manager gives this server SCW_BRIDGE_ADDR and SCW_BRIDGE_TOKEN')
-    serve(lambda op, tool, args: _ask(addr, token, op, tool, args))
+    serve(lambda op, tool, args: _ask(addr, token, op, tool, args), hold_propose=_hold_from_env())
 
 
 if __name__ == '__main__':
