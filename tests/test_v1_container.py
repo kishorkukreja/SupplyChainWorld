@@ -96,7 +96,7 @@ def advice_or_reading(req):
 
 
 def play(profile, fixture=FIXTURE, policy=reading_policy, max_requests=None, advisor_model=None):
-    module = 'supplychainworld.world_mcp_v9x' if fixture == 's09-alt-cheaper-winnable-10d' else 'supplychainworld.world_mcp_v9'
+    module = 'supplychainworld.v1_world_server' if fixture == 's09-alt-cheaper-winnable-10d' else 'supplychainworld.world_mcp_v9'
     world = Path(tempfile.mkdtemp(prefix='scw-w-'))
     logs = Path(tempfile.mkdtemp(prefix='scw-l-'))
     work = Path(tempfile.mkdtemp(prefix='scw-k-'))
@@ -225,7 +225,7 @@ class TheTask(unittest.TestCase):
         for profile in ('pi_bare_v9', 'onestep_v9'):
             task = v1b.build_v1_task(vcases.fixture_by_id('s09-alt-cheaper-winnable-10d'), out / profile, profile, with_pi_modules=False)
             opts = json.loads((task / 'environment' / 'world' / 'options.json').read_text())
-            self.assertEqual(opts['server_args'][:2], ['-m', 'supplychainworld.world_mcp_v9x'])
+            self.assertEqual(opts['server_args'][:2], ['-m', 'supplychainworld.v1_world_server'])
             self.assertTrue((task / 'environment' / 'world' / 'fixtures' / 'dynamic' / 'v0.9-replacement' / 'cases.json').exists())
             self.assertEqual((task / 'environment' / 'agent' / 'run_v1_episode.py').exists(), profile != 'pi_bare_v9')
         shutil.rmtree(out, ignore_errors=True)

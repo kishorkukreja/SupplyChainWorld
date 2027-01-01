@@ -76,7 +76,7 @@
    "harness/pi/manager/skills/production-method.md": "f2f66a6c89b3955e3366c2274c698b9f261100462551cabe8d53f57da9e9c3f3",
    "harness/pi/manager/skills/recovery-method.md": "ba7dc11d6edff9f968f9c469374b7f7990a723c6d0b0506c57897c84361691b0",
    "scripts/v1_benchmark_episode.py": "9b47f0f05c907dde1cf090383d73e3ea8648f8c5263b3d40b88418b066752ecf",
-   "scripts/v1_harbor_build.py": "a43deed65f1b5f104781e96500d5584c8cd73a5c85eaf3e64c923ef0aa539662",
+   "scripts/v1_harbor_build.py": "8ab462ba9da98a1c7a0158d28e921cf2e47c6c9bc7cb189c9649403a92fb1661",
    "scripts/v1_harbor_episode.py": "19be5b868c7b72a469bee4f003daf958f45c27247d8c359b095cbd34c98d4d42",
    "scripts/v1_plan_build.py": "5c43a94fade7d66ea33052319f915c2f701a882fdf1761d69e2af48e13f50af1",
    "scripts/v1_rehearsal.py": "0ecaf47367ab48a8ce11b9c770b0fc9551822e3c71962a91f5a4ffe4497b3a68",
@@ -89,13 +89,13 @@
    "src/supplychainworld/v1_ledger.py": "97c039bb5b229b45e81450389a5d8c4f911c734876904615fcef07bb5f0fef1e",
    "src/supplychainworld/v1_livelog.py": "c7c1f9e473996d1e0c7f80b29ec430cce667a763c13ab7bdf0e9526cdc909896",
    "src/supplychainworld/v1_moves.py": "d49aea80cb9d2da9c409c3d7af68d7c9cf2578f0492c5e0b3cd3eaa9e2926fd5",
-   "src/supplychainworld/v1_plan.py": "325eeb59942ba3db180d8c5ea89b4b125a3ac5f7271053afc725c96261cdae83",
+   "src/supplychainworld/v1_plan.py": "115e1290e103c21879a882ec9a43e2939a07199bb60cc1a4192d059bc6990e61",
    "src/supplychainworld/v1_play.py": "ff57ac80199d5e18a4bdc6afe51ccb04398b6232cf8de19e3a41e956b924dbb2",
    "src/supplychainworld/v1_relay_port.py": "9497d8105027baba58519f54888d3a2c8fe2eaf87b542a0ccb1d4aaac5cc5e45",
    "src/supplychainworld/v1_run.py": "bb1d8eaf2756ca315a9c4af95bd9d1ff962a152ed6497a79dc64cc3ed1c6a77b",
    "src/supplychainworld/v1_turn_loop.py": "457b28bf95c973a10b0f50e59b863b3939ee01e875b81280ec80b814f36fdb68",
-   "src/supplychainworld/world_mcp_proposer.py": "ef4ef59019997e285469343a5d2746d9dfe432d9aeee6873a13daad79dbbab31",
-   "src/supplychainworld/world_mcp_v9x.py": "22d01e5f71c52583fd6a12797fe2947e89d4a2429f2a5a32ab964a53a39cfb70"
+   "src/supplychainworld/v1_world_server.py": "22d01e5f71c52583fd6a12797fe2947e89d4a2429f2a5a32ab964a53a39cfb70",
+   "src/supplychainworld/world_mcp_proposer.py": "ef4ef59019997e285469343a5d2746d9dfe432d9aeee6873a13daad79dbbab31"
   }
  },
  "episode_timeout_s": 1200,
@@ -150,7 +150,7 @@
    "s09-warned-delayed-10d": 60
   }
  },
- "plan_sha256": "01d1525186a5946daa0ad2328bf5def9e220ba791c050a9a9276be683a0f690b",
+ "plan_sha256": "9e501af2ddd7eec61a38b94d8328c38c6220afdf52b64c4cbf281b75fa6d7412",
  "probe_fixture": "s09-sudden-5d",
  "purpose": "Measure the cost, requests and input size of each arm (descriptive only, no verdict). No claim about model ability or training value.",
  "queue": [

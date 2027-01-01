@@ -106,7 +106,7 @@ def file_hashes(paths):
 def v1_bound_files():
     paths = [str(p.relative_to(ROOT)) for p in sorted((ROOT / 'src' / 'supplychainworld').glob('v1_*.py'))]
     paths += [str(p.relative_to(ROOT)) for p in sorted((ROOT / 'scripts').glob('v1_*.py'))]
-    paths += ['src/supplychainworld/world_mcp_proposer.py', 'src/supplychainworld/pi_proposer_session.py', 'src/supplychainworld/world_mcp_v9x.py',
+    paths += ['src/supplychainworld/world_mcp_proposer.py', 'src/supplychainworld/pi_proposer_session.py', 'src/supplychainworld/v1_world_server.py',
               'harbor_tasks/pi-s01-v1/run_v1_episode.py', 'harness/pi/manager/decisions_s01_v2.json']
     paths += [str(p.relative_to(ROOT)) for p in sorted((ROOT / 'harness' / 'pi' / 'manager').rglob('*')) if p.is_file() and p.name != '.DS_Store']
     return sorted(set(paths))

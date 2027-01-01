@@ -26,12 +26,12 @@ def _wider_cases(task, fixture):
     if fixture['fixture_id'] not in vcases.extra_ids():
         return
     world = task / 'environment' / 'world'
-    for mod in sorted(set(build.closure('world_mcp_v9x')) | {'v1_cases'}):
+    for mod in sorted(set(build.closure('v1_world_server')) | {'v1_cases'}):
         if not (world / 'src' / 'supplychainworld' / (mod + '.py')).exists():
             build._copy(build.SRC / (mod + '.py'), world / 'src' / 'supplychainworld' / (mod + '.py'))
     build._copy(ROOT / vcases.EXTRA_FILE, world / vcases.EXTRA_FILE)
     opts = json.loads((world / 'options.json').read_text())
-    opts['server_args'] = ['-m', 'supplychainworld.world_mcp_v9x'] + opts['server_args'][2:]
+    opts['server_args'] = ['-m', 'supplychainworld.v1_world_server'] + opts['server_args'][2:]
     (world / 'options.json').write_text(json.dumps(opts, indent=1) + '\n')
 
 

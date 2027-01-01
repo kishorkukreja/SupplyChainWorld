@@ -49,11 +49,11 @@ class Loader(unittest.TestCase):
         d = tempfile.mkdtemp(prefix='scw-x-')
         msgs = [{'jsonrpc': '2.0', 'id': 1, 'method': 'initialize', 'params': {}},
                 {'jsonrpc': '2.0', 'id': 2, 'method': 'tools/call', 'params': {'name': 'read_state', 'arguments': {}}}]
-        out = subprocess.run([sys.executable, '-m', 'supplychainworld.world_mcp_v9x', '--fixture', NEW, '--dir', d], input='\n'.join(json.dumps(m) for m in msgs) + '\n',
+        out = subprocess.run([sys.executable, '-m', 'supplychainworld.v1_world_server', '--fixture', NEW, '--dir', d], input='\n'.join(json.dumps(m) for m in msgs) + '\n',
                              capture_output=True, text=True, env={'PYTHONPATH': str(ROOT / 'src'), 'PATH': '/usr/bin:/bin'}, timeout=60)
         answers = [json.loads(x) for x in out.stdout.splitlines()]
         self.assertEqual(json.loads(answers[1]['result']['content'][0]['text'])['data']['clock']['phase'], 'action')
-        bad = subprocess.run([sys.executable, '-m', 'supplychainworld.world_mcp_v9x', '--fixture', 'nope', '--dir', d], input='', capture_output=True, text=True,
+        bad = subprocess.run([sys.executable, '-m', 'supplychainworld.v1_world_server', '--fixture', 'nope', '--dir', d], input='', capture_output=True, text=True,
                              env={'PYTHONPATH': str(ROOT / 'src'), 'PATH': '/usr/bin:/bin'}, timeout=60)
         self.assertNotEqual(bad.returncode, 0)
 
