@@ -25,8 +25,18 @@ def main(argv=None):
     ap.add_argument('run_id')
     ap.add_argument('--dry-run', action='store_true')
     ap.add_argument('--diag', default=str(CHECK / 'diagnostics'))
+    ap.add_argument('--harbor-episodes', help='folder of epNNNN Harbor episode folders (row n is ep n+1); their pi_session logs are staged in a temporary diagnostics folder')
     a = ap.parse_args(argv)
-    rep = hlr.export_run(CHECK / 'runs' / a.run_id, a.diag, a.run_id, dry_run=a.dry_run)
+    run_dir = CHECK / 'runs' / a.run_id
+    if a.harbor_episodes:
+        import json
+        import tempfile
+        rows = [json.loads(x) for x in (run_dir / 'rows.jsonl').read_text().splitlines() if x.strip()]
+        with tempfile.TemporaryDirectory() as d:
+            print('staged %d session logs' % hlr.stage_harbor_sessions(rows, a.harbor_episodes, d))
+            rep = hlr.export_run(run_dir, d, a.run_id, dry_run=a.dry_run)
+    else:
+        rep = hlr.export_run(run_dir, a.diag, a.run_id, dry_run=a.dry_run)
     print(rep['headline'])
     return 0 if (a.dry_run or rep['state'] == 'on') else 2
 
