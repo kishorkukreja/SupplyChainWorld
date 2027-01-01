@@ -17,3 +17,6 @@ node_modules/
 config/sarvam_total_ledger.jsonl.lock
 evidence/harness-bare-check/owner_go.json
 evidence/harness-bare-check/diagnostics/
+
+# TLC scratch output
+docs/tla/states/
