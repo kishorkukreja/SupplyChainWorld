@@ -3,6 +3,15 @@
  "cut_off_sarvam_requests": 0,
  "epoch": 1,
  "excluded": {
+  "gemma4": {
+   "reasons": [
+    "the probe episode did not reach the end of its horizon",
+    "fewer than 3 accepted actions",
+    "the shim refused a request",
+    "checker or replay not clean"
+   ],
+   "verdict": "exclude"
+  },
   "qwen/qwen4-35b-a3b": {
    "reasons": [
     "the probe episode did not reach the end of its horizon",
@@ -15,6 +24,7 @@
  "harness_losses": 0,
  "model_start_spent": {
   "deepseekv4.1-flash-1214": 658.925478,
+  "gemma4": 882.535662,
   "glm5.3-flash": 321.887545,
   "nvidia/nemotron-3-ultra-550b-a55b:free": 321.887545,
   "qwen/qwen4-35b-a3b": 321.887545,
