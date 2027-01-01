@@ -2979,3 +2979,29 @@
 {"kind": "settle", "id": 1489, "seq": 1490, "model": "glm5.3-flash", "cost_inr": 0.21422664, "basis": "usage", "prompt_tokens": 12028, "completion_tokens": 426}
 {"kind": "reserve", "id": 1490, "model": "glm5.3-flash", "worst_inr": 1.23846723}
 {"kind": "settle", "id": 1490, "seq": 1491, "model": "glm5.3-flash", "cost_inr": 0.25102494, "basis": "usage", "prompt_tokens": 14708, "completion_tokens": 315}
+{"kind": "reserve", "id": 1491, "model": "sarvam-105b", "worst_inr": 1.078166}
+{"kind": "settle", "id": 1491, "seq": 1492, "model": "sarvam-105b", "cost_inr": 0.3535162, "basis": "usage", "prompt_tokens": 8732, "completion_tokens": 2499}
+{"kind": "reserve", "id": 1492, "model": "sarvam-105b", "worst_inr": 1.1093652}
+{"kind": "settle", "id": 1492, "seq": 1493, "model": "sarvam-105b", "cost_inr": 0.3057262, "basis": "usage", "prompt_tokens": 9077, "completion_tokens": 1551}
+{"kind": "reserve", "id": 1493, "model": "sarvam-105b", "worst_inr": 1.1285756}
+{"kind": "settle", "id": 1493, "seq": 1494, "model": "sarvam-105b", "cost_inr": 0.2564966, "basis": "usage", "prompt_tokens": 9261, "completion_tokens": 643}
+{"kind": "reserve", "id": 1494, "model": "sarvam-105b", "worst_inr": 1.1551492}
+{"kind": "settle", "id": 1494, "seq": 1495, "model": "sarvam-105b", "cost_inr": 0.2941268, "basis": "usage", "prompt_tokens": 9543, "completion_tokens": 1168}
+{"kind": "reserve", "id": 1495, "model": "sarvam-105b", "worst_inr": 1.4956736}
+{"kind": "settle", "id": 1495, "seq": 1496, "model": "sarvam-105b", "cost_inr": 0.4997064, "basis": "usage", "prompt_tokens": 13519, "completion_tokens": 3062}
+{"kind": "reserve", "id": 1496, "model": "sarvam-105b", "worst_inr": 1.5286664}
+{"kind": "settle", "id": 1496, "seq": 1497, "model": "sarvam-105b", "cost_inr": 0.4136608, "basis": "usage", "prompt_tokens": 13893, "completion_tokens": 1454}
+{"kind": "reserve", "id": 1497, "model": "sarvam-105b", "worst_inr": 1.5478768}
+{"kind": "settle", "id": 1497, "seq": 1498, "model": "sarvam-105b", "cost_inr": 0.3338692, "basis": "usage", "prompt_tokens": 14077, "completion_tokens": 28}
+{"kind": "reserve", "id": 1498, "model": "sarvam-105b", "worst_inr": 1.5727984}
+{"kind": "settle", "id": 1498, "seq": 1499, "model": "sarvam-105b", "cost_inr": 0.4249652, "basis": "usage", "prompt_tokens": 14332, "completion_tokens": 1470}
+{"kind": "reserve", "id": 1499, "model": "sarvam-105b", "worst_inr": 1.5920088}
+{"kind": "settle", "id": 1499, "seq": 1500, "model": "sarvam-105b", "cost_inr": 0.3442296, "basis": "usage", "prompt_tokens": 14516, "completion_tokens": 28}
+{"kind": "reserve", "id": 1500, "model": "sarvam-105b", "worst_inr": 1.6281168}
+{"kind": "settle", "id": 1500, "seq": 1501, "model": "sarvam-105b", "cost_inr": 0.3630388, "basis": "usage", "prompt_tokens": 14898, "completion_tokens": 194}
+{"kind": "reserve", "id": 1501, "model": "sarvam-105b", "worst_inr": 1.6462416}
+{"kind": "settle", "id": 1501, "seq": 1502, "model": "sarvam-105b", "cost_inr": 0.3573984, "basis": "usage", "prompt_tokens": 15074, "completion_tokens": 28}
+{"kind": "reserve", "id": 1502, "model": "sarvam-105b", "worst_inr": 1.6653104}
+{"kind": "settle", "id": 1502, "seq": 1503, "model": "sarvam-105b", "cost_inr": 0.360903, "basis": "usage", "prompt_tokens": 15260, "completion_tokens": 13}
+{"kind": "reserve", "id": 1503, "model": "sarvam-105b", "worst_inr": 1.6742076}
+{"kind": "settle", "id": 1503, "seq": 1504, "model": "sarvam-105b", "cost_inr": 0.598201, "basis": "usage", "prompt_tokens": 15305, "completion_tokens": 4017}
