@@ -44,10 +44,10 @@ def need(cls):
 
 PLAY_OTHER = 'PlayOther == /\\ ~stopped /\\ pc = "intended" /\\ intent'
 PLAY_TAIL = """/\\ plays' = plays + 1 /\\ totalPlays' = totalPlays + 1 /\\ pc' = "idle" /\\ badRun' = 0
-             /\\ UNCHANGED <<day, turns, bad, advisor, intent, totalIntents, dayClosed, stopped, noMore>>"""
+             /\\ UNCHANGED <<day, turns, bad, advisor, intent, totalIntents, dayClosed, stopped, noMore, planned>>"""
 
 LOG_FAILS = """LogFails == /\\ ~stopped /\\ pc \\in {"checked", "fallbackChecked"} /\\ stopped' = TRUE
-            /\\ UNCHANGED <<day, turns, bad, badRun, advisor, pc, plays, intent, totalPlays, totalIntents, dayClosed, noMore>>"""
+            /\\ UNCHANGED <<day, turns, bad, badRun, advisor, pc, plays, intent, totalPlays, totalIntents, dayClosed, noMore, planned>>"""
 
 # name: ([(text to replace, replacement), ...], what TLC must report). Each mutant is one plausible coding mistake in the loop.
 MUTANTS = {
@@ -57,6 +57,7 @@ MUTANTS = {
     'advisor_unbounded': ([('pc = "idle" /\\ badRun >= 2 /\\ advisor < AdvisorMax', 'pc = "idle" /\\ badRun >= 2')], 'is violated'),
     'failed_log_write_treated_as_written': ([(LOG_FAILS, LOG_FAILS.replace("stopped' = TRUE", "stopped' = TRUE /\\ pc' = \"intended\" /\\ intent' = TRUE").replace('advisor, pc, plays, intent, totalPlays', 'advisor, plays, totalPlays')),
                                              (PLAY_OTHER, 'PlayOther == /\\ pc = "intended" /\\ intent')], 'is violated'),
+    'move_before_plan': ([('Passed == /\\ ~stopped /\\ pc = "proposed" /\\ planned /\\ pc\' = "checked"', 'Passed == /\\ ~stopped /\\ pc = "proposed" /\\ pc\' = "checked"')], 'is violated'),
     'day_advances_unclosed': ([('NextDay == /\\ ~stopped /\\ pc = "idle" /\\ dayClosed', 'NextDay == /\\ ~stopped /\\ pc = "idle"')], 'is violated'),
 }
 
