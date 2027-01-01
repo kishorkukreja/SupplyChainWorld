@@ -25,3 +25,14 @@ All tests are in `tests/test_unseen_cases_v9.py`. A criterion with no test is a 
 - The search always produces the daily maximum. This cannot lower orders met on time. In the rare case of a penalty already at its cap it can miss a slightly lower net cost from holding stock for salvage, so the reported best cost is the best with daily-maximum production. Orders met are exact.
 - Simple strategies are the six in the battery. A cleverer hand-written strategy may meet every order; the claim is only that these six do not.
 - The keyed fingerprint proves the same set was rebuilt. It does not prove nobody copied the set.
+
+## Private runner (`tests/test_unseen_run_v9.py`)
+
+| # | Criterion | Tests | Kind |
+|---|---|---|---|
+| 14 | Starts only with SCW_LANGFUSE exactly 0 and no LANGFUSE_* variable; unset is refused | `TracingGuard` (all generated environments) | property |
+| 15 | Aggregate equals an independent count; carries no case text; raising or lying trials count as unscored zero with their text dropped | `Aggregation` | property/fuzz |
+| 16 | Output folders inside the repo, in the shared project folder or open to others are refused; unknown aggregate keys refused | `Aggregation.test_write_aggregate...` | fuzz |
+| 17 | Whole run: counts only on stdout, aggregate only on disk, work folder deleted, refusal when tracing could send, store or output in the repo refused | `EndToEnd` | e2e |
+
+Gaps: the real Harbor trial (`harbor_trial`) needs Docker and was not run here; the Harbor thread's rehearsal must cover it with made-up cases. Profiles beyond `pi_bare_v9` do not exist in code yet. Docker images built on the host are not removed by this script.
