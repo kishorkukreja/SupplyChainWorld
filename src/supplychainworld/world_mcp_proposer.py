@@ -26,10 +26,11 @@ READ_TOOLS = ('read_state', 'read_recovery_offers', 'read_scorecard')
 PROPOSE = 'propose_move'
 MAX_LINE = 65536
 PROPOSE_SCHEMA = {'type': 'object', 'additionalProperties': False, 'required': ['move'],
-                  'properties': {'move': {'type': 'string', 'enum': ['buy', 'release', 'end_day', 'pass', 'confirm'],
-                                          'description': 'buy: recovery purchase; release: schedule production today; end_day: close today; pass: nothing to do for this decision; confirm: answer a preview'},
+                  'properties': {'move': {'type': 'string', 'enum': ['buy', 'release', 'end_day', 'pass', 'confirm', 'plan'],
+                                          'description': 'buy: recovery purchase; release: schedule production today; end_day: close today; pass: nothing to do for this decision; confirm: answer a preview; plan: only when the message asks for a plan, with text'},
                                  'choice': {'type': 'string', 'enum': ['expedite', 'alternate'], 'description': 'for buy only'},
                                  'quantity': {'type': 'integer', 'minimum': 1, 'maximum': 1000000, 'description': 'units, for buy and release only'},
+                                 'text': {'type': 'string', 'maxLength': 1200, 'description': 'the plan, for plan only, at most 120 words'},
                                  'reason': {'type': 'string', 'maxLength': 200, 'description': 'optional one line for the record; it is not sent anywhere else'}}}
 PROPOSE_DESCRIPTION = ('Propose ONE move for this turn. You do not play: the manager checks your move against the plant rules and plays it, and the turn ends '
                        'when you propose. The legal moves this turn are named in the message. Examples: {"move": "buy", "choice": "alternate", "quantity": 4}, '
