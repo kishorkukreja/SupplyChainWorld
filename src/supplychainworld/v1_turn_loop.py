@@ -31,6 +31,8 @@ HARNESS_DOMINATED_SHARE = 0.25  # a guess: a run with fallbacks on more than thi
 MAX_NOTE_CHARS = 200
 WORLD_REFUSED = 'world_refused'
 MAX_REPLANS = 3
+ADVICE_NOTE_CHARS = 600         # the advice shown to the model is capped so a decision message stays small
+BAD_RUN_TO_ASK = 2              # bad proposals in a row that make the manager ask the adviser (spec 4.7)
 MAX_PLAN_CHARS = 1200
 PLAN_TEMPLATE = ('Day {day} of {horizon}. {why}\nWrite a short plan (at most 120 words): what you expect, what you will watch and what you will do first.\n'
                  'Call propose_move with move "plan" and text. Legal moves now: plan. No other move is legal until a plan is kept.\nFacts: {facts}\n{notes}')
@@ -106,9 +108,10 @@ def replan_reason(old, new):
 class TurnLoop:
     """Runs one episode. `decisions` is `harness_manager.load_decisions(...)`; `log` is a `v1_livelog.LogWriter`."""
 
-    def __init__(self, model, world, decisions, log, *, bad_per_day=BAD_PER_DAY, skip_info_decisions=True, on_check_fault=None, ledger=None, plan_gate=False):
+    def __init__(self, model, world, decisions, log, *, bad_per_day=BAD_PER_DAY, skip_info_decisions=True, on_check_fault=None, ledger=None, plan_gate=False, advisor=None):
         self.model, self.world, self.log, self.ledger = model, world, log, ledger
         self.plan_gate, self.plan_text, self.plan_version, self.replans, self._sig = plan_gate, '', 0, 0, None
+        self.advisor, self._attempts, self._advice, self.bad_run = advisor, [], None, 0
         self._turn_before, self._turn_move, self._turn_args, self._turn_reason = None, None, {}, ''
         self._cached, self._dirty = None, True
         self.manager = hmg.Manager(decisions)
@@ -117,7 +120,7 @@ class TurnLoop:
         self.on_check_fault = on_check_fault
         self.day = None
         self.bad_today = self.requests_today = self.turns_today = 0
-        self.stats = {'days': 0, 'turns': 0, 'plays': 0, 'bad': {}, 'fallback_days': [], 'model_requests': 0, 'check_faults': 0, 'blocked': 0, 'world_reads': 0}
+        self.stats = {'days': 0, 'turns': 0, 'plays': 0, 'bad': {}, 'fallback_days': [], 'model_requests': 0, 'check_faults': 0, 'blocked': 0, 'world_reads': 0, 'advisor_calls': 0, 'prompt_chars': 0, 'max_prompt_chars': 0}
         self.stop = None
 
     # ---- bookkeeping
@@ -161,6 +164,9 @@ class TurnLoop:
         outcome = {mv.BLOCKED: 'blocked', WORLD_REFUSED: 'refused'}.get(code, 'bad_proposal')
         self._ledger_turn(turn, outcome, detail, block={'rule': code, 'reason': _note(detail)} if outcome == 'blocked' else None)
         self.bad_today += 1
+        self.bad_run += 1
+        if outcome in ('blocked', 'refused'):
+            self._attempts.append({'day': self.day, 'tool': 'commit_recovery' if self._turn_move == 'buy' else 'release_production', 'accepted': False, 'reason': _note(detail)})
         self.stats['bad'][code] = self.stats['bad'].get(code, 0) + 1
         self.log.emit('bad_proposal', self.day, turn, {'code': code, 'detail': _note(detail), 'bad_today': self.bad_today})
         return _note(detail)
@@ -188,10 +194,12 @@ class TurnLoop:
             turn = self.turns_today
             self.stats['turns'] += 1
             self.log.emit('turn_start', self.day, turn, {'decision': d['id'], 'menu': sorted(menu)})
-            shown = ['Your plan (version %d): %s' % (self.plan_version, self.plan_text)] + notes if self.plan_text else notes
+            self._maybe_ask_after_bad_run(view)
+            shown = (['Your plan (version %d): %s' % (self.plan_version, self.plan_text)] if self.plan_text else []) + self._take_advice() + notes
             request = TurnRequest(self.day, turn, d['id'], menu, turn_prompt(d, view, menu, shown), view)
             self._ledger_start(view, request.prompt)
             self._turn_before, self._turn_move, self._turn_args, self._turn_reason = view, None, {}, ''
+            self._count_prompt(request.prompt)
             reply = self.model.ask(request)
             self.requests_today += reply.requests
             self.stats['model_requests'] += reply.requests
@@ -215,6 +223,7 @@ class TurnLoop:
                 continue
             move = parsed.move
             if move.kind == 'pass':
+                self.bad_run = 0
                 self._ledger_turn(turn, 'pass')
                 return False
             tool, args = mv.to_world_call(move, 'v1-d%s-t%d' % (self.day, turn))
@@ -232,6 +241,7 @@ class TurnLoop:
                 view = self._view()
                 continue
             view = self._view()
+            self.bad_run = 0
             self._ledger_turn(turn, 'played')
             if move.kind == 'end_day':
                 return True
@@ -240,6 +250,34 @@ class TurnLoop:
                 continue
             return False
         return False
+
+    # ---- the adviser (spec 4.7). The manager decides when to ask; the model cannot. The request is built from the visible view and the
+    # world's own refusal lines only; nothing the model wrote goes to the adviser. The advice is a text note in the next prompt; it cannot change a move.
+    def _ask_advisor(self, trigger, view):
+        if self.advisor is None:
+            return
+        reply = json.loads(self.advisor.call({}, view, self._attempts))
+        ok = bool(reply.get('accepted'))
+        advice = str((reply.get('data') or {}).get('advice', ''))[:ADVICE_NOTE_CHARS] if ok else ''
+        self.log.emit('advisor', self.day, self.turns_today, {'trigger': trigger, 'accepted': ok, 'reason': '' if ok else _note(reply.get('reason', '')),
+                                                              'advice_text': advice, 'uses_left': (reply.get('data') or {}).get('uses_left_in_episode')})
+        self.stats['advisor_calls'] += 1 if ok else 0
+        if ok:
+            self._advice = advice
+
+    def _maybe_ask_after_bad_run(self, view):
+        if self.advisor is not None and self.bad_run >= BAD_RUN_TO_ASK:
+            self.bad_run = 0
+            self._ask_advisor('two_bad_in_a_row', view)
+
+    def _count_prompt(self, prompt):
+        """Size of each decision message, so a rehearsal can report input size per game (the full harness used 5.3 times the input of plain Pi in the small test)."""
+        self.stats['prompt_chars'] += len(prompt)
+        self.stats['max_prompt_chars'] = max(self.stats['max_prompt_chars'], len(prompt))
+
+    def _take_advice(self):
+        advice, self._advice = self._advice, None
+        return ['Advice from a stronger model (text only; you decide): %s' % advice] if advice else []
 
     # ---- the plan gate (spec 4.6)
     def _plan_turn(self, why, view, kind):
@@ -257,6 +295,7 @@ class TurnLoop:
                                           notes=''.join('Note: %s\n' % n for n in notes))
             self._ledger_start(view, prompt)
             self._turn_before, self._turn_move, self._turn_args, self._turn_reason = view, None, {}, ''
+            self._count_prompt(prompt)
             reply = self.model.ask(TurnRequest(self.day, turn, 'plan', menu, prompt, view))
             self.requests_today += reply.requests
             self.stats['model_requests'] += reply.requests
@@ -280,7 +319,10 @@ class TurnLoop:
             self.replans += 1 if kind == 'replan' else 0
             self._sig = plan_signature(view)
             self.log.emit('plan', self.day, turn, {'version': self.plan_version, 'kind': kind, 'why': why, 'text_model_written': self.plan_text})
+            self.bad_run = 0
             self._ledger_turn(turn, 'planned')
+            if kind == 'first':
+                self._ask_advisor('plan_review', view)
             return True
         return False
 
