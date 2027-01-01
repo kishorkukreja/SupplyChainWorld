@@ -1,5 +1,5 @@
 {
- "checkpoint_done": false,
+ "checkpoint_done": true,
  "epoch": 1,
  "excluded": {},
  "harness_losses": 0,
@@ -10,7 +10,16 @@
  "provider_stops": {
   "glm5.3-flash": 0
  },
+ "result": {
+  "excluded": {},
+  "kind": "descriptive",
+  "models": [
+   "glm5.3-flash"
+  ],
+  "spent_inr_this_run": 22.2678,
+  "verdict": null
+ },
  "run_id": "7a0e4844590b",
- "status": "active",
+ "status": "finished",
  "translated_models": []
 }

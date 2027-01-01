@@ -1,0 +1,65 @@
+{
+ "excluded": {},
+ "kind": "trial",
+ "models": [
+  "glm5.3-flash"
+ ],
+ "per_model_arm": {
+  "glm5.3-flash": {
+   "basic": {
+    "advisor_inr": 0.0,
+    "advisor_requests": 0,
+    "completed": 1,
+    "cut_replies": 0,
+    "games": 1,
+    "mean_input_chars": 357553.0,
+    "mean_inr": 1.3649,
+    "mean_net_cost": 30.0,
+    "mean_orders_met": 0.0,
+    "mean_requests": 9.0,
+    "mean_units_on_time_share": 0.6667,
+    "request_count_equals_shim": true,
+    "stops": {
+     "finished": 1
+    }
+   },
+   "full": {
+    "advisor_inr": 0.0,
+    "advisor_requests": 5,
+    "completed": 1,
+    "cut_replies": 0,
+    "games": 2,
+    "mean_input_chars": 2495246.0,
+    "mean_inr": 9.7699,
+    "mean_net_cost": 24.0,
+    "mean_orders_met": 0.5,
+    "mean_requests": 40.0,
+    "mean_units_on_time_share": 0.5,
+    "request_count_equals_shim": false,
+    "stops": {
+     "finished": 1,
+     "request_cap": 1
+    }
+   },
+   "onestep": {
+    "advisor_inr": 0.0,
+    "advisor_requests": 0,
+    "completed": 1,
+    "cut_replies": 0,
+    "games": 1,
+    "mean_input_chars": 354213.0,
+    "mean_inr": 1.3631,
+    "mean_net_cost": 24.0,
+    "mean_orders_met": 1.0,
+    "mean_requests": 12.0,
+    "mean_units_on_time_share": 1.0,
+    "request_count_equals_shim": true,
+    "stops": {
+     "finished": 1
+    }
+   }
+  }
+ },
+ "plan_sha256": "9e501af2ddd7eec61a38b94d8328c38c6220afdf52b64c4cbf281b75fa6d7412",
+ "run_id": "7a0e4844590b"
+}
