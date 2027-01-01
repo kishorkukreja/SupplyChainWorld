@@ -8,7 +8,7 @@ import tempfile
 import unittest
 from copy import deepcopy
 
-from hypothesis import given, settings, strategies as st
+from hypothesis import example, given, settings, strategies as st
 
 import support  # noqa: F401
 from supplychainworld import world_mcp_v7 as w
@@ -119,7 +119,19 @@ class Fuzz(unittest.TestCase):
     junk = st.recursive(st.none() | st.booleans() | st.integers() | st.text(max_size=12),
                         lambda k: st.lists(k, max_size=3) | st.dictionaries(st.text(max_size=8), k, max_size=3), max_leaves=6)
 
+    @staticmethod
+    def without_own_tool_name(text, tool):
+        """The server repeats the caller's own tool name in last_outcome.tool. That is an echo of what the caller typed, not a
+        leak, so only that one string in that one field is cut out before the scan (issue #164)."""
+        reply = json.loads(text)
+        outcome = (reply.get('observation') or {}).get('last_outcome')
+        if isinstance(outcome, dict) and outcome.get('tool') == tool:
+            outcome['tool'] = ''
+        return json.dumps(reply)
+
     @settings(max_examples=120)
+    @example('notice_day', None)      # saved failing example from CI run 53065010618: the caller's own junk name is echoed back
+    @example('oracle', None)
     @given(st.one_of(st.sampled_from(TOOLS), st.text(max_size=12)), junk)
     def test_junk_calls_are_refused_cleanly_and_change_nothing(self, tool, args):
         s = w.WorldSession(FIXTURE)
@@ -128,7 +140,30 @@ class Fuzz(unittest.TestCase):
         reply = json.loads(text)
         if not reply['accepted']:
             self.assertEqual(s.world.snapshot(), before)
-        self.assertFalse([k for k in HIDDEN_KEYS if k in text])
+        self.assertFalse([k for k in HIDDEN_KEYS if k in self.without_own_tool_name(text, tool)])
+
+    def test_a_junk_name_that_is_a_hidden_key_is_only_an_echo_and_the_world_does_not_move(self):
+        for name in HIDDEN_KEYS:
+            s = w.WorldSession(FIXTURE)
+            before = s.world.snapshot()
+            text = s.call(name, None)
+            reply = json.loads(text)
+            self.assertFalse(reply['accepted'])
+            self.assertEqual(reply['observation']['last_outcome']['tool'], name)
+            self.assertEqual(s.world.snapshot(), before)
+            self.assertFalse([k for k in HIDDEN_KEYS if k in self.without_own_tool_name(text, name)])
+
+    def test_the_scan_still_catches_a_planted_real_leak(self):
+        s = w.WorldSession(FIXTURE)
+        text = json.loads(s.call('read_state', {}))
+        text['observation']['state'] = {'notice_day': 3}
+        planted = json.dumps(text)
+        self.assertEqual([k for k in HIDDEN_KEYS if k in self.without_own_tool_name(planted, 'notice_day')], ['notice_day'])
+        # a hidden value planted in another field of the echo is not masked either
+        s2 = w.WorldSession(FIXTURE)
+        echoed = json.loads(s2.call('notice_day', None))
+        echoed['observation']['last_outcome']['reason'] = 'the oracle says wait'
+        self.assertIn('oracle', [k for k in HIDDEN_KEYS if k in self.without_own_tool_name(json.dumps(echoed), 'notice_day')])
 
     def test_oversized_and_odd_arguments(self):
         s = w.WorldSession(FIXTURE)
