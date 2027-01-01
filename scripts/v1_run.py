@@ -32,7 +32,7 @@ from supplychainworld import v1_plan as vp  # noqa: E402
 from supplychainworld import v1_run as v1run  # noqa: E402
 
 CHECK = ROOT / 'evidence' / 'harness-bare-check'
-PLANS = {'plan_v1_trial_1.json': 'harness-v1-trial-1-plan.md', 'plan_v1_full_1.json': 'harness-v1-full-1-plan.md'}
+PLANS = {'plan_v1_trial_1.json': 'harness-v1-trial-1-plan.md', 'plan_v1_trial_2.json': 'harness-v1-trial-2-plan.md', 'plan_v1_full_1.json': 'harness-v1-full-1-plan.md'}
 
 
 def register_plans():

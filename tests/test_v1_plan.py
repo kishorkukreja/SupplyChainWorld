@@ -180,10 +180,15 @@ class PlanText(unittest.TestCase):
     def test_plan_parsing(self):
         ok = mv.parse_proposal({'move': 'plan', 'text': 'watch the delay'})
         self.assertEqual(ok.move, mv.Plan('watch the delay'))
-        for bad, code in ((({'move': 'plan'}), mv.BAD_TEXT), ({'move': 'plan', 'text': ''}, mv.BAD_TEXT), ({'move': 'plan', 'text': 'w ' * 121}, mv.BAD_TEXT),
+        for bad, code in ((({'move': 'plan'}), mv.BAD_TEXT), ({'move': 'plan', 'text': ''}, mv.BAD_TEXT), ({'move': 'plan', 'text': '   '}, mv.BAD_TEXT),
                           ({'move': 'plan', 'text': 5}, mv.BAD_TEXT), ({'move': 'plan', 'text': 'x', 'quantity': 1}, mv.EXTRA_FIELD),
                           ({'move': 'end_day', 'text': 'x'}, mv.EXTRA_FIELD), ({'move': 'pass', 'text': 'x'}, mv.EXTRA_FIELD)):
             self.assertEqual(mv.parse_proposal(bad).code, code, bad)
+
+    def test_a_long_plan_is_cut_not_refused(self):
+        p = mv.parse_proposal({'move': 'plan', 'text': 'w ' * 400})
+        self.assertIsInstance(p, mv.Proposal)
+        self.assertLessEqual(len(p.move.text.split()), mv.PLAN_MAX_WORDS)
 
     def test_a_plan_is_not_a_move_on_an_ordinary_turn(self):
         self.assertEqual(mv.in_menu(mv.Plan('x'), frozenset({'pass', 'buy'})).code, mv.NOT_IN_MENU)

@@ -110,8 +110,8 @@ def describe(rows, plan):
     units = plan['world']['units_required']
     table = {}
     for r in all_rows(rows):
-        d = table.setdefault(r['model'], {}).setdefault(r['arm'], {'games': 0, 'completed': 0, 'stops': {}, 'requests': [], 'input_chars': [], 'inr': [], 'advisor_requests': 0,
-                                                                   'advisor_inr': 0.0, 'orders_met': [], 'units_share': [], 'net_cost': [], 'cut_replies': 0,
+        d = table.setdefault(r['model'], {}).setdefault(r['arm'], {'games': 0, 'completed': 0, 'stops': {}, 'requests': [], 'input_chars': [], 'inr': [], 'advisor_asked': 0,
+                                                                   'advisor_answered': 0, 'advisor_inr': 0.0, 'orders_met': [], 'units_share': [], 'net_cost': [], 'cut_replies': 0,
                                                                    'request_count_matches_shim': []})
         row = r['row']
         d['games'] += 1
@@ -121,7 +121,8 @@ def describe(rows, plan):
         d['requests'].append(r.get('requests', 0))
         d['input_chars'].append(r.get('request_bytes_total'))
         d['inr'].append(r.get('inr', 0.0))
-        d['advisor_requests'] += r.get('advisor_requests') or 0
+        d['advisor_asked'] += r.get('advisor_requests') or 0          # asks that reached the shim; the adviser's asks are among the requests the transport saw
+        d['advisor_answered'] += r.get('advisor_answered') or 0
         d['advisor_inr'] += r.get('advisor_inr') or 0.0
         d['cut_replies'] += 1 if 'length' in key or 'cut' in key else 0
         for lst, name in ((d['orders_met'], 'otif_orders_met'), (d['units_share'], 'units_on_time_share'), (d['net_cost'], 'net_cost')):
@@ -130,14 +131,14 @@ def describe(rows, plan):
                 lst.append(v)
         shim = (r.get('accounting') or {}).get(r['provider'], {}).get('requests')
         if shim is not None:
-            d['request_count_matches_shim'].append(shim == (r.get('requests', 0) + (r.get('advisor_requests') or 0)))
+            d['request_count_matches_shim'].append(shim == r.get('requests', 0))
     out = {}
     for model, arms in table.items():
         out[model] = {}
         for arm, d in arms.items():
             mean = lambda xs: round(sum(x for x in xs if _num(x)) / max(1, sum(1 for x in xs if _num(x))), 4) if any(_num(x) for x in xs) else None
             out[model][arm] = {'games': d['games'], 'completed': d['completed'], 'stops': d['stops'], 'mean_requests': mean(d['requests']), 'mean_input_chars': mean(d['input_chars']),
-                               'mean_inr': mean(d['inr']), 'advisor_requests': d['advisor_requests'], 'advisor_inr': round(d['advisor_inr'], 4), 'mean_orders_met': mean(d['orders_met']),
+                               'mean_inr': mean(d['inr']), 'advisor_asked': d['advisor_asked'], 'advisor_answered': d['advisor_answered'], 'advisor_inr': round(d['advisor_inr'], 4), 'mean_orders_met': mean(d['orders_met']),
                                'mean_units_on_time_share': mean(d['units_share']), 'mean_net_cost': mean(d['net_cost']), 'cut_replies': d['cut_replies'],
                                'request_count_equals_shim': all(d['request_count_matches_shim']) if d['request_count_matches_shim'] else None}
     return out

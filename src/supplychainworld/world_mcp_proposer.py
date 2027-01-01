@@ -29,9 +29,9 @@ PROPOSE_SCHEMA = {'type': 'object', 'additionalProperties': False, 'required': [
                   'properties': {'move': {'type': 'string', 'enum': ['buy', 'release', 'end_day', 'pass', 'confirm', 'plan'],
                                           'description': 'buy: recovery purchase; release: schedule production today; end_day: close today; pass: nothing to do for this decision; confirm: answer a preview; plan: only when the message asks for a plan, with text'},
                                  'choice': {'type': 'string', 'enum': ['expedite', 'alternate'], 'description': 'for buy only'},
-                                 'quantity': {'type': 'integer', 'minimum': 1, 'maximum': 1000000, 'description': 'units, for buy and release only'},
-                                 'text': {'type': 'string', 'maxLength': 1200, 'description': 'the plan, for plan only, at most 120 words'},
-                                 'reason': {'type': 'string', 'maxLength': 200, 'description': 'optional one line for the record; it is not sent anywhere else'}}}
+                                 'quantity': {'type': 'integer', 'description': 'units, a whole number from 1 up, for buy and release only'},
+                                 'text': {'type': 'string', 'description': 'the plan, for plan only, about 120 words (a longer plan is cut)'},
+                                 'reason': {'type': 'string', 'description': 'optional one short line for the record (about 200 characters, longer is cut); it is not sent anywhere else'}}}
 PROPOSE_DESCRIPTION = ('Propose ONE move for this turn. You do not play: the manager checks your move against the plant rules and plays it, and the turn ends '
                        'when you propose. The legal moves this turn are named in the message. Examples: {"move": "buy", "choice": "alternate", "quantity": 4}, '
                        '{"move": "release", "quantity": 2}, {"move": "end_day"}, {"move": "pass"}.')
