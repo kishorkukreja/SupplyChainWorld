@@ -54,7 +54,7 @@ def episode(profile, fixture, **kw):
 @need_pi
 class WholeEpisode(unittest.TestCase):
     def test_every_profile_and_case_completes_with_clean_records(self):
-        for profile in ('onestep_v9', 'planned_v9', 'previewed_v9'):
+        for profile in ('onestep_v9', 'planned_v9', 'previewed_v9', 'skilled_v9', 'summed_v9', 'helpers_v9'):
             for fixture in CASES:
                 s, out, requests = episode(profile, fixture)
                 self.assertEqual(s['stats']['stop'], 'complete', (profile, fixture))

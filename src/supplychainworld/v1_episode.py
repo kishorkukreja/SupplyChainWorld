@@ -4,12 +4,14 @@
 bridge, the Pi session, and three files in `out_dir/v1`: the live log, the ledger and the summary. The model endpoint is given (`base_url`), so the
 same code runs against a stand-in server now and the model shim later. It never reads a key and never calls the network itself.
 
-Profiles (the ones built so far; the spec's `helpers_v9` and `full_v5_v9` add calculators, preview and skills later):
+Profiles:
   onestep_v9   propose-only, manager loop, four checks, fallback, live log, ledger. No plan gate, no adviser.
   planned_v9   onestep_v9 plus the plan gate and replan triggers.
   advised_v9   planned_v9 plus the manager-triggered adviser (needs `advisor`).
   previewed_v9 planned_v9 plus the what-if preview on every buy. previewed_advised_v9 has both (the late-order preview is an adviser trigger).
-Calculators and skills are the next added part; one part at a time so each can be kept or dropped on its own scores.
+  skilled_v9   planned_v9 plus method notes chosen by the decision list. summed_v9 planned_v9 plus sums from the visible terms.
+  helpers_v9   plan, preview, skills and sums. full_v5_v9 is helpers_v9 plus the adviser.
+One part at a time is the rule: each profile adds one part to planned_v9 so each can be kept or dropped on its own scores.
 All limits are PROVISIONAL starting values, needs practitioner value.
 """
 import json
@@ -26,9 +28,14 @@ from . import v1_turn_loop as tl
 from . import world_mcp_proposer as wp
 from . import world_mcp_v9 as w9
 
-PROFILES = {'onestep_v9': {'plan_gate': False, 'advisor': False, 'preview': False}, 'planned_v9': {'plan_gate': True, 'advisor': False, 'preview': False},
-            'advised_v9': {'plan_gate': True, 'advisor': True, 'preview': False}, 'previewed_v9': {'plan_gate': True, 'advisor': False, 'preview': True},
-            'previewed_advised_v9': {'plan_gate': True, 'advisor': True, 'preview': True}}
+def _p(plan=False, advisor=False, preview=False, skills=False, calculators=False):
+    return {'plan_gate': plan, 'advisor': advisor, 'preview': preview, 'skills': skills, 'calculators': calculators}
+
+
+PROFILES = {'onestep_v9': _p(), 'planned_v9': _p(plan=True), 'advised_v9': _p(plan=True, advisor=True), 'previewed_v9': _p(plan=True, preview=True),
+            'previewed_advised_v9': _p(plan=True, advisor=True, preview=True), 'skilled_v9': _p(plan=True, skills=True),
+            'summed_v9': _p(plan=True, calculators=True), 'helpers_v9': _p(plan=True, preview=True, skills=True, calculators=True),
+            'full_v5_v9': _p(plan=True, advisor=True, preview=True, skills=True, calculators=True)}
 DECISIONS = hmg.MANAGER_DIR / 'decisions_s01_v2.json'
 
 
@@ -65,7 +72,8 @@ def run_episode(fixture_id, profile, *, base_url, model_id, out_dir=None, adviso
         with ps.ProposerPiSession(base_url=base_url, model_id=model_id, bridge_addr=bridge.address, bridge_token=bridge.token,
                                   workdir=str(vdir / 'pi'), session_dir=str(vdir / 'pi_sessions'), timeout=pi_timeout) as pi:
             loop = tl.TurnLoop(ps.PiModelPort(pi, inbox), port, hmg.load_decisions(DECISIONS), log, ledger=ledger,
-                               plan_gate=opts['plan_gate'], advisor=advisor if opts['advisor'] else None, preview=opts['preview'])
+                               plan_gate=opts['plan_gate'], advisor=advisor if opts['advisor'] else None, preview=opts['preview'],
+                               skills=hmg.load_skills() if opts['skills'] else None, calculators=opts['calculators'])
             reader.loop = loop
             stats = loop.run()
             record = pi.run_record()

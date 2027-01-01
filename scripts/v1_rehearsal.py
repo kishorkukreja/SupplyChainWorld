@@ -14,7 +14,7 @@ from supplychainworld import v1_episode as ep  # noqa: E402
 from test_v1_episode import reading_policy  # noqa: E402
 from test_v1_plan import CASES  # noqa: E402
 
-PROFILES = ('onestep_v9', 'planned_v9', 'previewed_v9')
+PROFILES = ('onestep_v9', 'planned_v9', 'previewed_v9', 'skilled_v9', 'summed_v9', 'helpers_v9')
 
 
 def main(out_path=None):
