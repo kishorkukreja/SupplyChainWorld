@@ -29,3 +29,24 @@ def fresh_ledger(baseline_inr=0.0):
 
 
 fresh_ledger()
+
+
+import contextlib as _contextlib
+import shutil as _shutil
+import uuid as _uuid
+
+
+@_contextlib.contextmanager
+def neutral_tempdir():
+    """A throwaway folder whose whole name is `n` plus hex digits, for a test that hands a working folder to an episode.
+
+    The episode code refuses a working folder whose path contains a word the model must not see ('scw', a model or fixture name,
+    a private marker). `tempfile.TemporaryDirectory()` names are 8 random characters from a-z, 0-9 and `_`, so now and then one
+    contains 'scw' and a correct test fails in CI (issue #166). Hex digits cannot spell any of those words, so this name never trips
+    the check. The check itself is not changed."""
+    d = _Path(_tempfile.gettempdir()) / ('n' + _uuid.uuid4().hex)
+    d.mkdir(parents=True)
+    try:
+        yield str(d)
+    finally:
+        _shutil.rmtree(d, ignore_errors=True)

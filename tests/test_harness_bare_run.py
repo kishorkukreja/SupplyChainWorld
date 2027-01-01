@@ -667,7 +667,7 @@ class TheRealRequestsThroughTheLaunchScriptAndDriver(Base):
             bodies.append(request['body'])
             return edge(request)
 
-        with tempfile.TemporaryDirectory() as scratch:
+        with support.neutral_tempdir() as scratch:
             fn = script.build_episode_fn({provider: recording}, {provider: 'standin'}, scratch)
             fake = Fake(self.repo)
             q = [s for s in queue_of(model) if s['kind'] == 'probe']

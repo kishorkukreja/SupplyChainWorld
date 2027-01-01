@@ -117,7 +117,7 @@ class TheRealShimAndPi(Base):
         import harness_bare_episode as ep
         import harness_bare_run as script
         limited = lambda request: (429, {}, b'{"error":{"message":"Provider returned error"}}')           # noqa: E731
-        with tempfile.TemporaryDirectory() as scratch:
+        with support.neutral_tempdir() as scratch:
             fn = script.build_episode_fn({'openrouter': limited}, {'openrouter': 'standin'}, scratch)
             step = [s for s in queue_of(FREE[0]) if s['kind'] == 'probe'][0]
             result = fn(step, None, None)
