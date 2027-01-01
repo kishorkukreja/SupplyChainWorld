@@ -211,10 +211,12 @@ class Gate(unittest.TestCase):
             self.assertIsInstance(mv.parse_proposal(args).move, cls)
         bad = [None, [], 'x', {}, {'move': 'play'}, {'move': 'buy'}, {'move': 'buy', 'choice': 'x', 'quantity': 1}, {'move': 'buy', 'choice': 'expedite', 'quantity': True},
                {'move': 'buy', 'choice': 'expedite', 'quantity': 0}, {'move': 'buy', 'choice': 'expedite', 'quantity': 1.0}, {'move': 'release', 'quantity': 10**12},
-               {'move': 'end_day', 'quantity': 1}, {'move': 'end_day', 'days': 2}, {'move': 'pass', 'reason': 'x' * 201}, {'move': 'pass', 'extra': 1},
+               {'move': 'end_day', 'quantity': 1}, {'move': 'end_day', 'days': 2}, {'move': 'pass', 'reason': 5}, {'move': 'pass', 'extra': 1},
                {'move': 'release', 'quantity': 2, 'choice': 'expedite'}]
         for args in bad:
             self.assertIsInstance(mv.parse_proposal(args), mv.BadProposal, repr(args))
+        cut = mv.parse_proposal({'move': 'pass', 'reason': 'x' * 201})          # free text is cut, never a reason to refuse a move (trial 7a0e4844590b)
+        self.assertEqual((type(cut.move), len(cut.reason)), (mv.Pass, mv.MAX_REASON_CHARS))
 
 
 class Fuzz(unittest.TestCase):
