@@ -33,6 +33,8 @@ from supplychainworld import world_mcp_v9 as w9  # noqa: E402
 WORLDS = {
     'v0.7': {'suffix': '', 'fixture_by_id': w7.fixture_by_id, 'first_obs': lambda f: w7.WorldSession(f).initial_observation(), 'episode': w7.EPISODE, 'harbor_version': 'v07', 'names': {'pi_bare': 'pi_bare', 'full_v3': 'full_v1'}},
     'v0.9': {'suffix': '_v9', 'fixture_by_id': w9.fixture_by_id, 'first_obs': lambda f: w9.WorldSessionV9(f).initial_observation(), 'episode': w9.EPISODE, 'harbor_version': 'v09', 'names': {'pi_bare': 'pi_bare_v9', 'full_v3': 'full_v3_v9'}},
+    # the small test (issue #174): the same world and checker, the benchmark's arm label 'full_v3' run as the plan-first profile full_v4_v9 (the plan's arm_profiles says so)
+    'v0.9s': {'suffix': '_v9', 'fixture_by_id': w9.fixture_by_id, 'first_obs': lambda f: w9.WorldSessionV9(f).initial_observation(), 'episode': w9.EPISODE, 'harbor_version': 'v09', 'names': {'pi_bare': 'pi_bare_v9', 'full_v3': 'full_v4_v9'}},
 }
 
 

@@ -377,12 +377,45 @@ def scenario_benchmark(base, probes=False):
     return ok
 
 
+def scenario_small(base):
+    """The small test (issue #174) through the real launch script, gate, driver, real Pi, the real shim and the independent v0.9 checker, with stand-in models
+    for all three routes: two models, four cases, two repeats, plain Pi against full_v4_v9. The plan is built in the scratch clone."""
+    def make(work):
+        sh(sys.executable, 'scripts/harness_benchmark_small_plan.py', '--write', 'evidence/harness-bare-check/plan_s01_small_1.json', cwd=work)
+    os.environ['PYTHONPATH'] = str(ROOT / 'src')
+    origin, work, plan = scratch_clone(base, 'plan_s01_small_1.json', make_plan=make)
+    log = Path(base) / 'small.log'
+    stale = git_show(origin, 'config/sarvam_run_claim.json')
+    if stale and json.loads(stale).get('status') in ('active', 'paused_checkpoint'):
+        print(sh(sys.executable, 'scripts/harness_claim_close.py', '--run-id', json.loads(stale)['run_id'], '--reason', 'rehearsal: a stale claim in the copy', '--takeover', cwd=work).strip())
+    edge = V9Edge()
+    with ProviderStandin(edge) as sv, ProviderStandin(edge) as orr, ProviderStandin(edge) as nv:
+        urls = {'sarvam': sv.url, 'openrouter': orr.url, 'nvidia': nv.url}
+        t0 = time.time()
+        p = launch(work, urls, log=log, env_extra={'SCW_BARE_PLAN': 'plan_s01_small_1.json'}, script='scripts/harness_benchmark_run.py')
+        code = wait(p, 2 * 3600)
+        print('exit code', code, 'seconds', round(time.time() - t0), 'model requests', edge.requests)
+    rid = run_id_from(origin)
+    ok, claim, state, rows, result, ledger = common_checks(origin, work, rid, plan['queue_length'])
+    ok &= report('the launch script exited 0 and printed FINISHED', code == 0 and b'FINISHED' in log.read_bytes())
+    ok &= report('claim finished', (claim or {}).get('status') == 'finished', str((claim or {}).get('status')))
+    eps = [r for r in rows if r['kind'] == 'episode']
+    ok &= report('32 episodes: 2 models x 4 cases x 2 repeats x 2 arms, and the left-out case never ran', len(eps) == 32 and not [r for r in eps if 'alt-cheaper' in r['fixture_id']], str(len(eps)))
+    ok &= report('both arms ran in every cell', {r.get('arm') for r in eps} == {'pi_bare', 'full_v3'})
+    ok &= report('no extension: two repeats only', all(r['repeat'] <= 2 for r in rows))
+    ok &= report('the full arm ran the plan-first profile and plain Pi the plain one', plan['arm_profiles'] == {'pi_bare': 'pi_bare_v9', 'full_v3': 'full_v4_v9'})
+    ok &= report('every model passed its probe', not (state or {}).get('excluded'), str((state or {}).get('excluded')))
+    ok &= report('the pooled result is written and the verdict is inconclusive (two models)', bool(result) and result['primary']['verdict'] == 'inconclusive', str((result or {}).get('primary', {}).get('verdict')))
+    print('result', json.dumps({k: (result or {}).get(k) for k in ('primary', 'extension_decision', 'excluded')})[:900])
+    return ok
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--scratch', required=True)
-    ap.add_argument('--scenario', choices=('clean', 'stress', 'followup', 'gemma_deepseek', 'benchmark', 'benchmark_probes'), required=True)
+    ap.add_argument('--scenario', choices=('clean', 'stress', 'followup', 'gemma_deepseek', 'benchmark', 'benchmark_probes', 'small'), required=True)
     a = ap.parse_args()
-    ok = {'clean': scenario_clean, 'stress': scenario_stress, 'followup': scenario_followup, 'gemma_deepseek': scenario_gemma_deepseek, 'benchmark': scenario_benchmark, 'benchmark_probes': lambda b: scenario_benchmark(b, probes=True)}[a.scenario](a.scratch)
+    ok = {'clean': scenario_clean, 'stress': scenario_stress, 'followup': scenario_followup, 'gemma_deepseek': scenario_gemma_deepseek, 'benchmark': scenario_benchmark, 'small': scenario_small, 'benchmark_probes': lambda b: scenario_benchmark(b, probes=True)}[a.scenario](a.scratch)
     print('REHEARSAL', a.scenario, 'OK' if ok else 'FOUND PROBLEMS')
     return 0 if ok else 1
 
