@@ -1,7 +1,8 @@
 {
- "epoch": 1,
+ "closed_note": "Stopped run: the runner crashed at Qwen4's probe (missing arm on the translated retry step, fixed in PR 162). Records kept as evidence only; a new run of plan version 2 redoes all models.",
+ "epoch": 2,
  "plan_sha256": "daf12d167143dd5f577c752f4afd7344c80984e8d915150d3e27cdd0a50bf125",
  "run_id": "acad5deffe59",
- "status": "active",
- "updated_utc": "2026-12-31T22:20:09Z"
+ "status": "stopped",
+ "updated_utc": "2027-01-01T00:09:52Z"
 }

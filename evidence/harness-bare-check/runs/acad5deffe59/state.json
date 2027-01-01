@@ -1,5 +1,6 @@
 {
  "checkpoint_done": false,
+ "closed_note": "Stopped run: the runner crashed at Qwen4's probe (missing arm on the translated retry step, fixed in PR 162). Records kept as evidence only; a new run of plan version 2 redoes all models.",
  "cut_off_sarvam_requests": 0,
  "epoch": 1,
  "excluded": {},
@@ -48,6 +49,6 @@
   "nvidia/nemotron-3-ultra-550b-a55b:free|s09-warned-no-delay-10d|3|episode|pi_bare": 1,
   "qwen/qwen4-35b-a3b|s09-sudden-5d|0|probe|pi_bare": 1
  },
- "status": "active",
+ "status": "stopped",
  "translated_models": []
 }
