@@ -30,6 +30,10 @@ MAX_BUYS_PER_DECISION = 2
 HARNESS_DOMINATED_SHARE = 0.25  # a guess: a run with fallbacks on more than this share of its days is reported apart
 MAX_NOTE_CHARS = 200
 WORLD_REFUSED = 'world_refused'
+MAX_REPLANS = 3
+MAX_PLAN_CHARS = 1200
+PLAN_TEMPLATE = ('Day {day} of {horizon}. {why}\nWrite a short plan (at most 120 words): what you expect, what you will watch and what you will do first.\n'
+                 'Call propose_move with move "plan" and text. Legal moves now: plan. No other move is legal until a plan is kept.\nFacts: {facts}\n{notes}')
 
 TURN_TEMPLATE = ('Day {day} of {horizon}. Decision "{label}".\n{question}\nFacts: {facts}\n{notes}'
                  'You may call propose_move exactly once. Legal moves now: {menu}. One move only; the manager plays it after its checks.')
@@ -75,11 +79,36 @@ def turn_prompt(decision, view, menu, notes):
                                 question=decision['question'], facts=hmg.canonical(sliced), notes=text, menu=', '.join(sorted(menu)))
 
 
+def plan_signature(view):
+    """The few visible facts whose change makes the manager ask for a new plan (spec 4.6). Read off the view by code; the model is not asked."""
+    st = view.get('state') if isinstance(view.get('state'), dict) else {}
+    offers = ((view.get('rules') or {}).get('recovery_offers') or {}) if isinstance(view.get('rules'), dict) else {}
+    return {'notices': len(st.get('notices') or []), 'signals': len(st.get('signals') or []),
+            'cancelled': sorted(str(o.get('order_id')) for o in (st.get('orders') or []) if isinstance(o, dict) and o.get('cancelled_by')),
+            'arrivals': {str(x.get('lot_id')): x.get('arrival_day') for x in (st.get('lots') or []) if isinstance(x, dict) and not x.get('received')},
+            'budget_zero': offers.get('budget_remaining') == 0}
+
+
+def replan_reason(old, new):
+    """Why the plan must be rewritten, or None. Exactly four causes: a new signal or notice, an order cancelled, the arrival day of a lot already
+    in the last signature changed, the recovery budget newly at zero."""
+    if new['notices'] > old['notices'] or new['signals'] > old['signals']:
+        return 'a new signal or notice appeared'
+    if set(new['cancelled']) - set(old['cancelled']):
+        return 'an order was cancelled'
+    if any(old['arrivals'][k] != new['arrivals'][k] for k in old['arrivals'] if k in new['arrivals']):
+        return 'the arrival day of a lot changed'
+    if new['budget_zero'] and not old['budget_zero']:
+        return 'the recovery budget is used up'
+    return None
+
+
 class TurnLoop:
     """Runs one episode. `decisions` is `harness_manager.load_decisions(...)`; `log` is a `v1_livelog.LogWriter`."""
 
-    def __init__(self, model, world, decisions, log, *, bad_per_day=BAD_PER_DAY, skip_info_decisions=True, on_check_fault=None, ledger=None):
+    def __init__(self, model, world, decisions, log, *, bad_per_day=BAD_PER_DAY, skip_info_decisions=True, on_check_fault=None, ledger=None, plan_gate=False):
         self.model, self.world, self.log, self.ledger = model, world, log, ledger
+        self.plan_gate, self.plan_text, self.plan_version, self.replans, self._sig = plan_gate, '', 0, 0, None
         self._turn_before, self._turn_move, self._turn_args, self._turn_reason = None, None, {}, ''
         self._cached, self._dirty = None, True
         self.manager = hmg.Manager(decisions)
@@ -125,7 +154,7 @@ class TurnLoop:
 
     def _ledger_turn(self, turn, outcome, reason='', block=None, fallback=None):
         if self.ledger is not None and self._turn_before is not None:
-            self.ledger.transition(day=self.day, turn=turn, move=self._turn_move, before=self._turn_before, after=self._view(), outcome=outcome, move_args=self._turn_args,
+            self.ledger.transition(day=self.day, turn=turn, move=self._turn_move, before=self._turn_before, after=self._view(), outcome=outcome, move_args=self._turn_args, plan_version=self.plan_version,
                                    world_reason=reason, block=block, fallback=fallback, model_reason=self._turn_reason)
 
     def _bad(self, code, detail, turn):
@@ -159,7 +188,8 @@ class TurnLoop:
             turn = self.turns_today
             self.stats['turns'] += 1
             self.log.emit('turn_start', self.day, turn, {'decision': d['id'], 'menu': sorted(menu)})
-            request = TurnRequest(self.day, turn, d['id'], menu, turn_prompt(d, view, menu, notes), view)
+            shown = ['Your plan (version %d): %s' % (self.plan_version, self.plan_text)] + notes if self.plan_text else notes
+            request = TurnRequest(self.day, turn, d['id'], menu, turn_prompt(d, view, menu, shown), view)
             self._ledger_start(view, request.prompt)
             self._turn_before, self._turn_move, self._turn_args, self._turn_reason = view, None, {}, ''
             reply = self.model.ask(request)
@@ -211,6 +241,63 @@ class TurnLoop:
             return False
         return False
 
+    # ---- the plan gate (spec 4.6)
+    def _plan_turn(self, why, view, kind):
+        """Turns until a plan is kept or the day's bad proposals are used up. True when a plan was kept. A plan turn plays nothing."""
+        notes = []
+        st = view.get('state') if isinstance(view.get('state'), dict) else {}
+        facts = hmg.canonical({k: st.get(k) for k in ('orders', 'lots', 'notices', 'signals', 'commitments') if st.get(k)})
+        menu = frozenset({'plan'})
+        while self.bad_today < self.bad_per_day and self.turns_today < MAX_TURNS_PER_DAY:
+            self.turns_today += 1
+            turn = self.turns_today
+            self.stats['turns'] += 1
+            self.log.emit('turn_start', self.day, turn, {'decision': 'plan', 'menu': ['plan']})
+            prompt = PLAN_TEMPLATE.format(day=_clock(view).get('current_day'), horizon=_clock(view).get('horizon_days'), why=why, facts=facts,
+                                          notes=''.join('Note: %s\n' % n for n in notes))
+            self._ledger_start(view, prompt)
+            self._turn_before, self._turn_move, self._turn_args, self._turn_reason = view, None, {}, ''
+            reply = self.model.ask(TurnRequest(self.day, turn, 'plan', menu, prompt, view))
+            self.requests_today += reply.requests
+            self.stats['model_requests'] += reply.requests
+            if reply.requests > REQUESTS_PER_TURN or self.requests_today > REQUESTS_PER_DAY:
+                notes = [self._bad(mv.REQUEST_CAP, 'too many requests this turn or day', turn)]
+                continue
+            if reply.arguments is None:
+                notes = [self._bad(mv.CUT_REPLY if reply.cut else mv.NO_PROPOSAL, 'call propose_move once with move plan', turn)]
+                continue
+            parsed = mv.parse_proposal(reply.arguments)
+            if isinstance(parsed, mv.BadProposal):
+                notes = [self._bad(parsed.code, parsed.detail, turn)]
+                continue
+            self._turn_move, self._turn_reason = parsed.move.kind, parsed.reason
+            self.log.emit('proposal', self.day, turn, {'move': parsed.move.kind, 'arguments': {}, 'reason_model_written': parsed.reason})
+            bad = mv.in_menu(parsed.move, menu)
+            if bad is not None:
+                notes = [self._bad(bad.code, bad.detail, turn)]
+                continue
+            self.plan_text, self.plan_version = parsed.move.text[:MAX_PLAN_CHARS], self.plan_version + 1
+            self.replans += 1 if kind == 'replan' else 0
+            self._sig = plan_signature(view)
+            self.log.emit('plan', self.day, turn, {'version': self.plan_version, 'kind': kind, 'why': why, 'text_model_written': self.plan_text})
+            self._ledger_turn(turn, 'planned')
+            return True
+        return False
+
+    def _gate(self, view):
+        """Called at the start of each day. False only when the first plan could not be obtained: the episode then stops with nothing played."""
+        if self.plan_version == 0:
+            kept = self._plan_turn('This is the start of the episode.', view, 'first')
+            self.bad_today = 0 if kept else self.bad_today
+            return kept
+        why = replan_reason(self._sig, plan_signature(view)) if self._sig is not None else None
+        if why and self.replans < MAX_REPLANS:
+            if not self._plan_turn('The plan needs rewriting: %s.' % why, view, 'replan'):
+                self.bad_today = 0          # a failed replan keeps the old plan and does not cost the day its moves
+            else:
+                self.bad_today = 0
+        return True
+
     def _fault(self, name):
         self.stats['check_faults'] += 1
         if self.on_check_fault is not None:
@@ -247,6 +334,9 @@ class TurnLoop:
             day = _clock(view).get('current_day')
             if day != self.day:
                 self._new_day(day)
+                if self.plan_gate and not self._gate(view):
+                    self.stop = 'no_plan'
+                    break
             closed = False
             while not closed and self.bad_today < self.bad_per_day and self.turns_today < MAX_TURNS_PER_DAY:
                 try:

@@ -5,7 +5,7 @@ manager plays it. This module is the boundary: `parse_proposal` turns the raw ar
 `BadProposal` with a fixed reason code. Nothing downstream ever sees raw model text. The free `reason` field is kept for the log only and
 never goes to the world, the adviser or a later prompt.
 
-A move is one of: `Buy(choice, quantity)`, `Release(quantity)`, `EndDay()`, `Pass()`, `Confirm()`. `EndDay` is one day only (the v0.9 `days`
+A move is one of: `Buy(choice, quantity)`, `Release(quantity)`, `EndDay()`, `Pass()`, `Confirm()`, `Plan(text)`. `Plan` is legal only on a plan turn (the first turn of an episode and the replan turns the manager opens, spec 4.6). `EndDay` is one day only (the v0.9 `days`
 argument is not offered to the model). `Pass` means nothing to do for this decision. `Confirm` answers a preview.
 Each turn has a menu, the move kinds that are legal now; a move outside the menu is a bad proposal.
 All business numbers are PROVISIONAL, needs practitioner value.
@@ -13,17 +13,19 @@ All business numbers are PROVISIONAL, needs practitioner value.
 from dataclasses import dataclass
 
 TOOL_NAME = 'propose_move'
-KINDS = ('buy', 'release', 'end_day', 'pass', 'confirm')
+KINDS = ('buy', 'release', 'end_day', 'pass', 'confirm', 'plan')
 CHOICES = ('expedite', 'alternate')
 MAX_QUANTITY = 1000000
 MAX_REASON_CHARS = 200
-ALLOWED_KEYS = ('move', 'choice', 'quantity', 'reason')
+ALLOWED_KEYS = ('move', 'choice', 'quantity', 'reason', 'text')
+PLAN_MAX_WORDS = 120
+PLAN_MAX_CHARS = 1200
 
 # bad proposal codes (fixed; a code never echoes the model's text)
-NOT_AN_OBJECT, UNKNOWN_FIELD, BAD_MOVE, MISSING_FIELD, EXTRA_FIELD, BAD_CHOICE, BAD_QUANTITY, BAD_REASON, NOT_IN_MENU, NO_PROPOSAL, CUT_REPLY, \
+NOT_AN_OBJECT, UNKNOWN_FIELD, BAD_MOVE, MISSING_FIELD, EXTRA_FIELD, BAD_CHOICE, BAD_QUANTITY, BAD_REASON, BAD_TEXT, NOT_IN_MENU, NO_PROPOSAL, CUT_REPLY, \
     REQUEST_CAP, BLOCKED = ('not_an_object', 'unknown_field', 'bad_move', 'missing_field', 'extra_field', 'bad_choice', 'bad_quantity',
-                            'bad_reason', 'not_in_menu', 'no_proposal', 'cut_reply', 'request_cap', 'blocked')
-CODES = (NOT_AN_OBJECT, UNKNOWN_FIELD, BAD_MOVE, MISSING_FIELD, EXTRA_FIELD, BAD_CHOICE, BAD_QUANTITY, BAD_REASON, NOT_IN_MENU, NO_PROPOSAL,
+                            'bad_reason', 'bad_text', 'not_in_menu', 'no_proposal', 'cut_reply', 'request_cap', 'blocked')
+CODES = (NOT_AN_OBJECT, UNKNOWN_FIELD, BAD_MOVE, MISSING_FIELD, EXTRA_FIELD, BAD_CHOICE, BAD_QUANTITY, BAD_REASON, BAD_TEXT, NOT_IN_MENU, NO_PROPOSAL,
          CUT_REPLY, REQUEST_CAP, BLOCKED)
 
 
@@ -56,6 +58,12 @@ class Confirm:
 
 
 @dataclass(frozen=True)
+class Plan:
+    text: str
+    kind = 'plan'
+
+
+@dataclass(frozen=True)
 class BadProposal:
     code: str
     detail: str = ''          # a fixed phrase, never the model's text
@@ -85,6 +93,15 @@ def parse_proposal(arguments):
     reason = arguments.get('reason', '')
     if not isinstance(reason, str) or len(reason) > MAX_REASON_CHARS:
         return BadProposal(BAD_REASON, 'reason is text of at most %d characters' % MAX_REASON_CHARS)
+    if kind == 'plan':
+        text = arguments.get('text')
+        if 'choice' in arguments or 'quantity' in arguments:
+            return BadProposal(EXTRA_FIELD, 'plan takes only text')
+        if not isinstance(text, str) or not text.strip() or len(text) > PLAN_MAX_CHARS or len(text.split()) > PLAN_MAX_WORDS:
+            return BadProposal(BAD_TEXT, 'plan needs text of at most %d words' % PLAN_MAX_WORDS)
+        return Proposal(Plan(' '.join(text.split())), reason)
+    if 'text' in arguments:
+        return BadProposal(EXTRA_FIELD, '%s takes no text' % kind)
     needs_choice, needs_quantity = kind == 'buy', kind in ('buy', 'release')
     has_choice, has_quantity = 'choice' in arguments, 'quantity' in arguments
     if needs_choice and not has_choice or needs_quantity and not has_quantity:
