@@ -13,7 +13,7 @@ from pathlib import Path
 from . import harness_config as hc
 from . import harness_pi_runner as pr
 from . import world_mcp_proposer as wp
-from .harness_turn_loop import REQUESTS_PER_TURN, TurnReply
+from .v1_turn_loop import REQUESTS_PER_TURN, TurnReply
 
 ARM = 'pi_proposer_v1'
 SRC = str(Path(__file__).resolve().parents[1])

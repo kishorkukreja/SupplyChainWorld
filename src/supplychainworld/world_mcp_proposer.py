@@ -5,7 +5,7 @@ tool that changes the world: `commit_recovery`, `release_production` and `advanc
 of section 3.1). The world itself lives in the manager's process. This server is a thin relay: it forwards a read to the manager over a loopback
 connection and hands the manager a proposal, and it holds no world, no hidden data and no key.
 
-`propose_move` takes the closed argument form of `harness_moves`. The FIRST proposal in a turn is kept; a later one in the same turn is told a
+`propose_move` takes the closed argument form of `v1_moves`. The FIRST proposal in a turn is kept; a later one in the same turn is told a
 move was already proposed and is dropped. Nothing is played here: the manager parses, checks and plays.
 
 `BridgeServer` is the manager's end: a loopback TCP server with a one-run token, a read whitelist (three read tools) and an `Inbox` for the

@@ -12,10 +12,10 @@ from pathlib import Path
 
 import support  # noqa: F401
 from supplychainworld import episode_grade as eg
-from supplychainworld import harness_livelog as ll
+from supplychainworld import v1_livelog as ll
 from supplychainworld import harness_manager as hmg
 from supplychainworld import harness_standin as hs
-from supplychainworld import harness_turn_loop as tl
+from supplychainworld import v1_turn_loop as tl
 from supplychainworld import pi_proposer_session as ps
 from supplychainworld import world_mcp_proposer as wp
 from supplychainworld import world_mcp_v9 as w9
