@@ -104,7 +104,8 @@ def main(argv=None):
         summary, stop = hme.run_agent(spec['profile'], spec['fixture_id'], first, builder_view, base_url='http://127.0.0.1:%d/v1' % a.port,
                                       token=a.token, model_id=a.model_id, workdir=work, world_dir='/opt/scw/out',
                                       max_decisions=spec['max_decisions'], pi_timeout=a.timeout, mcp_command='python3',
-                                      mcp_args=['/opt/agent/mcp_relay.py'] + spec['server_args'], mcp_env={})
+                                      mcp_args=['/opt/agent/mcp_relay.py'] + spec['server_args'], mcp_env={},
+                                      max_tokens=spec.get('max_tokens', 4096))
     except Exception as exc:            # a crash is still a record with a reason, never a missing file
         watchdog.cancel()
         result.update(stop='driver_error: %s: %s' % (type(exc).__name__, str(exc)[:200]), seconds=round(time.monotonic() - started, 1))

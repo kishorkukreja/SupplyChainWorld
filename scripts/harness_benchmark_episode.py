@@ -123,7 +123,7 @@ def run_profile_episode(profile, fixture_id, model, provider, *, world='v0.9', f
     if assumed_prices:      # ASSUMED prices (a stated assumption): the shim's ledger counts these models at them, never at the cheaper pinned price
         plan_kw['assumed_prices'] = {k: tuple(v) for k, v in assumed_prices['prices'].items()}
         plan_kw['assumed_prices_sha256'] = assumed_prices['sha256']
-    plan = hm.Plan(entries, cap_inr=allowance_inr, max_requests=cap, max_output_tokens=be.MAX_OUTPUT_TOKENS, **plan_kw)
+    plan = hm.Plan(entries, cap_inr=allowance_inr, max_requests=cap, max_output_tokens=hme.OUTPUT_TOKENS, **plan_kw)
     seen = []
     started = time.monotonic()
     hit = {'deadline': False}
@@ -147,7 +147,7 @@ def run_profile_episode(profile, fixture_id, model, provider, *, world='v0.9', f
         with hm.ShimServer(shim) as srv:
             if harbor_run is None:
                 summary, stop = hme.run_agent(name, fixture_id, first, spec['first_obs'](fixture), base_url=srv.base_url, token=srv.token, model_id=model,
-                                              workdir=workdir, world_dir=world_dir, max_decisions=cap, pi_timeout=pi_timeout)
+                                              workdir=workdir, world_dir=world_dir, max_decisions=cap, pi_timeout=pi_timeout, max_tokens=hme.OUTPUT_TOKENS)
             else:
                 # Inside Harbor: the container has no network and reaches this shim only through a unix socket the Harbor script bridges to
                 # the port. The shim, the token, the ledger and the cap stay HERE on the host: the container never sees a key or a ledger.

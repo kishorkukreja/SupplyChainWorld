@@ -282,9 +282,10 @@ class TheAssumedPrices(unittest.TestCase):
                 res = bee.run_profile_episode(hb.BASELINE, FIXTURE, 'sarvam-105b', 'sarvam', world='v0.9', fixtures=[FIXTURE], workdir=root, ledger_dir=ledger,
                                               transports={'sarvam': advancing_edge(w9.fixture_by_id(FIXTURE)['horizon_days'])}, keys={'sarvam': 'mock-key-held-by-python'},
                                               budget=budget, assumed_prices=assumed)
-            spent[label] = res['inr_this_episode']
+            spent[label] = res['inr_this_episode'] / res['requests']          # per request: one request may follow the last advance (Pi's race), so counts can differ by one
         self.assertGreater(spent['pinned'], 0)
-        self.assertAlmostEqual(spent['assumed'] / spent['pinned'], hb.ASSUMED_PRICE_FACTOR, places=3)
+        # the ledger rounds each amount to 6 decimals, and an episode that ends when the game ends costs only a few thousandths of a paisa
+        self.assertAlmostEqual(spent['assumed'], hb.ASSUMED_PRICE_FACTOR * spent['pinned'], delta=2e-6 * 3)
 
     def test_the_estimate_counts_those_two_models_at_double_and_nothing_else_moves(self):
         plan = bp.build()
