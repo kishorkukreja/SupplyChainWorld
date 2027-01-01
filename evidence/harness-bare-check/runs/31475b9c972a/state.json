@@ -22,7 +22,8 @@
  "plan_sha256": "c3a2fd863a1fcd319dcb116dda275db99adad82a3f4791d27bc038756186fa6c",
  "provider_stops": {
   "glm5.3-flash": 0,
-  "nvidia/nemotron-3-ultra-550b-a55b:free": 0
+  "nvidia/nemotron-3-ultra-550b-a55b:free": 0,
+  "sarvam-105b": 0
  },
  "reruns": [],
  "run_id": "31475b9c972a",
