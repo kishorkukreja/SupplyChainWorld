@@ -30,6 +30,7 @@
  "reruns": [],
  "run_id": "31475b9c972a",
  "started": {
+  "deepseekv4.1-flash-1214|s09-multitier-cancel-10d|1|episode|pi_bare": 1,
   "deepseekv4.1-flash-1214|s09-sudden-5d|0|probe|pi_bare": 1,
   "deepseekv4.1-flash-1214|s09-sudden-5d|1|episode|full_v3": 1,
   "deepseekv4.1-flash-1214|s09-sudden-5d|1|episode|pi_bare": 1,
