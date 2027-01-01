@@ -4,7 +4,9 @@
  "epoch": 1,
  "excluded": {},
  "harness_losses": 0,
- "model_start_spent": {},
+ "model_start_spent": {
+  "nvidia/nemotron-3-ultra-550b-a55b:free": 321.887545
+ },
  "plan_sha256": "c3a2fd863a1fcd319dcb116dda275db99adad82a3f4791d27bc038756186fa6c",
  "provider_stops": {},
  "reruns": [],
