@@ -121,4 +121,5 @@ def write_aggregate(path, agg, repo_root):
         raise ValueError('unexpected aggregate keys')
     out = assert_private_path(Path(path).parent, repo_root) / Path(path).name
     out.write_text(json.dumps(agg, sort_keys=True, indent=1) + '\n')
+    out.chmod(0o600)
     return out
