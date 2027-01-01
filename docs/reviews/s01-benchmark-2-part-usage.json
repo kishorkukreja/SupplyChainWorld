@@ -1,0 +1,46 @@
+{
+ "advisor_requests_in_the_episode_ledgers_outside_nemotron": 0,
+ "models": {
+  "deepseekv4.1-flash-1214": {
+   "episodes_stopped_by_manager": 0,
+   "full_episodes": 15,
+   "manager_decisions_asked": 8,
+   "manager_episodes_that_asked_any": 2,
+   "manager_no_call_decisions": 4,
+   "manager_off_decision_calls": 6,
+   "plan_at_day_1": 2,
+   "plan_at_end_of_game": 13
+  },
+  "glm5.3-flash": {
+   "episodes_stopped_by_manager": 0,
+   "full_episodes": 15,
+   "manager_decisions_asked": 2,
+   "manager_episodes_that_asked_any": 1,
+   "manager_no_call_decisions": 1,
+   "manager_off_decision_calls": 12,
+   "plan_at_day_1": 1,
+   "plan_at_end_of_game": 13,
+   "plan_at_end_of_game_not_kept": 1
+  },
+  "nvidia/nemotron-3-ultra-550b-a55b:free": {
+   "episodes_stopped_by_manager": 0,
+   "full_episodes": 15,
+   "manager_decisions_asked": 0,
+   "manager_episodes_that_asked_any": 0,
+   "manager_no_call_decisions": 0,
+   "manager_off_decision_calls": 0,
+   "plan_at_end_of_game": 15
+  },
+  "sarvam-105b": {
+   "episodes_stopped_by_manager": 1,
+   "full_episodes": 15,
+   "manager_decisions_asked": 6,
+   "manager_episodes_that_asked_any": 1,
+   "manager_no_call_decisions": 6,
+   "manager_off_decision_calls": 0,
+   "plan_at_day_1": 1,
+   "plan_at_end_of_game": 14
+  }
+ },
+ "note": "PROVISIONAL counts from saved records; part use that Pi logged itself (skills, calculators, what-if) is not visible"
+}
