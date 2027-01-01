@@ -72,7 +72,7 @@ def one(model, provider, fixture_id, *, as_text=False, translation=None, allowan
         support.fresh_ledger(160.43)                                # a throwaway copy of the starting balance, never the real ledger
     if provider == 'sarvam' and budget is None:
         budget = bc.RunBudget(allowance, sat.status()['spent_inr'])
-    with tempfile.TemporaryDirectory() as root, tempfile.TemporaryDirectory() as ledger:
+    with support.neutral_tempdir() as root, tempfile.TemporaryDirectory() as ledger:
         res = be.run_episode(fixture_id, model, provider, transports={provider: scripted_edge(calls, as_text=as_text)},
                              keys={provider: 'mock-key-held-by-python'}, workdir=root, ledger_dir=ledger,
                              allowance_inr=None if provider == 'sarvam' else allowance, budget=budget if provider == 'sarvam' else None,

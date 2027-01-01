@@ -85,7 +85,7 @@ class Pinned(unittest.TestCase):
     def test_a_folder_that_names_the_fixture_or_a_model_is_refused_before_any_request(self):
         calls = []
         for name in (FIXTURE, 'nvidia', 'oracle'):
-            with tempfile.TemporaryDirectory() as root, tempfile.TemporaryDirectory() as ledger:
+            with support.neutral_tempdir() as root, tempfile.TemporaryDirectory() as ledger:
                 bad = Path(root) / name
                 bad.mkdir()
                 with self.assertRaises(bc.BareCheckError):
@@ -94,7 +94,7 @@ class Pinned(unittest.TestCase):
         self.assertEqual(calls, [])
 
     def test_a_model_outside_the_committed_roster_is_refused(self):
-        with tempfile.TemporaryDirectory() as root, tempfile.TemporaryDirectory() as ledger:
+        with support.neutral_tempdir() as root, tempfile.TemporaryDirectory() as ledger:
             with self.assertRaises(bc.BareCheckError):
                 bee.run_profile_episode('pi_bare', FIXTURE, 'some/other-model:free', PROVIDER, transports={PROVIDER: lambda r: None}, keys={PROVIDER: 'k'},
                                         workdir=root, ledger_dir=ledger)
@@ -114,7 +114,7 @@ class TheLimit(unittest.TestCase):
                     return inner(req)
                 support.fresh_ledger(160.43)
                 t0 = time.monotonic()
-                with tempfile.TemporaryDirectory() as root, tempfile.TemporaryDirectory() as ledger:
+                with support.neutral_tempdir() as root, tempfile.TemporaryDirectory() as ledger:
                     res = bee.run_profile_episode(profile, FIXTURE, MODEL, PROVIDER, world='v0.9', fixtures=[FIXTURE], workdir=root, ledger_dir=ledger, pi_timeout=2,
                                                   **route(profile, slow))
                 self.assertTrue(all(t - t0 < 3.0 for t in sent), sent)         # nothing new went out after the deadline
@@ -151,7 +151,7 @@ class ThroughPi(unittest.TestCase):
         def edge(req):
             seen.append(req)
             return inner(req)
-        with tempfile.TemporaryDirectory() as root, tempfile.TemporaryDirectory() as ledger:
+        with support.neutral_tempdir() as root, tempfile.TemporaryDirectory() as ledger:
             res = bee.run_profile_episode(profile, FIXTURE, MODEL, PROVIDER, world='v0.9', fixtures=[FIXTURE], workdir=root, ledger_dir=ledger,
                                           **route(profile, edge))
         return res, seen
@@ -204,7 +204,7 @@ class ThroughTheHarborCall(unittest.TestCase):
         support.fresh_ledger(160.43)
         for profile in hb.PROFILE_ORDER:
             inner = advancing_edge(w9.fixture_by_id(FIXTURE)['horizon_days'])      # a fresh scripted model for each episode
-            with self.subTest(profile=profile), tempfile.TemporaryDirectory() as root, tempfile.TemporaryDirectory() as ledger:
+            with self.subTest(profile=profile), support.neutral_tempdir() as root, tempfile.TemporaryDirectory() as ledger:
                 res = bee.run_profile_episode(profile, FIXTURE, MODEL, PROVIDER, world='v0.9', fixtures=[FIXTURE], workdir=root, ledger_dir=ledger,
                                               harbor_run=fake_harbor, **route(profile, inner))
                 self.assertIsNone(res['stop'], res['stop'])
@@ -218,7 +218,7 @@ class ThroughTheHarborCall(unittest.TestCase):
 
     def test_a_harbor_trial_with_no_verdict_and_no_record_is_a_machine_cut_off_not_a_score(self):
         support.fresh_ledger(160.43)
-        with tempfile.TemporaryDirectory() as root, tempfile.TemporaryDirectory() as ledger:
+        with support.neutral_tempdir() as root, tempfile.TemporaryDirectory() as ledger:
             with self.assertRaises(hb.MachineCutOff):
                 bee.run_profile_episode(hb.BASELINE, FIXTURE, MODEL, PROVIDER, world='v0.9', fixtures=[FIXTURE], transports={PROVIDER: advancing_edge(10)},
                                         keys={PROVIDER: 'k'}, workdir=root, ledger_dir=ledger, allowance_inr=1.0,
@@ -226,7 +226,7 @@ class ThroughTheHarborCall(unittest.TestCase):
 
     def test_a_trial_that_stopped_with_a_reason_is_the_models_result_and_scores(self):
         support.fresh_ledger(160.43)
-        with tempfile.TemporaryDirectory() as root, tempfile.TemporaryDirectory() as ledger:
+        with support.neutral_tempdir() as root, tempfile.TemporaryDirectory() as ledger:
             res = bee.run_profile_episode(hb.BASELINE, FIXTURE, MODEL, PROVIDER, world='v0.9', fixtures=[FIXTURE], transports={PROVIDER: advancing_edge(10)},
                                           keys={PROVIDER: 'k'}, workdir=root, ledger_dir=ledger, allowance_inr=1.0,
                                           harbor_run=lambda **kw: {'reward': None, 'driver_stop': 'pi_error: timed out', 'episode_json': None})
@@ -237,7 +237,7 @@ class ThroughTheHarborCall(unittest.TestCase):
 class TheAdvisor(unittest.TestCase):
     def test_the_full_profile_is_refused_without_a_sarvam_route_and_a_budget_and_plain_pi_never_touches_sarvam(self):
         support.fresh_ledger(160.43)
-        with tempfile.TemporaryDirectory() as root, tempfile.TemporaryDirectory() as ledger:
+        with support.neutral_tempdir() as root, tempfile.TemporaryDirectory() as ledger:
             sent = []
             kw = dict(world='v0.9', fixtures=[FIXTURE], workdir=root, ledger_dir=ledger)
             with self.assertRaises(bc.BareCheckError):          # no Sarvam route for the advisor: refused before any request
@@ -278,7 +278,7 @@ class TheAssumedPrices(unittest.TestCase):
         for label, assumed in (('pinned', None), ('assumed', bp.plan_assumed_for_tests())):
             support.fresh_ledger(160.43)
             budget = bc.RunBudget(100, 160.43)
-            with tempfile.TemporaryDirectory() as root, tempfile.TemporaryDirectory() as ledger:
+            with support.neutral_tempdir() as root, tempfile.TemporaryDirectory() as ledger:
                 res = bee.run_profile_episode(hb.BASELINE, FIXTURE, 'sarvam-105b', 'sarvam', world='v0.9', fixtures=[FIXTURE], workdir=root, ledger_dir=ledger,
                                               transports={'sarvam': advancing_edge(w9.fixture_by_id(FIXTURE)['horizon_days'])}, keys={'sarvam': 'mock-key-held-by-python'},
                                               budget=budget, assumed_prices=assumed)

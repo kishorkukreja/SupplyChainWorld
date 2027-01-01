@@ -380,7 +380,7 @@ class EndToEndThroughTheShim(unittest.TestCase):
         from supplychainworld import harness_sarvam_total as sat
         budget = bc.RunBudget(200.0, sat.status()['spent_inr']) if provider == 'sarvam' else None
         edge = self.dry.scripted_edge(calls)
-        with ProviderStandin(edge, mode=mode) as srv, tempfile.TemporaryDirectory() as root, tempfile.TemporaryDirectory() as ledger:
+        with ProviderStandin(edge, mode=mode) as srv, support.neutral_tempdir() as root, tempfile.TemporaryDirectory() as ledger:
             transports = lt.build_standin_transports({provider: srv.url})
             res = self.ep.run_episode('s07-sudden-5d', model, provider, transports=transports, keys={provider: 'mock-key-held-by-python'},
                                       workdir=root, ledger_dir=ledger, budget=budget,
