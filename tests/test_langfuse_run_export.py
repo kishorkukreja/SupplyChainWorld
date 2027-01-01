@@ -71,7 +71,7 @@ class Run(unittest.TestCase):
     def test_a_finished_run_is_sent_and_nvidia_is_withheld_and_counted(self):
         with tempfile.TemporaryDirectory() as d:
             rows = [row(arm='bare', repeat=1), row(arm='mgr_s01', repeat=1, fixture='s07-multitier-cancel-10d'),
-                    row(model='nvidia/nemotron-3-ultra-550b-a55b:free', provider='openrouter')]
+                    row(model='qwen/qwen4-35b-a3b', provider='nvidia')]
             run_dir, diag = make_run(d, rows)
             client = tf.FakeClient()
             rep = hlr.export_run(run_dir, diag, 'r1', env=KEYS, client=client, propagate=tf.fake_propagate)
@@ -121,6 +121,46 @@ class Run(unittest.TestCase):
             self.assertFalse((run_dir / 'langfuse_export_r1.json').exists())
             self.assertEqual(rep['untraced'], 1)
             self.assertNotIn('SECRETVALUE', (diag / 'langfuse_export_r1.json').read_text())
+
+
+class NemotronAllowed(unittest.TestCase):
+    NEM = 'nvidia/nemotron-3-ultra-550b-a55b:free'
+
+    def test_nemotron_is_sent_and_qwen4_and_other_nvidia_models_stay_withheld(self):
+        with tempfile.TemporaryDirectory() as d:
+            rows = [row(model=self.NEM, provider='openrouter'), row(model='qwen/qwen4-35b-a3b', provider='nvidia', fixture='s07-multitier-cancel-10d'),
+                    row(model='nvidia/other-model', provider='openrouter', fixture='s07-sudden-5d', repeat=2)]
+            run_dir, diag = make_run(d, rows)
+            for i, r in enumerate(rows):             # give every row a log, so only the rule decides
+                write_log(diag / ('ep%04d-%s-%s-%s-r%s-1' % (i, hlr.slug(r['model']), r['kind'], r['fixture_id'], r['repeat'])), log_records(1))
+            client = tf.FakeClient()
+            rep = hlr.export_run(run_dir, diag, 'r1', env=KEYS, client=client, propagate=tf.fake_propagate)
+            self.assertEqual((rep['sent'], rep['nvidia_withheld']), (1, 2))
+            self.assertEqual(client.flushes, 1)
+
+    def test_the_allowance_is_temporary_and_exact(self):
+        from supplychainworld import harness_langfuse as hl
+        before = hl._is_nvidia
+        with hlr._nvidia_allowance(self.NEM):
+            self.assertFalse(hl._is_nvidia('openrouter', self.NEM))
+            self.assertTrue(hl._is_nvidia('nvidia', 'qwen/qwen4-35b-a3b'))
+        self.assertIs(hl._is_nvidia, before)
+        self.assertTrue(hl._is_nvidia('openrouter', self.NEM))
+
+    @given(st.text(max_size=40))
+    def test_nothing_but_the_nemotron_prefix_is_allowed(self, m):
+        self.assertEqual(hlr.nvidia_allowed(m), m.lower().startswith('nvidia/nemotron-3-ultra'))
+
+    def test_harbor_episode_folders_are_staged_for_the_matcher(self):
+        with tempfile.TemporaryDirectory() as d:
+            rows = [row(model=self.NEM, provider='openrouter'), row(model=self.NEM, provider='openrouter', repeat=2)]
+            eps, out = Path(d) / 'eps', Path(d) / 'out'
+            out.mkdir()
+            recs = log_records(1)
+            recs[0]['timestamp'] = '2026-12-31T13:01:00.000Z'
+            write_log(eps / 'ep0001' / 'harbor' / 'jobs' / 'j' / 't' / 'agent' / 'pi_session', recs)     # ep0002 has no log
+            self.assertEqual(hlr.stage_harbor_sessions(rows, eps, out), 1)
+            self.assertEqual(list(hlr.match(rows, sorted(out.glob('ep*')))), [0])
 
 
 class MissingPackage(unittest.TestCase):
