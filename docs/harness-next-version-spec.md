@@ -46,7 +46,7 @@ Measured with no model, by playing the real v0.9 world through its tool interfac
 - `s09-alt-cheaper-10d` cannot be won on-time-in-full, and this is arithmetic, not only search: 12 units are due on day 3, 4 components are on hand, the alternate lot arrives on day 3, and capacity is 4 a day, so at most 4 + 4 = 8 units can be finished by day 3. That matches the benchmark (0 of 24 in both arms). It is a floor.
 - `s09-warned-no-delay-10d` is won by doing nothing, so it measures over-buying, not skill.
 - On `s09-sudden-5d` the scenario's own prices say doing nothing (cost 18) is cheaper than meeting the order (cost 24). Whether that is right is a practitioner question about the penalty size. As it stands, a cost score rewards not acting and an on-time-in-full score rewards acting. The two measures disagree on this case (choice 1 in section 11).
-- Metric note (guess, to check): the multitier case shows 1 of 2 orders as the best in my search, while the review reports plain Pi met on-time-in-full in 92 percent of multitier cells. Either the review's measure counts the episode differently (all orders, or the key order) or my coarse search misses a better plan. The pre-registration step must settle which before anything is scored.
+- What "on-time-in-full" meant in the benchmark (settled from the saved scorecards and the code): the primary number is `otif_orders_met`, a count of orders met on time and in full, per episode (`harness_benchmark.PRIMARY_METRIC`). It is not a rate and not "the episode was on time". The single-order cases score 0 or 1. `s09-multitier-cancel-10d` has two orders (key K1 and standard S1). In all 16 scored multitier episodes from the benchmark that I could read, the result was 1 (K1 met, S1 not) in 15 and 0 in 1; 2 more had no scorecard. A search over every buy quantity from 1 to 8 on days 1 and 2 (289 runs) found no play that meets both, so 1 is the most that case allows. So the 92 percent in the review is "the key order was met in 92 percent", and the published numbers are right as counts. What was loose is the word: a reader would take "on-time-in-full 1" to mean the whole episode was on time. This spec says "orders met" and states the maximum per case (1 of 1, 1 of 1, 1 of 1, 1 of 2, and 0 of 1 for the dead case).
 - So only `s09-warned-delayed-10d` and `s09-multitier-cancel-10d` leave clear room in both cost and service, and `s09-sudden-5d` leaves room on a trade-off. The five cases are not a good test bed. Replacement and new cases: section 8.
 
 ## 2. Critique of the idea list, and of the coordinator's four changes
@@ -82,6 +82,31 @@ Manager (plain code) ---- checks ---- plays ----------------------------+
    +--> host live log (append-only, hash-chained, written before each play)
    +--> advisor (host shim), only on manager triggers
 ```
+
+### 3.1 Which layer enforces each rule
+
+Three layers do the enforcing, and two more stand behind them. The model cannot skip any of them, because it holds no tool that plays.
+
+| Layer | What it is | Where it lives | Can the model skip it? |
+|---|---|---|---|
+| 1. No play tool | The model's tool list has no `commit_recovery`, `release_production` or `advance_day` | Pi's `--exclude-tools`, the shim's pinned tool list, and the separate manager connection to the world | No. A tool that is not offered cannot be called |
+| 2. Fixed form | One move per turn, as a closed typed proposal | `propose_move` parsed by the manager; the turn ends at the first proposal (`stop_when`) | No. Anything else is a bad proposal |
+| 3. Hooks and checks | The 13 pre-check rules before every play; the after, day-end and error hooks record after it | Manager code on the play path. The server-side hooks still write their records after each play | No. The play path is the only path |
+| 4. World's own refusal | The world refuses rule-breaking moves whatever the checks said | The simulator | Not relevant: it is the last guard |
+| 5. Independent checker | Scores the run from the world's record, never from the harness | The checker | Not part of enforcement; it is why a hidden bug still shows up |
+
+| Rule | Layer |
+|---|---|
+| The model cannot change the world itself | 1 |
+| Only one move per turn | 1 and 2 |
+| Only known move types and sizes | 2 |
+| Budget, offer window, capacity, material, open demand, one release a day | 3, then 4 behind it |
+| Every block and play is recorded | 3 and the live log |
+| Three bad proposals end the day with no move | Manager loop (4.4) |
+| No move before a plan | Manager loop (4.6) |
+| Adviser at most 3 times | Manager (4.7) |
+
+Two honest limits. Today the hooks sit inside the world server and run on the model's own play calls; in this design the model has no play call, so the checks move to the manager's play path and the server-side hooks are kept only for their records. And a check that raises an error passes the move to the world (it fails open, counted as a check fault), so layer 4 is what holds in that case.
 
 ## 4. Parts that are IN, in full detail
 
@@ -191,6 +216,21 @@ Our run files stay the record. Langfuse export stays optional. The manager's dec
 - Fuzz: model text with injection strings, control characters and huge sizes only ever lands in `model_written` fields, capped.
 - No-leak test: no hidden scenario field, fixture name or unseen-case parameter appears in any ledger line.
 
+### 4.14 Langfuse export (standard last step of every test run)
+
+**Why nothing shows in Langfuse today (evidence).** The export code is built and tested with a fake client (`harness_langfuse.py`, PR 141; `docs/harness-langfuse.md` says no trace has been sent). It is a separate script, `scripts/harness_langfuse_export.py RUN_ID`, that nobody calls at the end of a run. It is off unless `SCW_LANGFUSE=1`. It reads Pi's session files, and the benchmark's containers deleted them with each container (fixed for later runs by PR 171, but no run since). So the benchmark run was never exported and could not have been afterwards.
+**Behaviour.** The runner ends every test run with an export step, after grading and after the run row is written, as a separate process. It builds one trace per episode from the saved logs (the live log and ledger of 4.1 and 4.13, and Pi's session file), not from anything in the run's path. The step is on by default for test runs when the Langfuse variables are present, and otherwise reports "skipped" in the run summary.
+**Never affects the run.** Any failure (no network, a refused key, a bad log, an exception) is caught, recorded as `langfuse_export_failed` with the error type only, and the run's exit status, rows, spend and score are unchanged. The export has no write access to the run's files. Trace ids come from the run label and step, so sending again never duplicates, and a failed export can be retried from the saved logs later.
+**What may be sent (unchanged rules).** Only what the model was shown or said; never keys, hidden scenario data or sealed data; the plan text scanned and refused on a hit; secret-looking strings replaced.
+**What is never sent.** Episodes on the NVIDIA route (trial terms). Any unseen validation case, at any time, including its name, its observations and its scores (they show case parameters). Any episode with no saved log is reported as missing, not guessed.
+**Tests.**
+- Property: for any failure of the client, the run's result, exit status and score are identical to a run with the export off.
+- Property: export twice gives the same trace ids (no duplicates).
+- Property: no episode of a sealed case or the NVIDIA route ever reaches the client, for any case, model or route name (including near-miss spellings).
+- Fuzz: logs with secrets, injection text, huge or malformed lines; the export refuses or redacts cleanly and never raises.
+- End to end: a full stub episode through the real runner with a fake Langfuse client, once with it working and once failing.
+- One live check, by Kish's go, with one non-sealed episode fetched back and audited for keys and hidden fields (the 2026-11-23 audit covered the older traces).
+
 ## 5. Profiles and arms
 
 | Name | What it is |
@@ -241,7 +281,7 @@ State is what I read in the code and the open issues. "Built" means merged and t
 | Error recovery (5.15, #62) | Partly: retries, 429 waits, cut-reply nudge; no single table | IN | Section 6 |
 | Durable runs (5.16, #62) | Episode-level resume built (runner, #150). Day-level inside an episode not built | IN | 4.11. The manager owns the day boundary now |
 | Permissions (5.17) | Built (`granted`, `--exclude-tools`) | IN, it is the lock | 4.2 |
-| Tracing (5.18, #141) | Built: Langfuse export and saved Pi session files (#171). Not yet used on a benchmark | IN (live log); Langfuse stays optional | 4.1 |
+| Tracing (5.18, #141) | Built: Langfuse export and saved Pi session files (#171). Never run on a real run | IN: live log (4.1) and the end-of-run export (4.14) | Kish expects runs in Langfuse |
 | Seeds and replay (5.19) | Built in the world and checker | IN, plus manager decisions in the record | 4.12 |
 | Advisor (5.20, #153, #157) | Built. Never called in the benchmark | IN, manager-triggered | 4.7 |
 | Stock Pi base (5.21) | Decided | IN, unchanged | Kish, 2026-12-29 |
@@ -282,7 +322,12 @@ Check of the coordinator's list to Kish: it matches the code. One addition: day-
 
 **9.1 Order.** Logs, propose-only, and the loop first (no model calls). Then scripted-stub end to end. Then the small live test (already approved, about INR 113, on the current `full_v4_v9`: it shows how real models behave before the design is locked). Then the staged comparison.
 **9.2 Stages.** Basic against `onestep_v9` (structure alone). Then `helpers_v9` against `onestep_v9`. Then `planned_v9` against `helpers_v9`. Then `full_v5_v9` against `planned_v9`. Each stage starts only after the previous is read. Each stage is one pre-registered plan with a committed hash and a cost stated before any call.
-**9.3 Measure (choice 1).** Primary: net cost as the checker scores it (it includes penalties), as regret against the best reachable cost from the offline measurement, per case. Guards reported beside it: on-time-in-full, unit-days late, priority-weighted lateness, fallback days, spend. The reason is power: one continuous number per episode against a 0 or 1.
+**9.3 Scores (choice 1).** Three results are reported side by side for every run, arm and case, and none is blended into one number:
+1. **Orders met on time and in full** (`otif_orders_met`, with the case's maximum beside it).
+2. **Share of units on time** (on-time units over ordered units, both already in the checker's scorecard). It sees partial delivery that the order count hides, for example 8 of 12 units on time.
+3. **Net cost** as the checker scores it (recovery spend plus penalties, less salvage).
+A version is judged in that order: first orders met, then the share of units on time, then net cost. A later measure is read only where the earlier ones do not separate the versions. Guards beside them: unit-days late, fallback days, spend. There is no blended score yet (Kish, 2027-01-01 18:28: delivery, service level and cost all count). Cost regret against the best reachable cost (from the offline measurement) is a way to compare cost across cases, not a fourth headline.
+On power: a count of 0 or 1 has little power on these cases, so the units share and cost are reported with intervals too, and the pre-registration states before any run which one decides a tie.
 **9.4 Design.** Paired by model, case and repeat. Six models (sarvam-105b, glm5.3-flash, DeepSeek 1214, Gemma 4, Nemotron, Qwen4) only if their probes pass; Qwen4 and Gemma 4 were not scored last time. Repeats fixed after the power step in 2, point D.
 **9.5 Cost.** I cannot price this without the small test. For scale: the last run was 120 episodes for INR 572, and the full arm cost about 1.5 to 2 times plain. One-step makes more, shorter requests, so expect more. The plan states the figure before any call and goes to Kish.
 
@@ -299,11 +344,11 @@ Order from CLAUDE.md: property-based, fuzz, end to end, browser. Example tests f
 - **Independence:** the checker stays independent of the simulator and of the harness. Fallback and block counts are harness metadata; scores come from the checker only.
 - **Traceability:** `docs/acceptance/harness-next-traceability.md` (to write with the build) maps the acceptance items below to tests; a criterion with no test is a gap.
 
-**Acceptance items.** H1 live log complete and tamper-evident. H2 the model cannot change the world. H3 one move per turn. H4 typed proposals only. H5 fallback after 3 bad proposals. H6 no move before a plan. H7 adviser capped and triggered by the manager. H8 preview on every buy, judgement-free. H9 checks logged per block. H10 resume equals uninterrupted. H11 no leak in any new view. H12 per-turn, day and episode limits. H13 unseen cases sealed and opened by rule. H14 all runs replay and verify. H15 the ledger is written by code, replays to the same states, and holds no hidden data.
+**Acceptance items.** H1 live log complete and tamper-evident. H2 the model cannot change the world. H3 one move per turn. H4 typed proposals only. H5 fallback after 3 bad proposals. H6 no move before a plan. H7 adviser capped and triggered by the manager. H8 preview on every buy, judgement-free. H9 checks logged per block. H10 resume equals uninterrupted. H11 no leak in any new view. H12 per-turn, day and episode limits. H13 unseen cases sealed and opened by rule. H14 all runs replay and verify. H15 the ledger is written by code, replays to the same states, and holds no hidden data. H16 the Langfuse export runs at the end of every test run, never affects the run, and never sends sealed or NVIDIA-route episodes.
 
 ## 11. Choices only Kish can make
 
-1. **Primary measure.** Recommend net cost regret as primary, with on-time-in-full and lateness beside it. On `s09-sudden-5d` the two disagree, and the practitioner should confirm the penalty size before the benchmark. Alternative: on-time-in-full first, which has little power on these cases.
+1. **Scores.** Settled by Kish (2027-01-01 18:28): delivery, service level and cost all count. The spec reports orders met, share of units on time and net cost side by side and judges in that order, with no blended score. Still open: on `s09-sudden-5d` the scenario's own penalties make doing nothing cheaper than meeting the order, so cost and delivery disagree there. Until a practitioner confirms the penalties, orders met stays first.
 2. **Fallback.** Recommend: end the day with no move after 3 bad proposals, record it. Alternative: play a default move (I advise against it; it is the harness playing).
 3. **Cases.** Recommend adding a winnable replacement for `s09-alt-cheaper-10d` beside it and letting the other thread supply sealed cases. Alternative: run on the five as they are (two informative cases).
 4. **TLA+ scope.** Recommend adding the manager loop and doing it first. Alternative: keep to the two agreed parts.
