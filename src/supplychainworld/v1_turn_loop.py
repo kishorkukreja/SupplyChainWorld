@@ -21,6 +21,7 @@ from dataclasses import dataclass, field
 from . import harness_manager as hmg
 from . import v1_moves as mv
 from . import harness_precheck as hp
+from . import harness_whatif as hw
 
 BAD_PER_DAY = 3                 # starting values, PROVISIONAL; reset from the small test before a plan is frozen
 REQUESTS_PER_TURN = 8
@@ -34,6 +35,7 @@ MAX_REPLANS = 3
 ADVICE_NOTE_CHARS = 600         # the advice shown to the model is capped so a decision message stays small
 BAD_RUN_TO_ASK = 2              # bad proposals in a row that make the manager ask the adviser (spec 4.7)
 MAX_PLAN_CHARS = 1200
+PREVIEW_MENU = frozenset({'confirm', 'buy', 'pass'})    # the turn after a preview: play it, send one revised buy, or drop it
 PLAN_TEMPLATE = ('Day {day} of {horizon}. {why}\nWrite a short plan (at most 120 words): what you expect, what you will watch and what you will do first.\n'
                  'Call propose_move with move "plan" and text. Legal moves now: plan. No other move is legal until a plan is kept.\nFacts: {facts}\n{notes}')
 
@@ -108,10 +110,11 @@ def replan_reason(old, new):
 class TurnLoop:
     """Runs one episode. `decisions` is `harness_manager.load_decisions(...)`; `log` is a `v1_livelog.LogWriter`."""
 
-    def __init__(self, model, world, decisions, log, *, bad_per_day=BAD_PER_DAY, skip_info_decisions=True, on_check_fault=None, ledger=None, plan_gate=False, advisor=None):
+    def __init__(self, model, world, decisions, log, *, bad_per_day=BAD_PER_DAY, skip_info_decisions=True, on_check_fault=None, ledger=None, plan_gate=False, advisor=None, preview=False):
         self.model, self.world, self.log, self.ledger = model, world, log, ledger
         self.plan_gate, self.plan_text, self.plan_version, self.replans, self._sig = plan_gate, '', 0, 0, None
         self.advisor, self._attempts, self._advice, self.bad_run = advisor, [], None, 0
+        self.preview = preview
         self._turn_before, self._turn_move, self._turn_args, self._turn_reason = None, None, {}, ''
         self._cached, self._dirty = None, True
         self.manager = hmg.Manager(decisions)
@@ -120,7 +123,7 @@ class TurnLoop:
         self.on_check_fault = on_check_fault
         self.day = None
         self.bad_today = self.requests_today = self.turns_today = 0
-        self.stats = {'days': 0, 'turns': 0, 'plays': 0, 'bad': {}, 'fallback_days': [], 'model_requests': 0, 'check_faults': 0, 'blocked': 0, 'world_reads': 0, 'advisor_calls': 0, 'prompt_chars': 0, 'max_prompt_chars': 0}
+        self.stats = {'days': 0, 'turns': 0, 'plays': 0, 'bad': {}, 'fallback_days': [], 'model_requests': 0, 'check_faults': 0, 'blocked': 0, 'world_reads': 0, 'advisor_calls': 0, 'prompt_chars': 0, 'max_prompt_chars': 0, 'previews': 0}
         self.stop = None
 
     # ---- bookkeeping
@@ -187,12 +190,13 @@ class TurnLoop:
     # ---- one decision
     def _decide(self, d, view):
         """Turns until the decision is finished or the day has no bad proposals left. Returns True when the day was closed in this decision."""
-        menu = mv.menu_for_tools(d['allowed_tools'])
-        notes, buys = [], 0
+        base_menu = mv.menu_for_tools(d['allowed_tools'])
+        notes, buys, pending, previewed = [], 0, None, False
         while self.bad_today < self.bad_per_day and self.turns_today < MAX_TURNS_PER_DAY:
             self.turns_today += 1
             turn = self.turns_today
             self.stats['turns'] += 1
+            menu = PREVIEW_MENU if pending is not None else base_menu
             self.log.emit('turn_start', self.day, turn, {'decision': d['id'], 'menu': sorted(menu)})
             self._maybe_ask_after_bad_run(view)
             shown = (['Your plan (version %d): %s' % (self.plan_version, self.plan_text)] if self.plan_text else []) + self._take_advice() + notes
@@ -221,7 +225,12 @@ class TurnLoop:
             if bad is not None:
                 notes = [self._bad(bad.code, bad.detail, turn)]
                 continue
-            move = parsed.move
+            move, confirmed = parsed.move, False
+            if move.kind == 'confirm':
+                move, confirmed, pending = pending, True, None
+                self._turn_args = _move_args(move)
+            elif pending is not None:
+                pending, previewed = None, True          # a revised buy or a pass answers the preview; a revised buy is not previewed again
             if move.kind == 'pass':
                 self.bad_run = 0
                 self._ledger_turn(turn, 'pass')
@@ -235,6 +244,12 @@ class TurnLoop:
                 self.log.emit('block', self.day, turn, {'rule': block.rule, 'reason': _note(block.reason)})
                 notes = [self._bad(mv.BLOCKED, '%s: %s' % (block.rule, block.reason), turn)]
                 continue
+            if self.preview and move.kind == 'buy' and not confirmed and not previewed:
+                shown_preview = self._preview(view, move, turn)
+                if shown_preview is not None:
+                    notes, pending, previewed = [shown_preview], move, True
+                    self._ledger_turn(turn, 'preview')
+                    continue
             result = self._play(tool, args, turn)
             if not (isinstance(result, dict) and result.get('accepted') is True):
                 notes = [self._bad(WORLD_REFUSED, 'the world refused: %s' % _note((result or {}).get('reason', '') if isinstance(result, dict) else ''), turn)]
@@ -246,10 +261,32 @@ class TurnLoop:
             if move.kind == 'end_day':
                 return True
             if move.kind == 'buy' and (buys := buys + 1) < MAX_BUYS_PER_DECISION:
+                previewed = False
                 notes = ['that purchase was accepted; you may make one more or pass']
                 continue
             return False
         return False
+
+    # ---- the what-if preview (spec 4.8). For a buy and nothing else. Two projections, production at the maximum and none, so neither nudges. The manager
+    # shows the totals and judges nothing. A preview that cannot be computed is logged and the buy goes on to the checks and the world (the world is the authority).
+    def _preview(self, view, move, turn):
+        buy = [{'choice': move.choice, 'quantity': move.quantity}]
+        out = {}
+        try:
+            for rule in ('max', 'none'):
+                r = hw.whatif(view, buys=buy, production_rule=rule)
+                tot = r['totals']
+                out[rule] = {'penalties_usd': tot['penalties_total_usd'], 'recovery_spend_usd': tot['recovery_spend_total_usd'], 'net_cost_usd': tot.get('net_cost_usd'),
+                             'orders_not_fully_delivered': sorted(o['order_id'] for o in r['orders'] if o['undelivered'] or o['cancelled'])}
+        except (hw.hd.DomainError, KeyError, TypeError, ValueError):
+            self.log.emit('preview', self.day, turn, {'buy': buy[0], 'error': 'the projection could not be computed'})
+            return None
+        self.stats['previews'] += 1
+        self.log.emit('preview', self.day, turn, {'buy': buy[0], 'projections': out})
+        if any(p['orders_not_fully_delivered'] and p['penalties_usd'] for p in out.values()):
+            self._ask_advisor('late_order_preview', view)
+        return ('Preview of your buy, projected from the facts you can see (it is not a judgement; you decide). With production at the maximum: %s. '
+                'With no production released: %s. Answer confirm to play it, send one revised buy, or pass.' % (hmg.canonical(out['max']), hmg.canonical(out['none'])))
 
     # ---- the adviser (spec 4.7). The manager decides when to ask; the model cannot. The request is built from the visible view and the
     # world's own refusal lines only; nothing the model wrote goes to the adviser. The advice is a text note in the next prompt; it cannot change a move.
