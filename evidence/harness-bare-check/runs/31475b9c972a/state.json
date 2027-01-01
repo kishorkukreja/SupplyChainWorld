@@ -21,6 +21,13 @@
    "verdict": "retry_translated"
   }
  },
+ "extension_decision": {
+  "detectable": 0.147573,
+  "extend": false,
+  "s_within": 0.408248,
+  "se": 0.052705,
+  "why": "smallest pooled difference the data could see 0.1476 <= delta 0.2000"
+ },
  "harness_losses": 0,
  "model_start_spent": {
   "deepseekv4.1-flash-1214": 658.925478,
@@ -38,6 +45,36 @@
   "sarvam-105b": 0
  },
  "reruns": [],
+ "result": {
+  "excluded": {
+   "gemma4": {
+    "reasons": [
+     "the probe episode did not reach the end of its horizon",
+     "fewer than 3 accepted actions",
+     "the shim refused a request",
+     "checker or replay not clean"
+    ],
+    "verdict": "exclude"
+   },
+   "qwen/qwen4-35b-a3b": {
+    "reasons": [
+     "the probe episode did not reach the end of its horizon",
+     "fewer than 3 accepted actions",
+     "checker or replay not clean"
+    ],
+    "verdict": "retry_translated"
+   }
+  },
+  "kind": "pooled paired comparison",
+  "models": [
+   "nvidia/nemotron-3-ultra-550b-a55b:free",
+   "glm5.3-flash",
+   "sarvam-105b",
+   "deepseekv4.1-flash-1214"
+  ],
+  "spent_inr_this_run": 571.938,
+  "verdict": "not_shown"
+ },
  "run_id": "31475b9c972a",
  "started": {
   "deepseekv4.1-flash-1214|s09-alt-cheaper-10d|1|episode|full_v3": 1,
@@ -167,6 +204,6 @@
   "sarvam-105b|s09-warned-no-delay-10d|3|episode|full_v3": 1,
   "sarvam-105b|s09-warned-no-delay-10d|3|episode|pi_bare": 1
  },
- "status": "active",
+ "status": "finished",
  "translated_models": []
 }
