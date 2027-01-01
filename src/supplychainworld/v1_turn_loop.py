@@ -112,11 +112,12 @@ def replan_reason(old, new):
 class TurnLoop:
     """Runs one episode. `decisions` is `harness_manager.load_decisions(...)`; `log` is a `v1_livelog.LogWriter`."""
 
-    def __init__(self, model, world, decisions, log, *, bad_per_day=BAD_PER_DAY, skip_info_decisions=True, on_check_fault=None, ledger=None, plan_gate=False, advisor=None, preview=False, skills=None, calculators=False):
+    def __init__(self, model, world, decisions, log, *, bad_per_day=BAD_PER_DAY, skip_info_decisions=True, on_check_fault=None, ledger=None, plan_gate=False, advisor=None, preview=False, skills=None, calculators=False, max_requests=None):
         self.model, self.world, self.log, self.ledger = model, world, log, ledger
         self.plan_gate, self.plan_text, self.plan_version, self.replans, self._sig = plan_gate, '', 0, 0, None
         self.advisor, self._attempts, self._advice, self.bad_run = advisor, [], None, 0
         self.preview, self.skills, self.calculators = preview, skills, calculators
+        self.max_requests = max_requests      # one cap per episode, the same for every arm of a comparison (the shim refuses the basic arm at the same number)
         self._turn_before, self._turn_move, self._turn_args, self._turn_reason = None, None, {}, ''
         self._cached, self._dirty = None, True
         self.manager = hmg.Manager(decisions)
@@ -194,7 +195,7 @@ class TurnLoop:
         """Turns until the decision is finished or the day has no bad proposals left. Returns True when the day was closed in this decision."""
         base_menu = mv.menu_for_tools(d['allowed_tools'])
         notes, buys, pending, previewed, seen_first = [], 0, None, False, False
-        while self.bad_today < self.bad_per_day and self.turns_today < MAX_TURNS_PER_DAY:
+        while self.bad_today < self.bad_per_day and self.turns_today < MAX_TURNS_PER_DAY and not self._capped():
             self.turns_today += 1
             turn = self.turns_today
             self.stats['turns'] += 1
@@ -345,6 +346,9 @@ class TurnLoop:
             self.bad_run = 0
             self._ask_advisor('two_bad_in_a_row', view)
 
+    def _capped(self):
+        return self.max_requests is not None and self.stats['model_requests'] >= self.max_requests
+
     def _count_prompt(self, prompt):
         """Size of each decision message, so a rehearsal can report input size per game (the full harness used 5.3 times the input of plain Pi in the small test)."""
         self.stats['prompt_chars'] += len(prompt)
@@ -361,7 +365,7 @@ class TurnLoop:
         st = view.get('state') if isinstance(view.get('state'), dict) else {}
         facts = hmg.canonical({k: st.get(k) for k in ('orders', 'lots', 'notices', 'signals', 'commitments') if st.get(k)})
         menu = frozenset({'plan'})
-        while self.bad_today < self.bad_per_day and self.turns_today < MAX_TURNS_PER_DAY:
+        while self.bad_today < self.bad_per_day and self.turns_today < MAX_TURNS_PER_DAY and not self._capped():
             self.turns_today += 1
             turn = self.turns_today
             self.stats['turns'] += 1
@@ -455,7 +459,7 @@ class TurnLoop:
                     self.stop = 'no_plan'
                     break
             closed = False
-            while not closed and self.bad_today < self.bad_per_day and self.turns_today < MAX_TURNS_PER_DAY:
+            while not closed and self.bad_today < self.bad_per_day and self.turns_today < MAX_TURNS_PER_DAY and not self._capped():
                 try:
                     d = self.manager.next(view)
                 except hmg.ManagerError:
@@ -471,6 +475,10 @@ class TurnLoop:
                 self.manager.note_decision_done(d, view)
                 if _clock(view).get('phase') != 'action':
                     closed = True
+            if self._capped() and _clock(view).get('phase') == 'action':
+                self.stop = 'request_cap'        # nothing more is asked and nothing more is played; the game stays unfinished, as the shim's refusal leaves the basic arm's
+                self.log.emit('day_end', self.day, self.turns_today, {'bad_today': self.bad_today, 'requests_today': self.requests_today})
+                break
             if not closed and _clock(view).get('phase') == 'action' and _clock(view).get('current_day') == self.day:
                 self._fallback('bad proposals' if self.bad_today >= self.bad_per_day else 'no legal move closed the day')
             self.log.emit('day_end', self.day, self.turns_today, {'bad_today': self.bad_today, 'requests_today': self.requests_today})

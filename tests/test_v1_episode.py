@@ -111,6 +111,27 @@ class WholeEpisode(unittest.TestCase):
         self.assertEqual(len([e for e in ev if e['kind'] == 'preview']), s['stats']['previews'])
         self.assertEqual(s['stats']['stop'], 'complete')
 
+    def test_every_arm_gets_the_basic_arms_request_cap_and_the_reply_limit(self):
+        from supplychainworld import harness_bare_check as bc
+        from supplychainworld import harness_manager as hmg
+        from supplychainworld import world_mcp_v9 as w9
+        for fixture in CASES:
+            self.assertEqual(ep.request_cap(fixture), bc.REQUESTS_PER_DAY * w9.fixture_by_id(fixture)['horizon_days'])
+        out = tempfile.mkdtemp(prefix='scw-v1e-')
+        with hs.StandinServer(policy=reading_policy) as srv:
+            ep.run_episode('s09-sudden-5d', 'planned_v9', base_url=srv.base_url, model_id=hs.MODEL_ID, out_dir=out)
+            limits = {r['body'].get('max_completion_tokens') or r['body'].get('max_tokens') for r in srv.requests}
+        self.assertEqual(limits, {hmg.STEPWISE_MAX_TOKENS})
+
+    def test_a_request_cap_stops_the_game_unfinished_and_plays_nothing_more(self):
+        out = tempfile.mkdtemp(prefix='scw-v1e-')
+        with hs.StandinServer(policy=reading_policy) as srv:
+            s = ep.run_episode('s09-warned-delayed-10d', 'planned_v9', base_url=srv.base_url, model_id=hs.MODEL_ID, out_dir=out, max_requests=6)
+            self.assertLessEqual(len(srv.requests), 6)
+        self.assertEqual(s['stats']['stop'], 'request_cap')
+        for key in ('live_log_problems', 'ledger_problems', 'audit_problems'):
+            self.assertEqual(s[key], [])
+
     def test_bad_inputs(self):
         with self.assertRaises(ValueError):
             ep.run_episode('s09-sudden-5d', 'nope', base_url='http://127.0.0.1:1/v1', model_id='x')
