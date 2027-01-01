@@ -553,6 +553,9 @@ class RealContainerRun(unittest.TestCase):
         probe = json.loads((trial / 'agent' / 'probe.json').read_text())
         self.assertNotIn('READABLE', probe['paths'].values())
         self.assertNotEqual(probe['outside_network'], 'REACHABLE')
+        saved = json.loads((trial / 'agent' / 'session_saved.json').read_text())          # issue #168: Pi's own session is kept before the container goes
+        self.assertGreater(saved['saved_files'], 0, saved)
+        self.assertTrue(list((trial / 'agent' / 'pi_session').glob('*.jsonl')))
         for path in trial.rglob('*'):                              # the model-side key never reached anything the container or job wrote
             if path.is_file() and path.stat().st_size < 5_000_000:
                 self.assertNotIn(MOCK_KEY, path.read_text(errors='ignore'), path)
@@ -567,6 +570,8 @@ class RealContainerRun(unittest.TestCase):
         pi = json.loads((trial / 'agent' / 'pi_result.json').read_text())
         self.assertTrue(pi['stop'].startswith('time_limit'), pi)
         self.assertEqual((reward['reward'], reward['completed']), (0, 0))
+        self.assertGreater(pi['session_saved']['saved_files'], 0, pi)        # the session is saved on a time limit too (issue #168)
+        self.assertTrue(list((trial / 'agent' / 'pi_session').glob('*.jsonl')))
 
     def test_the_benchmark_entry_point_runs_an_episode_through_a_caller_owned_shim(self):
         """`run_episode` with the caller's own real shim (a scripted edge here): the same valid sealed result, and the accounting stays the caller's."""

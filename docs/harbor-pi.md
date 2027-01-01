@@ -118,3 +118,7 @@ The in-container driver now enforces `timeout_sec` as a limit on the WHOLE episo
 result, graded by the checker as incomplete) and is not mistaken for a lost run. The host's exec backstop is `limit + 120` s. `run_episode` also writes
 `harbor_run.json` under `out` (return code, stderr and stdout tails with the token removed; a hang is recorded as `timed_out_after_sec`) and returns
 `harbor_returncode` and `harbor_run`. Tested with a stand-in that sleeps (`SCW_STANDIN=slow`) in a real container.
+
+## Pi's own session is saved before the container goes (issue #168)
+
+The driver copies Pi's session files (text only) to `/logs/agent/pi_session/` and writes `/logs/agent/session_saved.json` (files and bytes saved, what was skipped, any error). It does this on a normal end, a crash, the episode time limit and a stop signal. The run token, key-shaped strings and bearer headers are removed before anything is written. Links, binary files and anything over the size limits (400 files, 30 MB in all, 8 MB each) are skipped and listed. A failed save is recorded and never costs the episode its own record. The world, checker and scenario files are never read. Files from NVIDIA trial-route models stay internal only: do not move them into the repo.

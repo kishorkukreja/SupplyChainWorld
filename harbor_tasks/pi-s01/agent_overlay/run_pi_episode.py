@@ -7,6 +7,7 @@ log to /logs/agent; the world's record is written by the root daemon and is what
 import argparse
 import json
 import os
+import signal
 import sys
 import tempfile
 import threading
@@ -15,6 +16,7 @@ import time
 sys.path.insert(0, '/opt/agent/src')
 sys.path.insert(0, '/opt/agent')
 import model_relay  # noqa: E402
+import save_session  # noqa: E402
 from supplychainworld import harness_managed_episode as hme  # noqa: E402
 from supplychainworld import harness_pi_runner as pr  # noqa: E402
 
@@ -70,10 +72,26 @@ def main(argv=None):
             json.dump(result, fh)
         os.replace(tmp, '/logs/agent/pi_result.json')
 
+    def save():
+        # Pi's own session files go to the folder Harbor keeps BEFORE the container is removed, on every way out: end, error, time limit, stop.
+        try:
+            result['session_saved'] = save_session.save_session(os.path.join(work, 'w', 'sessions'), '/logs/agent/pi_session', a.token)
+        except BaseException as exc:     # never lose the episode's own record over this
+            result['session_saved'] = {'error': type(exc).__name__}
+
+    def stopped(signum, frame):
+        result.update(stop='stopped: signal %d' % signum, seconds=round(time.monotonic() - started, 1))
+        save()
+        write_result()
+        os._exit(0)
+    signal.signal(signal.SIGTERM, stopped)
+
     def time_limit():
         # The whole episode, not one Pi call, has a wall-clock limit. Harbor kills the step a little after it, and a killed step would leave no
         # record: the record is written here first, so a model that is too slow is its own result and not a lost run.
         result.update(stop='time_limit: episode over %d s' % a.timeout, seconds=round(time.monotonic() - started, 1))
+        write_result()
+        save()
         write_result()
         sys.stdout.flush()
         os._exit(0)
@@ -91,6 +109,7 @@ def main(argv=None):
     except Exception as exc:            # a crash is still a record with a reason, never a missing file
         watchdog.cancel()
         result.update(stop='driver_error: %s: %s' % (type(exc).__name__, str(exc)[:200]), seconds=round(time.monotonic() - started, 1))
+        save()
         write_result()
         print(json.dumps(result))
         return 0
@@ -98,6 +117,7 @@ def main(argv=None):
     result['stop'] = stop
     result['manager'] = summary
     result['seconds'] = round(time.monotonic() - started, 1)
+    save()
     write_result()
     print(json.dumps(result))
     return 0
