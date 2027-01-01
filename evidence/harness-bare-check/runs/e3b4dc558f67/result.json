@@ -1,0 +1,141 @@
+{
+ "excluded": {},
+ "extension_decision": {
+  "detectable": 0.35,
+  "extend": true,
+  "s_within": 0.5,
+  "se": 0.125,
+  "why": "smallest pooled difference the data could see 0.3500 > delta 0.2000"
+ },
+ "extension_outcome": null,
+ "internal_only_models": [],
+ "internal_only_note": "NVIDIA trial route: these models' outputs are for internal testing and are not to be distributed",
+ "kind": "pooled paired comparison",
+ "models": [
+  "nvidia/nemotron-3-ultra-550b-a55b:free",
+  "glm5.3-flash"
+ ],
+ "note": "the primary result is pooled over models; per-model differences are shown, not declared. Nothing here is a claim about model ability or training value.",
+ "per_model_profile": {
+  "glm5.3-flash": {
+   "full_v3": {
+    "completed": 8,
+    "episodes": 8,
+    "inr": 69.3667,
+    "invalid_actions": 0,
+    "mean_net_cost": 22.25,
+    "mean_otif_orders_met": 0.625,
+    "mean_unit_days_late": 8.0,
+    "requests": 221,
+    "scored": 8,
+    "timed_out": 0
+   },
+   "pi_bare": {
+    "completed": 8,
+    "episodes": 8,
+    "inr": 17.0031,
+    "invalid_actions": 0,
+    "mean_net_cost": 27.875,
+    "mean_otif_orders_met": 0.625,
+    "mean_unit_days_late": 6.0,
+    "requests": 84,
+    "scored": 8,
+    "timed_out": 0
+   }
+  },
+  "nvidia/nemotron-3-ultra-550b-a55b:free": {
+   "full_v3": {
+    "completed": 8,
+    "episodes": 8,
+    "inr": 0.0,
+    "invalid_actions": 0,
+    "mean_net_cost": 29.0,
+    "mean_otif_orders_met": 1.0,
+    "mean_unit_days_late": 3.0,
+    "requests": 141,
+    "scored": 8,
+    "timed_out": 0
+   },
+   "pi_bare": {
+    "completed": 8,
+    "episodes": 8,
+    "inr": 0.0,
+    "invalid_actions": 1,
+    "mean_net_cost": 32.375,
+    "mean_otif_orders_met": 0.75,
+    "mean_unit_days_late": 10.5,
+    "requests": 91,
+    "scored": 8,
+    "timed_out": 0
+   }
+  }
+ },
+ "plan_sha256": "c22680a5436d6f59f8b58ff8b5910f39f2423a8ffa748d8026ecf2feb342a033",
+ "primary": {
+  "better": "higher",
+  "complete_case": {
+   "interval_95": [
+    -0.125,
+    0.375
+   ],
+   "pairs_per_model": {
+    "glm5.3-flash": 8,
+    "nvidia/nemotron-3-ultra-550b-a55b:free": 8
+   },
+   "pooled_mean_diff": 0.125
+  },
+  "dropped": {
+   "cells": 16,
+   "counted_as_zero": {
+    "full_v3": 0,
+    "pi_bare": 0
+   },
+   "dropped": 0,
+   "duplicate_rows": 0,
+   "malformed_rows": 0,
+   "paired": 16,
+   "unscored_in_profile": {
+    "full_v3": 0,
+    "pi_bare": 0
+   }
+  },
+  "interval_95": [
+   -0.125,
+   0.375
+  ],
+  "metric": "otif_orders_met",
+  "models_with_enough_pairs": [],
+  "pairs_per_model": {
+   "glm5.3-flash": 8,
+   "nvidia/nemotron-3-ultra-550b-a55b:free": 8
+  },
+  "pooled_mean_diff": 0.125,
+  "rule": "an episode that ran but was not scored counts as zero orders met in its profile; a provider loss drops the cell; a verdict needs enough models, at most 20 percent of cells lost or zeroed per profile, and no duplicate or malformed rows",
+  "verdict": "inconclusive"
+ },
+ "reruns": [],
+ "run_id": "e3b4dc558f67",
+ "secondary": {
+  "net_cost": {
+   "better_is": "lower",
+   "per_model_mean_diff": {
+    "glm5.3-flash": -5.625,
+    "nvidia/nemotron-3-ultra-550b-a55b:free": -3.375
+   }
+  },
+  "otif_orders_met": {
+   "better_is": "higher",
+   "per_model_mean_diff": {
+    "glm5.3-flash": 0.0,
+    "nvidia/nemotron-3-ultra-550b-a55b:free": 0.25
+   }
+  },
+  "unit_days_late": {
+   "better_is": "lower",
+   "per_model_mean_diff": {
+    "glm5.3-flash": 2.0,
+    "nvidia/nemotron-3-ultra-550b-a55b:free": -7.5
+   }
+  }
+ }
+}
