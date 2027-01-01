@@ -5,6 +5,7 @@
  "excluded": {},
  "harness_losses": 0,
  "model_start_spent": {
+  "glm5.3-flash": 893.825577,
   "nvidia/nemotron-3-ultra-550b-a55b:free": 893.825577
  },
  "plan_sha256": "c22680a5436d6f59f8b58ff8b5910f39f2423a8ffa748d8026ecf2feb342a033",
