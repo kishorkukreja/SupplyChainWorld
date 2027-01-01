@@ -134,3 +134,5 @@ ten-day case: stopped at the request cap after 63 requests, only 3 of 10 days pl
 3. **The request count check counted the adviser twice.** Adviser asks are already among the requests the transport saw. Fix: compare the shim's count with ours directly, and report asked and answered adviser calls separately.
 
 Also fixed: Harbor keeps Pi's session log in the job folder, so the run's own Langfuse export found none; the session directory is now taken from the job folder.
+
+A general guard was added after the diagnosis: three tool calls refused in a row inside Pi (any cause, not only length) end the turn, and the normal bad-proposal, adviser and fallback rules act. Tested with a refusal that is not about length (a quantity written as a word): without the guard the turn ran to the eight-request cap.

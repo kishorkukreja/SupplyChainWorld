@@ -16,6 +16,7 @@ from . import world_mcp_proposer as wp
 from .v1_turn_loop import REQUESTS_PER_TURN, TurnReply
 
 ARM = 'pi_proposer_v1'
+REFUSALS_IN_A_ROW = 3     # PROVISIONAL: this many tool calls refused in a row inside Pi end the turn (trial 7a0e4844590b: 58 retries of one refused call)
 HOLD_SECONDS = 30      # how long the server holds back the answer to propose_move; the manager aborts the turn at once, so this is only the fallback
 SRC = str(Path(__file__).resolve().parents[1])
 
@@ -39,6 +40,20 @@ def _assistant_messages(events):
     return [e['message'] for e in events if e.get('type') == 'message_end' and (e.get('message') or {}).get('role') == 'assistant']
 
 
+def refusals_in_a_row(events):
+    """How many of the turn's most recent tool results, counted back without a success between them, were errors. Pi returns an error to the model, not to the manager,
+    when it refuses a call itself (a schema check, an unknown tool, a bad argument), and the model then tries again: each try is a model request. Whatever the cause, a
+    few in a row is a turn that is going nowhere."""
+    n = 0
+    for e in reversed(events):
+        m = e.get('message') or {}
+        if e.get('type') == 'message_end' and m.get('role') == 'toolResult':
+            if not m.get('isError'):
+                break
+            n += 1
+    return n
+
+
 class PiModelPort:
     """`ask(request) -> TurnReply` over a running `ProposerPiSession` and the bridge's `Inbox`."""
 
@@ -55,7 +70,7 @@ class PiModelPort:
             pass                # the stop check in `prompt` ends the turn within half a second in any case
 
     def _stop(self, events):
-        return self.inbox.has_proposal() or len(_assistant_messages(events)) > REQUESTS_PER_TURN
+        return self.inbox.has_proposal() or len(_assistant_messages(events)) > REQUESTS_PER_TURN or refusals_in_a_row(events) >= REFUSALS_IN_A_ROW
 
     def ask(self, request):
         self.inbox.open_turn()

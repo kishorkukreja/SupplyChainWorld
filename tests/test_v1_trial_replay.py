@@ -33,6 +33,7 @@ from test_v1_plan import CASES
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'scripts'))
+sys.path.insert(0, str(ROOT / 'tests' / 'support'))
 SLOW = settings(max_examples=60, deadline=None, suppress_health_check=list(HealthCheck), derandomize=True)
 PI_CHECKED = {'maxLength', 'minLength', 'minimum', 'maximum', 'pattern', 'maxItems', 'minItems', 'exclusiveMinimum', 'exclusiveMaximum', 'multipleOf', 'format'}
 
@@ -118,6 +119,55 @@ class WordyModelThroughPi(unittest.TestCase):
 def reply(text='Wait one day; the key order still ships on time.'):
     body = {'choices': [{'index': 0, 'finish_reason': 'stop', 'message': {'role': 'assistant', 'content': text}}], 'usage': {'prompt_tokens': 10, 'completion_tokens': 5, 'total_tokens': 15}}
     return 200, {'Content-Type': 'application/json'}, json.dumps(body).encode()
+
+
+def typo_policy(req):
+    """A refusal that is not about length: the quantity is a word, so Pi's own type check refuses the call before the manager. It does it every time."""
+    msgs = req.get('messages') or []
+    if msgs and msgs[-1].get('role') == 'tool':
+        return hs.tool_step('mcp__world__propose_move', {'move': 'buy', 'choice': 'expedite', 'quantity': 'three'})
+    m = LEGAL.search(last_user_text(req))
+    moves = [x.strip() for x in m.group(1).split(',')] if m else []
+    if 'plan' in moves:
+        return hs.tool_step('mcp__world__propose_move', {'move': 'plan', 'text': 'watch the delay'})
+    return hs.tool_step('mcp__world__propose_move', {'move': 'buy', 'choice': 'expedite', 'quantity': 'three'})
+
+
+class RefusalsInARow(unittest.TestCase):
+    def ev(self, *flags):
+        return [{'type': 'message_end', 'message': {'role': 'toolResult', 'isError': f}} if f is not None else {'type': 'message_end', 'message': {'role': 'assistant'}} for f in flags]
+
+    @SLOW
+    @given(st.lists(st.sampled_from([True, False, None]), max_size=40))
+    def test_it_counts_the_errors_since_the_last_success_and_never_raises(self, flags):
+        from supplychainworld import pi_proposer_session as pps
+        n = pps.refusals_in_a_row(self.ev(*flags))
+        tool = [f for f in flags if f is not None]
+        expected = 0
+        for f in reversed(tool):
+            if not f:
+                break
+            expected += 1
+        self.assertEqual(n, expected)
+
+    def test_malformed_events_are_ignored(self):
+        from supplychainworld import pi_proposer_session as pps
+        self.assertEqual(pps.refusals_in_a_row([{}, {'type': 'message_end'}, {'type': 'message_end', 'message': {}}]), 0)
+
+
+@need_pi
+class ARefusedCallThatIsNotAboutLength(unittest.TestCase):
+    def test_the_turn_ends_after_three_refusals_and_the_normal_bad_proposal_rules_act(self):
+        out = tempfile.mkdtemp(prefix='scw-v1r-')
+        with hs.StandinServer(policy=typo_policy) as srv:
+            s = ep.run_episode('s09-sudden-5d', 'onestep_v9', base_url=srv.base_url, model_id=hs.MODEL_ID, out_dir=out, advisor=None)
+        st_ = s['stats']
+        self.assertEqual(st_['bad'].get('no_proposal', 0) + st_['bad'].get('request_cap', 0), sum(st_['bad'].values()))
+        self.assertNotIn('request_cap', st_['bad'], 'the turn must end at three refusals, well before the eight-request cap')
+        self.assertGreater(st_['bad'].get('no_proposal', 0), 0)
+        self.assertTrue(st_['fallback_days'])                 # three bad turns in a day: the normal fallback plays the day
+        per_turn = st_['model_requests'] / max(1, st_['turns'])
+        self.assertLessEqual(per_turn, 4.0, per_turn)
 
 
 class TheAdviserModelReachesTheProvider(unittest.TestCase):

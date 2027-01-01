@@ -1,6 +1,6 @@
 # v1 trial2 plan (plan_v1_trial_2.json)
 
-plan_sha256: `28491f01e5dac94d992cdec16d1b1d8dea598451fd78ca0a18734498d121e28e`
+plan_sha256: `5439a7640e0d829861d2d5a9208619d3c47eb54a08c9a9fa2187e7a8cde128ba`
 
 PLAN, not a run. Merging it starts nothing; a run needs the owner's go for this exact hash. owner review only, not independent practitioner review; every business number and threshold is PROVISIONAL, needs practitioner value
 
