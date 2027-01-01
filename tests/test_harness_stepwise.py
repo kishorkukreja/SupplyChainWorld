@@ -1,4 +1,4 @@
-"""Issue #171: the full harness paced one decision at a time (switch `stepwise`), the episode that ends when the game ends, and the
+"""Issue #172: the full harness paced one decision at a time (switch `stepwise`), the episode that ends when the game ends, and the
 longer reply ceiling. No real model call.
 
 The 2026-12-31 benchmark (run 31475b9c972a) showed the models playing the whole game inside the first message, so the manager, the plan
@@ -285,7 +285,9 @@ class ThroughPi(unittest.TestCase):
                                  mcp_args=hc.world_server_args(base, fid, Path(root) / 'world'), stop_when=hmg.episode_complete) as s:
                 s.prompt('The plant is open. Play.')
                 self.assertEqual(len(s.stopped_early), 1)
-            self.assertEqual(len(edge.requests), fixture['horizon_days'])       # one request per advance, none after the last one
+            # one request per advance. Pi may already have sent the next request when the harness sees the game end (a race the harness cannot
+            # close from outside Pi), so at most ONE request follows the last advance; without stop_when the loop ran until the request cap
+            self.assertIn(len(edge.requests), (fixture['horizon_days'], fixture['horizon_days'] + 1))
             epj = json.loads((Path(root) / 'world' / w.EPISODE).read_text())
             r = verify_run(fixture['scenario'], epj['history'], epj['transcript'], horizon_days=fixture['horizon_days'], scorecard=epj['scorecard'])
             self.assertTrue(r.feasible, r.codes())

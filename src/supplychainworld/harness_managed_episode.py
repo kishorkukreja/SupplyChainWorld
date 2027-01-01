@@ -17,7 +17,7 @@ from . import harness_pi_runner as pr
 from . import harness_profiles as hprof
 
 ROOT = Path(__file__).resolve().parents[2]
-OUTPUT_TOKENS = hmg.STEPWISE_MAX_TOKENS     # what Pi may ask for per reply in a benchmark run, for every profile (issue #171; it was 4096)
+OUTPUT_TOKENS = hmg.STEPWISE_MAX_TOKENS     # what Pi may ask for per reply in a benchmark run, for every profile (issue #172; it was 4096)
 
 
 def run_agent(profile, fixture_id, first_prompt, builder_view, *, base_url, token, model_id, workdir, world_dir, max_decisions, pi_timeout=300,
@@ -25,7 +25,7 @@ def run_agent(profile, fixture_id, first_prompt, builder_view, *, base_url, toke
     """Run Pi to the end of the episode. `builder_view` is the world's first observation (what the context builder is told first).
     Returns (manager summary or None, stop reason or None).
     Every prompt ends at once when the world reports the episode complete (`stop_when`), for both profiles, so Pi sends no request after the game.
-    `max_tokens` is what Pi may ask for per reply (4096 before issue #171); a stepwise profile adds the pacing suffix to the system prompt.
+    `max_tokens` is what Pi may ask for per reply (4096 before issue #172); a stepwise profile adds the pacing suffix to the system prompt.
     `mcp_command`, `mcp_args` and `mcp_env` replace the world server this function starts itself (the profile's own server, on the host).
     A sealed container passes the command of a relay to a world server it cannot reach otherwise; all three default to the host path."""
     s4, base = hprof.stage4_for(profile)

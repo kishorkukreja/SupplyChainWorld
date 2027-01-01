@@ -53,7 +53,7 @@ PROFILES = {
                    'advisor_model': hadv.DEFAULT_MODEL,
                    'decisions': 'decisions_s01.json',
                    'what': 'full_v2_v9 plus the what-if projection: every part built for S01, on'},
-    # full_v3_v9 paced one decision at a time (issue #171): the plan is written and the manager asks BEFORE the game is played, not after it.
+    # full_v3_v9 paced one decision at a time (issue #172): the plan is written and the manager asks BEFORE the game is played, not after it.
     # The 2026-12-31 benchmark (run 31475b9c972a) showed the models playing the whole game inside the first message, so the manager, the plan
     # and the advisor almost never acted. This is the profile to compare against pi_bare_v9 from now on; full_v3_v9 stays as it was run.
     'full_v4_v9': {'switches': {'tool_set': 'v0.9', 'state_record': 'on', 'manager': 'on', 'plan': 'start_only', 'skills': 'on',

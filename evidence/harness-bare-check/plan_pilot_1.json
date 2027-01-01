@@ -60,7 +60,7 @@
    "scripts/harness_pilot_plan.py": "3996715587babc03f49993a341a30dcd19a7d57cdd9360c0a8717946b064de8b",
    "scripts/harness_pilot_run.py": "2b68f2f98687536ca056a469f1c199ff2a1965194e8b219e22291b9b4bcd9dc5",
    "src/supplychainworld/harness_context.py": "0e9428245b1792b17036e5b3d5d5c74228e1438736e54740499bdf8a92a02573",
-   "src/supplychainworld/harness_manager.py": "7c6fc9c729360955c3f17577c242971ca867c1bba50bff57e008f359097acb64",
+   "src/supplychainworld/harness_manager.py": "23738ae250cced75f8394dde48326784918d1b2b2c748ce67b5011b51eaddfe7",
    "src/supplychainworld/harness_pilot.py": "d4a0614e25d5825c25c8944b7f5c2feed956740f46df5a0c8863aea5504073ae",
    "src/supplychainworld/world_mcp_v7.py": "b0512cdb76e4d029e83e1017faa0dab96b00efa1fcd5c908d0d34de384235900"
   },
@@ -76,7 +76,7 @@
    "src/supplychainworld/harness_live_transport.py": "91e235426c9868c441b97c4d90f1902826e4d45d16ea4fa479da38c7aaaed9e2",
    "src/supplychainworld/harness_mcp.py": "da03a7f709fbbe8205ab7f286a0a08f9b054ef4f4b0df784fc3bdc728cc41ae8",
    "src/supplychainworld/harness_model_shim.py": "6e4fbfdff57033a5af876dd3a9199a6ef5e6f04f78a04718b156773d6c0144fd",
-   "src/supplychainworld/harness_pi_runner.py": "ebe0bd1adf656f522b4cdde7dec138a9cfb4aa3d98c8f187285812ac170c14b5",
+   "src/supplychainworld/harness_pi_runner.py": "320bd79e50554bb784506ed181a60e4c40f3e04bfd2fe90c77e386ba25de26be",
    "src/supplychainworld/harness_sarvam_total.py": "43f38f38b11344cde2740cc889ea661887080f7ac5628e01ebb3230b61aad21b",
    "src/supplychainworld/llm_adapter.py": "16b25c81f87d581a70f41de2a26d31c4e8681cf7edf39e4a64f0322438e56002",
    "src/supplychainworld/llm_adapter_v2.py": "dfd1395b86637da59ee86768e9153fa3922b00f2a882824096d7e1142eb998af",
@@ -174,7 +174,7 @@
    "s07-warned-no-delay-10d": 166
   }
  },
- "plan_sha256": "94114cbd588379227dd56c6daf8acd4dbd75de394aa3f0570923625caea61a74",
+ "plan_sha256": "86682ab2958270319d69e0d9c8d16d3efbbff6c3b972c2b19981fe40800bfefc",
  "probe_fixture": "s07-sudden-5d",
  "purpose": "Pilot of the stage 4 parts (manager, plan, skills) against Pi bare on S01, with a control list that keeps the manager cadence but drops our wording and hints. A screen for large effects, not a benchmark and not a verdict; no claim about model ability or training value.",
  "queue": [

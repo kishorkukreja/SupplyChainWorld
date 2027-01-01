@@ -9,7 +9,7 @@ Three switches, all off by default, built beside `harness_config` (which is boun
 * `skills` = off | on (needs the manager). Skill files carry method and rules, never a fixture answer. Pi's own skill loader reads
   them with a file tool, and Pi bare has no file tool, so the manager puts the skills a decision lists into that decision's prompt.
 
-A fourth switch, `stepwise` = off | on (needs the manager), changes how the episode is paced (issue #171). Off, the model gets the whole game
+A fourth switch, `stepwise` = off | on (needs the manager), changes how the episode is paced (issue #172). Off, the model gets the whole game
 in its first message and the manager only speaks when the model stops early, so in the 2026-12-31 benchmark the plan was written at the end of
 the game in 56 of 60 episodes. On, the first message is the plan request (or the first decision when the plan is off), the system prompt gets a
 short suffix that says the model is asked ONE decision at a time, and there is no whole-game first message: the manager, the plan and the advice

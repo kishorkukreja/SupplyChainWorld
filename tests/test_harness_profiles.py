@@ -52,7 +52,7 @@ class Profiles(unittest.TestCase):
         for name in hprof.names():
             d = hprof.describe(name)
             self.assertEqual(d['config_sha256'], hprof.config_hash_for(name))
-            self.assertEqual(set(d['switches']), set(hc.SWITCHES))
+            self.assertEqual(set(d['switches']), set(hc.SWITCHES) | (set(d['switches']) & {'stepwise'}))       # stepwise is a stage 4 switch (harness_manager) and is named only by a profile that turns it on
 
     def test_the_world_server_matches_the_profile(self):
         self.assertEqual(hprof.world_server_args('pi_bare', 's07-sudden-5d', '/x')[:2], ['-m', 'supplychainworld.world_mcp_v7'])
