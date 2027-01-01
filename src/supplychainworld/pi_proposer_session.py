@@ -16,12 +16,13 @@ from . import world_mcp_proposer as wp
 from .v1_turn_loop import REQUESTS_PER_TURN, TurnReply
 
 ARM = 'pi_proposer_v1'
+HOLD_SECONDS = 30      # how long the server holds back the answer to propose_move; the manager aborts the turn at once, so this is only the fallback
 SRC = str(Path(__file__).resolve().parents[1])
 
 
 class ProposerPiSession(pr.PiRpcSession):
     def __init__(self, *, base_url, model_id, bridge_addr, bridge_token, **kw):
-        env = {'PYTHONPATH': SRC}      # Pi's child environment is an allowlist, so the server's import path is given here
+        env = {'PYTHONPATH': SRC, wp.HOLD_ENV: str(HOLD_SECONDS)}      # Pi's child environment is an allowlist, so the server's import path is given here
         env.update(kw.pop('mcp_env', None) or {})
         env.update({'SCW_BRIDGE_ADDR': bridge_addr, 'SCW_BRIDGE_TOKEN': bridge_token})
         super().__init__(base_url=base_url, model_id=model_id, mcp_command=sys.executable,
@@ -44,6 +45,14 @@ class PiModelPort:
     def __init__(self, session, inbox):
         self.session, self.inbox = session, inbox
         self.session.stop_when = self._stop
+        self.inbox.on_proposal = self._abort_now
+
+    def _abort_now(self):
+        """The proposal arrived: end the turn now, before Pi gets the tool's answer and sends another request. The answer is held back by the server meanwhile."""
+        try:
+            self.session.send({'type': 'abort'})
+        except Exception:
+            pass                # the stop check in `prompt` ends the turn within half a second in any case
 
     def _stop(self, events):
         return self.inbox.has_proposal() or len(_assistant_messages(events)) > REQUESTS_PER_TURN
