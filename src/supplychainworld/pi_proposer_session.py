@@ -52,6 +52,7 @@ class PiModelPort:
         self.inbox.open_turn()
         events = self.session.prompt(request.prompt)
         got, args = self.inbox.take()
-        msgs = _assistant_messages(events)
+        # Pi closes a turn with an empty 'aborted' assistant message when the manager stops it at the proposal. It is not a model reply and is not counted.
+        msgs = [m for m in _assistant_messages(events) if str(m.get('stopReason', '')) != 'aborted']
         cut = (not got) and bool(msgs) and str(msgs[-1].get('stopReason', '')) in ('length', 'max_tokens')
         return TurnReply(arguments=args if got else None, requests=max(len(msgs), 1), cut=cut)
