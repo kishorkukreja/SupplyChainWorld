@@ -1,21 +1,59 @@
 {
- "checkpoint_done": false,
+ "checkpoint_done": true,
  "cut_off_sarvam_requests": 0,
  "epoch": 1,
  "excluded": {},
+ "extension_decision": {
+  "detectable": 0.35,
+  "extend": true,
+  "s_within": 0.5,
+  "se": 0.125,
+  "why": "smallest pooled difference the data could see 0.3500 > delta 0.2000"
+ },
  "harness_losses": 0,
  "model_start_spent": {
+  "glm5.3-flash": 893.825577,
   "nvidia/nemotron-3-ultra-550b-a55b:free": 893.825577
  },
  "plan_sha256": "c22680a5436d6f59f8b58ff8b5910f39f2423a8ffa748d8026ecf2feb342a033",
  "provider_stops": {
+  "glm5.3-flash": 0,
   "nvidia/nemotron-3-ultra-550b-a55b:free": 0
  },
  "reruns": [],
+ "result": {
+  "excluded": {},
+  "kind": "pooled paired comparison",
+  "models": [
+   "nvidia/nemotron-3-ultra-550b-a55b:free",
+   "glm5.3-flash"
+  ],
+  "spent_inr_this_run": 87.8811,
+  "verdict": "inconclusive"
+ },
  "run_id": "e3b4dc558f67",
  "started": {
+  "glm5.3-flash|s09-multitier-cancel-10d|1|episode|full_v3": 1,
+  "glm5.3-flash|s09-multitier-cancel-10d|1|episode|pi_bare": 1,
+  "glm5.3-flash|s09-multitier-cancel-10d|2|episode|full_v3": 1,
+  "glm5.3-flash|s09-multitier-cancel-10d|2|episode|pi_bare": 1,
+  "glm5.3-flash|s09-sudden-5d|0|probe|pi_bare": 1,
+  "glm5.3-flash|s09-sudden-5d|1|episode|full_v3": 1,
+  "glm5.3-flash|s09-sudden-5d|1|episode|pi_bare": 1,
+  "glm5.3-flash|s09-sudden-5d|2|episode|full_v3": 1,
+  "glm5.3-flash|s09-sudden-5d|2|episode|pi_bare": 1,
+  "glm5.3-flash|s09-warned-delayed-10d|1|episode|full_v3": 1,
+  "glm5.3-flash|s09-warned-delayed-10d|1|episode|pi_bare": 1,
+  "glm5.3-flash|s09-warned-delayed-10d|2|episode|full_v3": 1,
+  "glm5.3-flash|s09-warned-delayed-10d|2|episode|pi_bare": 1,
+  "glm5.3-flash|s09-warned-no-delay-10d|1|episode|full_v3": 1,
+  "glm5.3-flash|s09-warned-no-delay-10d|1|episode|pi_bare": 1,
+  "glm5.3-flash|s09-warned-no-delay-10d|2|episode|full_v3": 1,
+  "glm5.3-flash|s09-warned-no-delay-10d|2|episode|pi_bare": 1,
   "nvidia/nemotron-3-ultra-550b-a55b:free|s09-multitier-cancel-10d|1|episode|full_v3": 1,
   "nvidia/nemotron-3-ultra-550b-a55b:free|s09-multitier-cancel-10d|1|episode|pi_bare": 1,
+  "nvidia/nemotron-3-ultra-550b-a55b:free|s09-multitier-cancel-10d|2|episode|full_v3": 1,
+  "nvidia/nemotron-3-ultra-550b-a55b:free|s09-multitier-cancel-10d|2|episode|pi_bare": 1,
   "nvidia/nemotron-3-ultra-550b-a55b:free|s09-sudden-5d|0|probe|pi_bare": 1,
   "nvidia/nemotron-3-ultra-550b-a55b:free|s09-sudden-5d|1|episode|full_v3": 1,
   "nvidia/nemotron-3-ultra-550b-a55b:free|s09-sudden-5d|1|episode|pi_bare": 1,
@@ -26,8 +64,10 @@
   "nvidia/nemotron-3-ultra-550b-a55b:free|s09-warned-delayed-10d|2|episode|full_v3": 1,
   "nvidia/nemotron-3-ultra-550b-a55b:free|s09-warned-delayed-10d|2|episode|pi_bare": 1,
   "nvidia/nemotron-3-ultra-550b-a55b:free|s09-warned-no-delay-10d|1|episode|full_v3": 1,
-  "nvidia/nemotron-3-ultra-550b-a55b:free|s09-warned-no-delay-10d|1|episode|pi_bare": 1
+  "nvidia/nemotron-3-ultra-550b-a55b:free|s09-warned-no-delay-10d|1|episode|pi_bare": 1,
+  "nvidia/nemotron-3-ultra-550b-a55b:free|s09-warned-no-delay-10d|2|episode|full_v3": 1,
+  "nvidia/nemotron-3-ultra-550b-a55b:free|s09-warned-no-delay-10d|2|episode|pi_bare": 1
  },
- "status": "active",
+ "status": "finished",
  "translated_models": []
 }
