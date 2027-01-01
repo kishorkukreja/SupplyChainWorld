@@ -54,6 +54,24 @@ class TracingGuard(unittest.TestCase):
             ur.assert_tracing_off({})
 
 
+class DefaultOnSwitch(unittest.TestCase):
+    def test_a_newer_switch_that_would_send_also_stops_the_run(self):
+        import types
+        fake = types.ModuleType('supplychainworld.tracing_v3')
+        fake.tracing_client = lambda env=None: object()
+        sys.modules['supplychainworld.tracing_v3'] = fake
+        try:
+            with self.assertRaises(ur.TracingNotOff):
+                ur.assert_tracing_off(dict(GOOD_ENV))
+            fake.tracing_client = lambda env=None: None
+            ur.assert_tracing_off(dict(GOOD_ENV))
+            fake.tracing_client = lambda env=None: 1 / 0
+            with self.assertRaises(ur.TracingNotOff):
+                ur.assert_tracing_off(dict(GOOD_ENV))
+        finally:
+            del sys.modules['supplychainworld.tracing_v3']
+
+
 class Aggregation(unittest.TestCase):
     @settings(max_examples=60, deadline=None)
     @given(n_cases=st.integers(1, 6), repeats=st.integers(1, 3), data=st.data())

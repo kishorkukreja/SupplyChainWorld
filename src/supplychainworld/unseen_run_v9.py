@@ -41,6 +41,17 @@ def assert_tracing_off(env=None, factory=None):
         raise TracingNotOff('the tracing switch could not be checked: ' + type(exc).__name__) from None
     if client is not None:
         raise TracingNotOff('tracing_client returned a client')
+    try:                                                       # the default-on switch (tracing_v3) when this checkout has it
+        from importlib import import_module
+        v3 = import_module('supplychainworld.tracing_v3')
+    except ImportError:
+        return
+    try:
+        client = v3.tracing_client(env)
+    except Exception as exc:                                    # noqa: BLE001
+        raise TracingNotOff('the default-on tracing switch could not be checked: ' + type(exc).__name__) from None
+    if client is not None:
+        raise TracingNotOff('tracing_v3.tracing_client returned a client')
 
 
 def assert_private_path(path, repo_root, *, must_be_empty_dir=False):
