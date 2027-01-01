@@ -35,7 +35,7 @@ def request_cap(fixture_id):
 
 
 
-def run_episode(fixture_id, profile, *, base_url, model_id, out_dir=None, advisor=None, pi_timeout=120, max_requests='default'):
+def run_episode(fixture_id, profile, *, base_url, model_id, out_dir=None, advisor=None, pi_timeout=120, max_requests='default', api_key=None):
     """Runs one episode and returns its summary dict (also written to `out_dir/v1/summary.json`)."""
     max_requests = request_cap(fixture_id) if max_requests == 'default' else max_requests
     if profile not in vp.PROFILES:
@@ -51,7 +51,7 @@ def run_episode(fixture_id, profile, *, base_url, model_id, out_dir=None, adviso
     fixture = w9.fixture_by_id(fixture_id)
     session = w9.WorldSessionV9(fixture, str(out))
     stats, record, log_sink, ledger_sink = vp.play_game(profile, tl.SessionPort(session), base_url=base_url, model_id=model_id, vdir=vdir, advisor=advisor,
-                                                      pi_timeout=pi_timeout, max_requests=max_requests)
+                                                      pi_timeout=pi_timeout, max_requests=max_requests, api_key=api_key)
     session._write_episode()
     grade = eg.grade_episode(fixture_id, out / 'episode.json')
     summary = {'schema': 'harness-v1-episode-1', 'profile': profile, 'fixture': fixture_id, 'config_hash': record['config_hash'], 'stats': stats,
