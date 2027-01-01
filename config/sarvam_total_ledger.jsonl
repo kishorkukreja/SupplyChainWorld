@@ -6061,3 +6061,21 @@
 {"kind": "settle", "id": 3030, "seq": 3031, "model": "glm5.3-flash", "cost_inr": 0.17140149, "basis": "usage", "prompt_tokens": 10693, "completion_tokens": 20}
 {"kind": "reserve", "id": 3031, "model": "glm5.3-flash", "worst_inr": 1.63423215}
 {"kind": "settle", "id": 3031, "seq": 3032, "model": "glm5.3-flash", "cost_inr": 0.18264807, "basis": "usage", "prompt_tokens": 11009, "completion_tokens": 137}
+{"kind": "reserve", "id": 3032, "model": "glm5.3-flash", "worst_inr": 1.43467704}
+{"kind": "settle", "id": 3032, "seq": 3033, "model": "glm5.3-flash", "cost_inr": 0.18005148, "basis": "usage", "prompt_tokens": 8096, "completion_tokens": 962}
+{"kind": "reserve", "id": 3033, "model": "glm5.3-flash", "worst_inr": 1.4557365}
+{"kind": "settle", "id": 3033, "seq": 3034, "model": "glm5.3-flash", "cost_inr": 0.13554306, "basis": "usage", "prompt_tokens": 8412, "completion_tokens": 29}
+{"kind": "reserve", "id": 3034, "model": "glm5.3-flash", "worst_inr": 1.46870352}
+{"kind": "settle", "id": 3034, "seq": 3035, "model": "glm5.3-flash", "cost_inr": 0.13719978, "basis": "usage", "prompt_tokens": 8576, "completion_tokens": 11}
+{"kind": "reserve", "id": 3035, "model": "glm5.3-flash", "worst_inr": 1.48622652}
+{"kind": "settle", "id": 3035, "seq": 3036, "model": "glm5.3-flash", "cost_inr": 0.14998626, "basis": "usage", "prompt_tokens": 8822, "completion_tokens": 178}
+{"kind": "reserve", "id": 3036, "model": "glm5.3-flash", "worst_inr": 1.49919354}
+{"kind": "settle", "id": 3036, "seq": 3037, "model": "glm5.3-flash", "cost_inr": 0.14373108, "basis": "usage", "prompt_tokens": 8986, "completion_tokens": 11}
+{"kind": "reserve", "id": 3037, "model": "glm5.3-flash", "worst_inr": 1.51450227}
+{"kind": "settle", "id": 3037, "seq": 3038, "model": "glm5.3-flash", "cost_inr": 0.14699673, "basis": "usage", "prompt_tokens": 9191, "completion_tokens": 11}
+{"kind": "reserve", "id": 3038, "model": "glm5.3-flash", "worst_inr": 1.54099386}
+{"kind": "settle", "id": 3038, "seq": 3039, "model": "glm5.3-flash", "cost_inr": 0.15440418, "basis": "usage", "prompt_tokens": 9596, "completion_tokens": 29}
+{"kind": "reserve", "id": 3039, "model": "glm5.3-flash", "worst_inr": 1.55396088}
+{"kind": "settle", "id": 3039, "seq": 3040, "model": "glm5.3-flash", "cost_inr": 0.1560609, "basis": "usage", "prompt_tokens": 9760, "completion_tokens": 11}
+{"kind": "reserve", "id": 3040, "model": "glm5.3-flash", "worst_inr": 1.57603986}
+{"kind": "settle", "id": 3040, "seq": 3041, "model": "glm5.3-flash", "cost_inr": 0.16095141, "basis": "usage", "prompt_tokens": 10067, "completion_tokens": 11}
