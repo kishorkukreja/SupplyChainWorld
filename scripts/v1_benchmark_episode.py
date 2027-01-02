@@ -46,6 +46,16 @@ def shim_cap(arm, fixture_id):
     return model_request_cap(fixture_id) + (ADVISOR_ALLOWANCE if ARMS[arm]['advisor'] else 0)
 
 
+def allow_advisor(transports, advisor_model):
+    """The live Sarvam transport passes only the models of the committed run plans, and the adviser's model is not one of them: in trial 7a0e4844590b every ask was
+    refused there ("not one of the plan's models", 403, not sent) and none was answered. The full arm adds its own adviser model to that one transport's list, and
+    nothing else. A transport without a list (a fake in a test) is left as it is."""
+    t = transports.get('sarvam')
+    models = getattr(t, 'models', None)
+    if isinstance(models, frozenset) and advisor_model not in models:
+        t.models = models | {advisor_model}
+
+
 def run_arm_episode(arm, fixture_id, model, provider, *, transports, keys, workdir, ledger_dir, budget=None, allowance_inr=None, min_interval=0, sleep=time.sleep,
                     pi_timeout=hb.EPISODE_TIMEOUT_S, harbor_run=None):
     if arm not in ARMS:
@@ -64,6 +74,8 @@ def run_arm_episode(arm, fixture_id, model, provider, *, transports, keys, workd
     if named:
         raise bc.BareCheckError('the working folder names something the model must not see (%s); refusing before any request' % ', '.join(sorted(set(named))))
     cap = shim_cap(arm, fixture_id)
+    if advisor_model:
+        allow_advisor(transports, advisor_model)
     if provider == 'sarvam' or advisor_model:
         if not isinstance(budget, bc.RunBudget) or allowance_inr is not None:
             raise bc.BareCheckError('a Sarvam episode (or one with the Sarvam adviser) needs a RunBudget and takes no fixed allowance')
@@ -79,7 +91,7 @@ def run_arm_episode(arm, fixture_id, model, provider, *, transports, keys, workd
         entries.append({'id': advisor_model, 'provider': 'sarvam', 'role': 'advisor'})
         plan_kw['advisor_price_sha256'] = sap.price_table_hash()
     plan = hm.Plan(entries, cap_inr=allowance_inr, max_requests=cap, max_output_tokens=hme.OUTPUT_TOKENS, **plan_kw)
-    seen, started, hit = [], time.monotonic(), {'deadline': False}
+    seen, started, hit, sessions_dir = [], time.monotonic(), {'deadline': False}, None
     refusal = (408, {'Content-Type': 'application/json'}, json.dumps({'error': {'message': 'episode time limit reached', 'code': 408}}).encode())
 
     def recording(base_transport):
@@ -112,6 +124,14 @@ def run_arm_episode(arm, fixture_id, model, provider, *, transports, keys, workd
                 res = harbor_run(fixture_id=fixture_id, profile=spec['profile'], model_id=model, port=port, token=srv.token, out=Path(workdir) / 'harbor',
                                  timeout_sec=pi_timeout, advisor_model=advisor_model) or {}
                 stop = res.get('driver_stop')
+                trial = Path(res['trial_dir']) if res.get('trial_dir') else None
+                if trial is not None:
+                    if (trial / 'agent' / 'pi_session').is_dir():
+                        sessions_dir = str(trial / 'agent' / 'pi_session')         # Harbor keeps Pi's log in the job folder, not in the run's own folder
+                    try:
+                        summary = json.loads((trial / 'agent' / 'v1' / 'summary.json').read_text())
+                    except (OSError, ValueError):
+                        summary = None
                 if stop == 'complete':
                     stop = None
                 if res.get('episode_json') and Path(res['episode_json']).exists():
@@ -143,6 +163,7 @@ def run_arm_episode(arm, fixture_id, model, provider, *, transports, keys, workd
             'model_request_cap': model_request_cap(fixture_id), 'shim_request_cap': cap,
             'inr_this_episode': round(accounting['sarvam']['inr_spent'] - spent0, 6) if (provider == 'sarvam' or advisor_model) else 0.0,
             'advisor_inr': accounting['sarvam'].get('advisor_inr', 0.0), 'advisor_requests': accounting['sarvam'].get('advisor_requests', 0),
+            'advisor_answered': ((summary or {}).get('stats') or {}).get('advisor_calls', 0) if advisor_model else 0, 'sessions_dir': sessions_dir,
             'seconds': round(time.monotonic() - started, 1)}
 
 
@@ -156,7 +177,7 @@ def build_episode_fn(transports, keys, scratch, diag_dir=None, harbor_run=None):
         d.mkdir(parents=True, exist_ok=True)
         result = run_arm_episode(step['arm'], step['fixture_id'], step['model'], step['provider'], transports=transports, keys=keys, workdir=d, ledger_dir=d / 'ledger',
                                  budget=budget, harbor_run=harbor_run)
-        result['sessions_dir'] = str(d / 'w' / 'sessions')
+        result['sessions_dir'] = result.get('sessions_dir') or str(d / 'w' / 'sessions')
         script.keep_session_log(result, step, diag_dir, d.name)
         return result
     return episode_fn

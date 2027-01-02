@@ -16,7 +16,8 @@ from supplychainworld import harness_bare_gate as gate  # noqa: E402
 from supplychainworld import harness_sarvam_total as sat  # noqa: E402
 from supplychainworld import v1_plan as vp  # noqa: E402
 
-NAMES = {'trial': ('plan_v1_trial_1.json', 'harness-v1-trial-1-plan.md'), 'full': ('plan_v1_full_1.json', 'harness-v1-full-1-plan.md')}
+NAMES = {'trial': ('plan_v1_trial_1.json', 'harness-v1-trial-1-plan.md'), 'trial2': ('plan_v1_trial_2.json', 'harness-v1-trial-2-plan.md'),
+         'full': ('plan_v1_full_1.json', 'harness-v1-full-1-plan.md')}
 
 
 def doc_text(plan, name):
@@ -35,7 +36,7 @@ def doc_text(plan, name):
 
 def main(argv=None):
     ap = argparse.ArgumentParser()
-    ap.add_argument('kind', choices=('trial', 'full'))
+    ap.add_argument('kind', choices=('trial', 'trial2', 'full'))
     ap.add_argument('--costs', help='JSON {arm: {"5": inr, "10": inr}} measured by the trial (full plan only)')
     ap.add_argument('--write', action='store_true')
     a = ap.parse_args(argv)

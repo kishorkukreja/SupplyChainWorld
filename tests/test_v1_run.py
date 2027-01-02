@@ -39,6 +39,14 @@ class ThePlan(unittest.TestCase):
         self.assertEqual(PLAN['spend']['ledger_total_at_plan_inr'], BASE)
         self.assertIsNone(PLAN['analysis'].get('verdict'))
 
+    def test_the_second_trial_is_ten_day_games_of_every_arm_and_the_winnable_case_with_its_own_stop(self):
+        p = vp.build_plan('trial2', ledger_total_at_plan_inr=BASE)
+        self.assertEqual(p['queue'][0]['kind'], 'probe')
+        self.assertEqual([(s['arm'], s['fixture_id']) for s in p['queue']], [('basic', 's09-warned-delayed-10d'), ('onestep', 's09-warned-delayed-10d'),
+                                                                               ('full', 's09-warned-delayed-10d'), ('full', 's09-alt-cheaper-winnable-10d')])
+        self.assertEqual(p['stops']['run_stop_inr'], vp.TRIAL2_STOP_INR)
+        self.assertEqual(p['plan_sha256'], bc.plan_hash(p))
+
     def test_the_hash_is_the_plans_own_and_changes_with_any_field(self):
         self.assertEqual(PLAN['plan_sha256'], bc.plan_hash(PLAN))
         other = copy.deepcopy(PLAN)
@@ -141,11 +149,11 @@ class TheAnalysis(unittest.TestCase):
 
     def test_the_description_counts_requests_inr_and_whether_our_count_matches_the_shim(self):
         rows = [row('m', 'full', 's09-sudden-5d', 0, kind='probe'), row('m', 'basic', 's09-sudden-5d', 1)]
-        rows[0]['advisor_requests'], rows[0]['advisor_inr'] = 2, 1.5
-        rows[0]['accounting'] = {'sarvam': {'requests': 22}}
+        rows[0]['advisor_requests'], rows[0]['advisor_answered'], rows[0]['advisor_inr'] = 2, 2, 1.5
+        rows[0]['accounting'] = {'sarvam': {'requests': 20}}
         rows[1]['accounting'] = {'sarvam': {'requests': 19}}
         d = va.describe(rows, FULL)['m']
-        self.assertEqual(d['full']['advisor_requests'], 2)
+        self.assertEqual((d['full']['advisor_asked'], d['full']['advisor_answered']), (2, 2))
         self.assertTrue(d['full']['request_count_equals_shim'])
         self.assertFalse(d['basic']['request_count_equals_shim'])
 
@@ -248,22 +256,33 @@ class TheCommittedTrialPlan(unittest.TestCase):
         import v1_plan_build
         import v1_run as script
         self.build, self.script = v1_plan_build, script
+        saved = dict(gate.PLAN_FILES)            # the gate's list is process-wide: leave it as found, whatever this test registers
+        self.addCleanup(lambda: (gate.PLAN_FILES.clear(), gate.PLAN_FILES.update(saved)))
 
-    def test_the_committed_plan_quotes_its_own_hash_in_its_document_and_is_what_the_builder_makes_from_the_ledger_it_recorded(self):
-        path = gate.CHECK / 'plan_v1_trial_1.json'
-        if not path.exists():
-            self.skipTest('the trial plan is not written yet')
-        plan = json.loads(path.read_text())
-        self.assertEqual(plan['plan_sha256'], bc.plan_hash(plan))
-        doc = (ROOT / 'docs' / 'harness-v1-trial-1-plan.md').read_text()
-        self.assertIn('plan_sha256: `%s`' % plan['plan_sha256'], doc)
-        again = vp.build_plan('trial', ledger_total_at_plan_inr=plan['spend']['ledger_total_at_plan_inr'])
-        self.assertEqual(again['plan_sha256'], plan['plan_sha256'])
-        self.assertTrue(vp.bound_ok(plan), 'a v1 file changed after the plan was written: rebuild the plan with scripts/v1_plan_build.py and commit it alone')
+    def committed(self):
+        return sorted(gate.CHECK.glob('plan_v1_*.json'))
 
-    def test_the_launch_script_knows_both_plans_refuses_standins_without_the_test_flag_and_adds_the_v1_file_check(self):
+    def test_every_committed_v1_plan_quotes_its_own_hash_in_its_document(self):
+        self.assertTrue(self.committed())
+        for path in self.committed():
+            plan = json.loads(path.read_text())
+            self.assertEqual(plan['plan_sha256'], bc.plan_hash(plan), path.name)
+            doc = (ROOT / 'docs' / self.script.PLANS[path.name]).read_text()
+            self.assertIn('plan_sha256: `%s`' % plan['plan_sha256'], doc, path.name)
+
+    def test_the_newest_committed_plan_still_matches_the_v1_files_it_recorded(self):
+        """Older plans are frozen evidence of what a finished run used and are not edited; the one a next run would start from must match the code as it is."""
+        plan = json.loads(self.committed()[-1].read_text())
+        self.assertTrue(vp.bound_ok(plan), 'a v1 file changed after the newest plan was written: write the next plan with scripts/v1_plan_build.py and commit it alone')
+
+    def test_registering_adds_only_plans_that_exist_so_no_other_test_meets_a_missing_file(self):
         self.script.register_plans()
-        self.assertIn('plan_v1_trial_1.json', gate.PLAN_FILES)
+        for name in gate.PLAN_FILES:
+            self.assertTrue((gate.CHECK / name).is_file(), name)
+
+    def test_the_launch_script_knows_the_committed_plans_refuses_standins_without_the_test_flag_and_adds_the_v1_file_check(self):
+        self.script.register_plans()
+        self.assertIn('plan_v1_trial_2.json', gate.PLAN_FILES)
         self.assertEqual(self.script.main(['--standin-urls', '{}'], env={}), 2)
         names = [c['name'] for c in self.script.v1_gate({}, PLAN)]
         self.assertIn('v1 files unchanged', names)

@@ -32,12 +32,15 @@ from supplychainworld import v1_plan as vp  # noqa: E402
 from supplychainworld import v1_run as v1run  # noqa: E402
 
 CHECK = ROOT / 'evidence' / 'harness-bare-check'
-PLANS = {'plan_v1_trial_1.json': 'harness-v1-trial-1-plan.md', 'plan_v1_full_1.json': 'harness-v1-full-1-plan.md'}
+PLANS = {'plan_v1_trial_1.json': 'harness-v1-trial-1-plan.md', 'plan_v1_trial_2.json': 'harness-v1-trial-2-plan.md', 'plan_v1_full_1.json': 'harness-v1-full-1-plan.md'}
 
 
 def register_plans():
+    """Adds the v1 plans that are committed to the gate's list of plans a run may start from. Only files that exist: the list is process-wide, and another test that walks it
+    (test_harness_bare_nvidia) must never meet a plan that is not there."""
     for name, doc in PLANS.items():
-        gate.PLAN_FILES.setdefault(name, doc)
+        if (CHECK / name).is_file():
+            gate.PLAN_FILES.setdefault(name, doc)
 
 
 def v1_gate(env=None, plan=None):

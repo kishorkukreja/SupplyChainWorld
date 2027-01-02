@@ -122,3 +122,17 @@ When a scenario is added, copy the S01 layout: a timeline (when, what we tried, 
 2. After a harness change: add the part to the setup table with its PR, and a row in the "did it help" table. Write "no evidence" until a run shows it.
 3. Keep out: keys, hidden scenario data, the contents of unseen cases, and replies from any route whose terms bar distributing outputs.
 4. Label every business number PROVISIONAL.
+
+
+## v1 trial 1 (2027-01-01, run 7a0e4844590b): what the first real model showed
+
+Four games on GLM 5.3 flash, INR 22.27 of the INR 40 stop. Basic: 9 requests, INR 1.36 (short case). One-step: 12 requests, INR 1.36. Full: 17 requests, INR 3.32. Full on a
+ten-day case: stopped at the request cap after 63 requests, only 3 of 10 days played. Three faults, none visible with stand-in models, found by reading the saved logs:
+
+1. **Free text refused by Pi's own tool check.** The tool schema limited `reason` to 200 characters. The model wrote longer ones; Pi rejected each call before it reached the manager ("Validation failed ... reason: expected at most 200 characters"), the model retried the same text, and every retry was a model request. Three turns of eight requests each ended in the fallback. The model, not the checks, plan rule or previews, caused it (0 previews, 0 blocked moves). Fix: no length or range keyword in the tool schema; the manager cuts free text in code and still refuses bad moves by plain code.
+2. **The adviser was never answered.** The live transport passes only the models of the run plans and the adviser's model is not among them, so each ask was refused (403, "not sent", INR 0) and the game logged 0 adviser calls. The "5 adviser requests" were these refused attempts. Fix: the full arm lets the transport pass its own adviser model and no other.
+3. **The request count check counted the adviser twice.** Adviser asks are already among the requests the transport saw. Fix: compare the shim's count with ours directly, and report asked and answered adviser calls separately.
+
+Also fixed: Harbor keeps Pi's session log in the job folder, so the run's own Langfuse export found none; the session directory is now taken from the job folder.
+
+A general guard was added after the diagnosis: three tool calls refused in a row inside Pi (any cause, not only length) end the turn, and the normal bad-proposal, adviser and fallback rules act. Tested with a refusal that is not about length (a quantity written as a word): without the guard the turn ran to the eight-request cap.

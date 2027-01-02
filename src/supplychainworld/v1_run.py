@@ -35,7 +35,7 @@ class V1Run(hp.PilotRun):
             except Exception:  # noqa: BLE001 - a probe that could not be graded has no row, and is shown as such
                 row['row'] = None
         row['request_bytes_total'] = sum(result.get('request_bytes') or [])
-        for k in ('advisor_requests', 'advisor_inr', 'model_request_cap', 'shim_request_cap', 'seconds', 'accounting'):
+        for k in ('advisor_requests', 'advisor_answered', 'advisor_inr', 'model_request_cap', 'shim_request_cap', 'seconds', 'accounting'):
             if k in result:
                 row[k] = result[k]
         return row
@@ -46,9 +46,9 @@ class V1Run(hp.PilotRun):
         if kind == 'full':
             summary['decision'] = va.decide(self.rows, self.plan)
         passed = [m['id'] for m in self.plan['models'] if m['id'] not in self.state['excluded']]
-        self.state['result'] = {'verdict': None, 'kind': 'descriptive' if kind == 'trial' else 'v1', 'models': passed, 'excluded': self.state['excluded'],
+        self.state['result'] = {'verdict': None, 'kind': 'descriptive' if kind in vp.TRIALS else 'v1', 'models': passed, 'excluded': self.state['excluded'],
                                 'spent_inr_this_run': round(self._spent() - self.budget.spent_at_start, 4)}
         hbr._write(self.run_dir / 'result.json', json.dumps(dict(summary, run_id=self.state['run_id'], plan_sha256=self.plan['plan_sha256'], models=passed,
                                                                  excluded=self.state['excluded']), indent=1, sort_keys=True, default=str) + '\n')
         self._persist('finished', 'finished: v1 result')
-        return {'verdict': 'descriptive' if kind == 'trial' else (summary.get('decision') or {}).get('comparisons', [{}])[0].get('delivery'), 'summary': summary}
+        return {'verdict': 'descriptive' if kind in vp.TRIALS else (summary.get('decision') or {}).get('comparisons', [{}])[0].get('delivery'), 'summary': summary}

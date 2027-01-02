@@ -91,15 +91,17 @@ def parse_proposal(arguments):
     if not isinstance(kind, str) or kind not in KINDS:
         return BadProposal(BAD_MOVE, 'move must be one of %s' % ', '.join(KINDS))
     reason = arguments.get('reason', '')
-    if not isinstance(reason, str) or len(reason) > MAX_REASON_CHARS:
-        return BadProposal(BAD_REASON, 'reason is text of at most %d characters' % MAX_REASON_CHARS)
+    if not isinstance(reason, str):
+        return BadProposal(BAD_REASON, 'reason is text')
+    reason = reason[:MAX_REASON_CHARS]          # free text for the record only: too long is cut, never a reason to refuse a move (trial 7a0e4844590b lost 60 requests to it)
     if kind == 'plan':
         text = arguments.get('text')
         if 'choice' in arguments or 'quantity' in arguments:
             return BadProposal(EXTRA_FIELD, 'plan takes only text')
-        if not isinstance(text, str) or not text.strip() or len(text) > PLAN_MAX_CHARS or len(text.split()) > PLAN_MAX_WORDS:
-            return BadProposal(BAD_TEXT, 'plan needs text of at most %d words' % PLAN_MAX_WORDS)
-        return Proposal(Plan(' '.join(text.split())), reason)
+        if not isinstance(text, str) or not text.strip():
+            return BadProposal(BAD_TEXT, 'plan needs text, about %d words' % PLAN_MAX_WORDS)
+        words = text.split()[:PLAN_MAX_WORDS]          # a long plan is cut, not refused
+        return Proposal(Plan(' '.join(words)[:PLAN_MAX_CHARS]), reason)
     if 'text' in arguments:
         return BadProposal(EXTRA_FIELD, '%s takes no text' % kind)
     needs_choice, needs_quantity = kind == 'buy', kind in ('buy', 'release')
